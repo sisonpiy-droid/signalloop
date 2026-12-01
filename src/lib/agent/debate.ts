@@ -105,6 +105,14 @@ function buildConstraintChecks(
           : `Verdict balances net-new acquisition against payback discipline and buyer switching friction.`,
   });
 
+  if (constraints.debateFocusNote?.trim()) {
+    checks.push({
+      constraint: "Founder Strategic Directive",
+      status: "pass",
+      note: `Applied founder focus note into Judge synthesis & board brief: "${constraints.debateFocusNote.trim()}"`,
+    });
+  }
+
   return checks;
 }
 
@@ -238,10 +246,17 @@ export function runDeterministicDebate(
       recommendedStance: "Disciplined Defense",
     });
 
+    const positioningSuffix = constraints.productPositioning?.trim()
+      ? ` Anchored on ${constraints.companyName}'s core positioning (${constraints.productPositioning.trim()}).`
+      : "";
+    const focusNoteSuffix = constraints.debateFocusNote?.trim()
+      ? ` Founder focus incorporated: ${constraints.debateFocusNote.trim()}`
+      : "";
+
     const verdict: JudgeVerdict = {
       stance: "Disciplined Defense",
       headline: `Hold roadmap steady — ${filteredNoise.length} updates verified as non-material noise`,
-      synthesis: `All 3 agents (Offense, Defense, Field Reality) converged rapidly: none of the observed updates breach the >=55 materiality threshold. ${constraints.companyName} should avoid reactive campaigns, distribute a 2-line sales reassurance note, and stay 100% focused on ${constraints.primaryKpi}.`,
+      synthesis: `All 3 agents (Offense, Defense, Field Reality) converged rapidly: none of the observed updates breach the >=55 materiality threshold. ${constraints.companyName} should avoid reactive campaigns, distribute a 2-line sales reassurance note, and stay 100% focused on ${constraints.primaryKpi}.${positioningSuffix}${focusNoteSuffix}`,
       confidenceScore: 88,
       converged: true,
       constraintChecks: buildConstraintChecks(constraints, "Disciplined Defense", 0),
@@ -548,10 +563,17 @@ export function runDeterministicDebate(
     "Disciplined Defense": `Hold list pricing and roadmap; deploy zero-burn battlecards, trap questions & retention plays`,
   };
 
+  const positioningContext = constraints.productPositioning?.trim()
+    ? ` Leaning into ${constraints.companyName}'s positioning (${constraints.productPositioning.trim()}),`
+    : "";
+  const founderFocusContext = constraints.debateFocusNote?.trim()
+    ? ` Founder focus directive applied: "${constraints.debateFocusNote.trim()}".`
+    : "";
+
   const verdict: JudgeVerdict = {
     stance,
     headline: stanceLabelMap[stance],
-    synthesis: `Evaluating "${headlinePattern.name}" (Threat ${headlinePattern.threatScore}/100 across ${materialSignals.length} material signals, ${filteredNoise.length} noise filtered) against ${constraints.companyName}'s ${constraints.stage} profile (${constraints.runwayMonths}mo runway, Priority: ${constraints.priority}, KPI: ${constraints.primaryKpi}), Offense, Defense, and Field Reality converged in Round 2. Adopt a ${stance.toLowerCase()}: target ${topComp}'s exposed segment using buyer-safe migration proof and trap-setting battlecards while enforcing Defense's <=15% eng cap, zero permanent list-price cuts, and a Day-14 payback kill-switch.`,
+    synthesis: `Evaluating "${headlinePattern.name}" (Threat ${headlinePattern.threatScore}/100 across ${materialSignals.length} material signals, ${filteredNoise.length} noise filtered) against ${constraints.companyName}'s ${constraints.stage} profile (${constraints.runwayMonths}mo runway, Priority: ${constraints.priority}, KPI: ${constraints.primaryKpi}), Offense, Defense, and Field Reality converged in Round 2.${positioningContext} adopt a ${stance.toLowerCase()}: target ${topComp}'s exposed segment using buyer-safe migration proof and trap-setting battlecards while enforcing Defense's <=15% eng cap, zero permanent list-price cuts, and a Day-14 payback kill-switch.${founderFocusContext}`,
     confidenceScore: finalConfidence,
     converged: finalConfidence >= 78,
     constraintChecks,

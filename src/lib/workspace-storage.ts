@@ -31,6 +31,74 @@ export interface WorkspaceState {
   };
 }
 
+export interface CompanyStarterTemplate {
+  id: string;
+  label: string;
+  badge: string;
+  description: string;
+  profile: CompanyConstraints;
+}
+
+export const COMPANY_STARTER_TEMPLATES: CompanyStarterTemplate[] = [
+  {
+    id: "seed-b2b-saas",
+    label: "Seed B2B SaaS",
+    badge: "PLG / DevTools",
+    description: "Lean product-led SaaS targeting mid-market teams with transparent pricing.",
+    profile: {
+      companyName: "AcmeFlow AI",
+      stage: "Seed",
+      priority: "Growth",
+      runwayMonths: 15,
+      teamSize: 12,
+      primaryKpi: "Self-Serve to Paid Team Conversions",
+      targetSegment: "Mid-market Engineering & Ops Teams (25–250 seats)",
+      productPositioning:
+        "5-minute self-serve setup with transparent per-seat pricing and zero enterprise SSO tax.",
+      debateFocusNote:
+        "Prioritize low-engineering-cost GTM wedges and shadow migration pilots over permanent list-price discounts.",
+    },
+  },
+  {
+    id: "series-a-fintech",
+    label: "Series-A Fintech",
+    badge: "B2B Payments",
+    description: "Compliance-ready treasury/payments platform competing on reliability and take-rate.",
+    profile: {
+      companyName: "LedgerPulse",
+      stage: "Series A",
+      priority: "Balanced",
+      runwayMonths: 20,
+      teamSize: 34,
+      primaryKpi: "Net Payment Volume (TPV) & Gross Take-Rate Margin",
+      targetSegment: "High-Growth SaaS & Marketplace CFOs ($5M–$100M GMV)",
+      productPositioning:
+        "Real-time multi-rail settlement with 99.99% uptime SLA, SOC 2 Type II, and flat transparent fees.",
+      debateFocusNote:
+        "Protect net take-rate margin and emphasize instant failover + procurement compliance over promotional fee waivers.",
+    },
+  },
+  {
+    id: "d2c-consumer-brand",
+    label: "D2C Consumer Brand",
+    badge: "Consumer / Q-Comm",
+    description: "Margin-conscious consumer brand defending repeat retention and LTV:CAC.",
+    profile: {
+      companyName: "Verdant Goods",
+      stage: "Growth",
+      priority: "Margin",
+      runwayMonths: 14,
+      teamSize: 48,
+      primaryKpi: "90-Day Repeat Retention & Contribution Margin",
+      targetSegment: "Urban Subscription & Quick-Commerce Households",
+      productPositioning:
+        "Direct-from-source formulation with subscription bundles, 24-hour fulfillment, and zero hidden checkout fees.",
+      debateFocusNote:
+        "Avoid blanket coupon wars; focus on subscription lock-in, bundle AOV lift, and transparent checkout pricing.",
+    },
+  },
+];
+
 export const DEFAULT_WATCHLIST: WatchlistItem[] = [
   {
     id: "wl-linear-pricing",
@@ -84,33 +152,40 @@ export const DEFAULT_WORKSPACE: WorkspaceState = {
   },
 };
 
+export function normalizeWorkspaceState(
+  parsed: Partial<WorkspaceState> | null | undefined
+): WorkspaceState {
+  if (!parsed || typeof parsed !== "object") return { ...DEFAULT_WORKSPACE };
+  return {
+    companyProfile: parsed.companyProfile ?? null,
+    watchlist:
+      Array.isArray(parsed.watchlist) && parsed.watchlist.length > 0
+        ? parsed.watchlist
+        : DEFAULT_WATCHLIST,
+    savedReports: Array.isArray(parsed.savedReports)
+      ? parsed.savedReports.slice(0, 15)
+      : [],
+    attributionWeights: parsed.attributionWeights
+      ? { ...DEFAULT_ATTRIBUTION_WEIGHTS, ...parsed.attributionWeights }
+      : { ...DEFAULT_ATTRIBUTION_WEIGHTS },
+    customPromptDirectives: parsed.customPromptDirectives ?? {},
+    webhookUrl: typeof parsed.webhookUrl === "string" ? parsed.webhookUrl : "",
+    webhookLogs: Array.isArray(parsed.webhookLogs)
+      ? parsed.webhookLogs.slice(0, 25)
+      : [],
+    modelPreference: parsed.modelPreference?.provider
+      ? parsed.modelPreference
+      : DEFAULT_WORKSPACE.modelPreference,
+  };
+}
+
 export function loadWorkspaceState(): WorkspaceState {
   if (typeof window === "undefined") return DEFAULT_WORKSPACE;
   try {
     const raw = window.localStorage.getItem(WORKSPACE_STORAGE_KEY);
     if (!raw) return DEFAULT_WORKSPACE;
     const parsed = JSON.parse(raw) as Partial<WorkspaceState>;
-    return {
-      companyProfile: parsed.companyProfile ?? null,
-      watchlist:
-        Array.isArray(parsed.watchlist) && parsed.watchlist.length > 0
-          ? parsed.watchlist
-          : DEFAULT_WATCHLIST,
-      savedReports: Array.isArray(parsed.savedReports)
-        ? parsed.savedReports.slice(0, 15)
-        : [],
-      attributionWeights: parsed.attributionWeights
-        ? { ...DEFAULT_ATTRIBUTION_WEIGHTS, ...parsed.attributionWeights }
-        : { ...DEFAULT_ATTRIBUTION_WEIGHTS },
-      customPromptDirectives: parsed.customPromptDirectives ?? {},
-      webhookUrl: typeof parsed.webhookUrl === "string" ? parsed.webhookUrl : "",
-      webhookLogs: Array.isArray(parsed.webhookLogs)
-        ? parsed.webhookLogs.slice(0, 25)
-        : [],
-      modelPreference: parsed.modelPreference?.provider
-        ? parsed.modelPreference
-        : DEFAULT_WORKSPACE.modelPreference,
-    };
+    return normalizeWorkspaceState(parsed);
   } catch {
     return DEFAULT_WORKSPACE;
   }
@@ -133,4 +208,60 @@ export function saveWorkspaceState(state: WorkspaceState): void {
   } catch {
     // Ignore storage quota errors gracefully
   }
+}
+
+export function exportWorkspaceJson(state: WorkspaceState): string {
+  return JSON.stringify(
+    {
+      schema: "signalloop-workspace-v3",
+      exportedAt: new Date().toISOString(),
+      workspace: state,
+    },
+    null,
+    2
+  );
+}
+
+export function parseWorkspaceJson(raw: string):
+  | { ok: true; state: WorkspaceState }
+  | { ok: false; error: string } {
+  try {
+    const parsed = JSON.parse(raw) as
+      | { workspace?: Partial<WorkspaceState> }
+      | Partial<WorkspaceState>;
+    const candidate =
+      parsed && typeof parsed === "object" && "workspace" in parsed && parsed.workspace
+        ? parsed.workspace
+        : (parsed as Partial<WorkspaceState>);
+    if (!candidate || typeof candidate !== "object") {
+      return {
+        ok: false,
+        error: "JSON file does not contain a valid SignalLoop workspace object.",
+      };
+    }
+    return { ok: true, state: normalizeWorkspaceState(candidate) };
+  } catch {
+    return {
+      ok: false,
+      error: "Invalid JSON syntax. Please select a valid SignalLoop export file.",
+    };
+  }
+}
+
+export function resetWorkspaceState(): WorkspaceState {
+  if (typeof window !== "undefined") {
+    try {
+      window.localStorage.removeItem(WORKSPACE_STORAGE_KEY);
+    } catch {
+      // Ignore storage errors
+    }
+  }
+  return {
+    ...DEFAULT_WORKSPACE,
+    watchlist: DEFAULT_WATCHLIST.map((item) => ({ ...item, history: [] })),
+    attributionWeights: { ...DEFAULT_ATTRIBUTION_WEIGHTS },
+    customPromptDirectives: {},
+    savedReports: [],
+    webhookLogs: [],
+  };
 }

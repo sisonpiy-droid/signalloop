@@ -4,6 +4,8 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import {
   Activity,
   BarChart3,
+  BookOpen,
+  Building2,
   CornerDownLeft,
   Download,
   FileInput,
@@ -19,6 +21,7 @@ import {
 import { MARKET_PRESETS } from "@/lib/agent/presets";
 
 export type AppViewId =
+  | "guide"
   | "war-room"
   | "watchlist"
   | "ingest"
@@ -46,6 +49,7 @@ interface CommandPaletteProps {
   onExportBoardDeck: () => void;
   onSaveReport: () => void;
   onOpenModels: () => void;
+  onOpenCompanyProfile: () => void;
   onCaptureFirstWatchlist: () => void;
 }
 
@@ -57,6 +61,7 @@ export function CommandPalette({
   onExportBoardDeck,
   onSaveReport,
   onOpenModels,
+  onOpenCompanyProfile,
   onCaptureFirstWatchlist,
 }: CommandPaletteProps) {
   const [query, setQuery] = useState("");
@@ -65,6 +70,15 @@ export function CommandPalette({
 
   const items: CommandItem[] = useMemo(
     () => [
+      {
+        id: "nav-guide",
+        group: "Navigation",
+        label: "How to Use",
+        hint: "5-step quick start guide, capabilities & agent reference",
+        keywords: "how to use guide tutorial onboarding help walkthrough docs",
+        icon: BookOpen,
+        onSelect: () => onNavigate("guide"),
+      },
       {
         id: "nav-war-room",
         group: "Navigation",
@@ -150,6 +164,15 @@ export function CommandPalette({
         },
       })),
       {
+        id: "act-customize-company",
+        group: "Quick Actions",
+        label: "Customize My Company & Strategy Profile",
+        hint: "Set company name, positioning moat, runway & debate focus",
+        keywords: "customize company business profile moat positioning template",
+        icon: Building2,
+        onSelect: onOpenCompanyProfile,
+      },
+      {
         id: "act-export-deck",
         group: "Quick Actions",
         label: "Export Board Strategy Brief (.html)",
@@ -180,6 +203,7 @@ export function CommandPalette({
     [
       onNavigate,
       onOpenModels,
+      onOpenCompanyProfile,
       onSelectPreset,
       onExportBoardDeck,
       onCaptureFirstWatchlist,

@@ -277,10 +277,19 @@ function buildSlackBrief(
     ? `\n> *Deepening Verification Triggered:* Confidence rose ${verdict.deepeningLoop.initialConfidence}% -> ${verdict.deepeningLoop.finalConfidence}% after applying conservative verification gates.`
     : "";
 
+  const positioningLine = constraints.productPositioning?.trim()
+    ? `**Positioning & Moat:** ${constraints.productPositioning.trim()}`
+    : null;
+  const focusNoteLine = constraints.debateFocusNote?.trim()
+    ? `**Founder Focus Directive:** ${constraints.debateFocusNote.trim()}`
+    : null;
+
   return [
     `### SignalLoop Executive Brief — ${constraints.companyName}`,
     `**Profile:** ${constraints.stage} | **Priority:** ${constraints.priority} (${constraints.primaryKpi}) | **Runway:** ${constraints.runwayMonths} mo | **Verdict:** \`${verdict.stance}\` (${verdict.confidenceScore}% conf)`,
     `**Compound Pattern:** \`${headlinePattern.name}\` (Threat **${headlinePattern.threatScore}/100** | Window: ${headlinePattern.urgencyWindowDays}d)`,
+    ...(positioningLine ? [positioningLine] : []),
+    ...(focusNoteLine ? [focusNoteLine] : []),
     "",
     `#### 1. Material Competitor Signals (${materialSignals.length} surfaced / ${filteredNoise.length} noise filtered)`,
     signalLines,
@@ -336,11 +345,20 @@ function buildBoardMemo(
     )
     .join("\n");
 
+  const positioningSection = constraints.productPositioning?.trim()
+    ? [`**Company Positioning & Moat:** ${constraints.productPositioning.trim()}`]
+    : [];
+  const focusSection = constraints.debateFocusNote?.trim()
+    ? [`**Founder Debate Focus Directive:** ${constraints.debateFocusNote.trim()}`]
+    : [];
+
   return [
     `# Board Competitive Intelligence Memo — ${constraints.companyName}`,
     "",
     `**Date:** ${dateStr} | **Stage:** ${constraints.stage} (${constraints.teamSize} FTE) | **Runway:** ${constraints.runwayMonths} months | **Priority KPI:** ${constraints.priority} (${constraints.primaryKpi})`,
     `**Recommended Strategic Stance:** ${verdict.stance} (**${verdict.confidenceScore}% Confidence**, ${verdict.converged ? "3-Agent Converged" : "Gated"})`,
+    ...positioningSection,
+    ...focusSection,
     "",
     `---`,
     "",
@@ -763,6 +781,22 @@ export function buildBoardDeckHtml(params: {
         </div>
         <h3 style="margin: 4px 0 6px; font-size: 16px;">${escapeHtml(verdict.headline)}</h3>
         <p class="body-sm" style="margin: 0;">${escapeHtml(verdict.synthesis)}</p>
+        ${
+          constraints.productPositioning?.trim() || constraints.debateFocusNote?.trim()
+            ? `<div style="margin-top: 10px; padding-top: 8px; border-top: 1px solid var(--border); font-size: 12px; color: var(--slate);">
+          ${
+            constraints.productPositioning?.trim()
+              ? `<div><strong>Positioning &amp; Moat:</strong> ${escapeHtml(constraints.productPositioning.trim())}</div>`
+              : ""
+          }
+          ${
+            constraints.debateFocusNote?.trim()
+              ? `<div style="margin-top: 4px;"><strong>Founder Focus Directive:</strong> ${escapeHtml(constraints.debateFocusNote.trim())}</div>`
+              : ""
+          }
+        </div>`
+            : ""
+        }
       </div>
 
       <div class="section">

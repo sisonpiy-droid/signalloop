@@ -42,6 +42,14 @@ function sanitizeConstraints(
       typeof input?.targetSegment === "string" && input.targetSegment.trim()
         ? input.targetSegment.trim().slice(0, 140)
         : fallback.targetSegment,
+    productPositioning:
+      typeof input?.productPositioning === "string" && input.productPositioning.trim()
+        ? input.productPositioning.trim().slice(0, 320)
+        : fallback.productPositioning,
+    debateFocusNote:
+      typeof input?.debateFocusNote === "string" && input.debateFocusNote.trim()
+        ? input.debateFocusNote.trim().slice(0, 360)
+        : fallback.debateFocusNote,
   };
 }
 

@@ -5,7 +5,9 @@ import {
   Activity,
   AlertCircle,
   BarChart3,
+  BookOpen,
   Bookmark,
+  Building2,
   Check,
   ChevronRight,
   Download,
@@ -44,11 +46,13 @@ import type {
 import {
   DEFAULT_WORKSPACE,
   loadWorkspaceState,
+  resetWorkspaceState,
   saveWorkspaceState,
   type ModelSettingsState,
   type WorkspaceState,
 } from "@/lib/workspace-storage";
 import { CommandPalette, type AppViewId } from "./CommandPalette";
+import { HowToUseView } from "./HowToUseView";
 import { ExecutiveVerdictHero } from "./ExecutiveVerdictHero";
 import { AgentDagWaterfall } from "./AgentDagWaterfall";
 import { DebateArena } from "./DebateArena";
@@ -76,6 +80,10 @@ const NAV_GROUPS: Array<{
     icon: React.ComponentType<{ className?: string }>;
   }>;
 }> = [
+  {
+    label: "Get Started",
+    items: [{ id: "guide", label: "How to Use", icon: BookOpen }],
+  },
   {
     label: "Intelligence",
     items: [
@@ -105,6 +113,7 @@ const NAV_GROUPS: Array<{
 ];
 
 const VIEW_LABELS: Record<AppViewId, string> = {
+  guide: "How to Use",
   "war-room": "War Room",
   watchlist: "Live Watchlist",
   ingest: "Ingest Intel",
@@ -166,6 +175,7 @@ export function SignalLoopApp({
     });
     if (loaded.companyProfile) {
       setConstraints(loaded.companyProfile);
+      setSelectedPresetId("custom");
     }
     setWorkspaceHydrated(true);
   }, []);
@@ -257,10 +267,36 @@ export function SignalLoopApp({
     [modelSettings, selectedPresetId, workspace.attributionWeights, workspace.customPromptDirectives]
   );
 
+  const openCompanyProfile = () => {
+    setSettingsTab("workspace");
+    setActiveView("settings");
+    setMobileMenuOpen(false);
+  };
+
   const handleSelectPreset = (presetId: string) => {
+    if (debounceRef.current) clearTimeout(debounceRef.current);
+    if (presetId === "custom") {
+      setSelectedPresetId("custom");
+      const customProfile = workspace.companyProfile ?? constraints;
+      const watchlistDiffSnapshots = workspace.watchlist.flatMap(
+        (item) => item.lastDiff?.generatedSnapshots ?? []
+      );
+      const nextSnapshots =
+        watchlistDiffSnapshots.length > 0 ? watchlistDiffSnapshots : activeSnapshots;
+      setConstraints(customProfile);
+      setActiveSnapshots(nextSnapshots);
+      setHighlightedPatternId(null);
+      void executePipeline({
+        presetId: "custom",
+        nextConstraints: customProfile,
+        nextSnapshots,
+        animateDag: true,
+      });
+      return;
+    }
+
     const preset = MARKET_PRESETS.find((p) => p.id === presetId);
     if (!preset) return;
-    if (debounceRef.current) clearTimeout(debounceRef.current);
     setSelectedPresetId(presetId);
     setConstraints(preset.constraints);
     setActiveSnapshots(preset.snapshots);
@@ -298,11 +334,56 @@ export function SignalLoopApp({
 
   const handleSaveCompanyProfile = (nextProfile: CompanyConstraints) => {
     setConstraints(nextProfile);
+    setSelectedPresetId("custom");
     setWorkspace((prev) => ({ ...prev, companyProfile: nextProfile }));
     void executePipeline({
+      presetId: "custom",
       nextConstraints: nextProfile,
       nextSnapshots: activeSnapshots,
       animateDag: false,
+    });
+  };
+
+  const handleImportWorkspace = (nextState: WorkspaceState) => {
+    setWorkspace(nextState);
+    setModelSettings({
+      provider: nextState.modelPreference.provider,
+      model: nextState.modelPreference.model,
+      apiKey: "",
+    });
+    const nextProfile = nextState.companyProfile ?? constraints;
+    setConstraints(nextProfile);
+    if (nextState.companyProfile) {
+      setSelectedPresetId("custom");
+    }
+    void executePipeline({
+      nextConstraints: nextProfile,
+      nextSnapshots: activeSnapshots,
+      nextWeights: nextState.attributionWeights,
+      nextDirectives: nextState.customPromptDirectives,
+      animateDag: true,
+    });
+  };
+
+  const handleResetWorkspace = () => {
+    const fresh = resetWorkspaceState();
+    setWorkspace(fresh);
+    setModelSettings({
+      provider: fresh.modelPreference.provider,
+      model: fresh.modelPreference.model,
+      apiKey: "",
+    });
+    const defaultPreset = MARKET_PRESETS.find((p) => p.id === initialPresetId) ?? MARKET_PRESETS[0];
+    setSelectedPresetId(defaultPreset.id);
+    setConstraints(defaultPreset.constraints);
+    setActiveSnapshots(defaultPreset.snapshots);
+    void executePipeline({
+      presetId: defaultPreset.id,
+      nextConstraints: defaultPreset.constraints,
+      nextSnapshots: defaultPreset.snapshots,
+      nextWeights: fresh.attributionWeights,
+      nextDirectives: fresh.customPromptDirectives,
+      animateDag: true,
     });
   };
 
@@ -444,13 +525,13 @@ export function SignalLoopApp({
     return "bg-[#62666d]";
   };
 
-  const renderSidebarContent = (collapsed: boolean) => (
+  const renderSidebarContent = (collapsed: boolean, isMobileDrawer = false) => (
     <div className="flex h-full flex-col justify-between">
-      <div className="space-y-5">
+      <div className="space-y-4 overflow-y-auto">
         {/* Brand + Workspace Header */}
-        <div className="flex items-center justify-between px-3 h-12 border-b border-white/[0.06]">
+        <div className="flex items-center justify-between px-3 py-2.5 min-h-[52px] border-b border-white/[0.06]">
           <div className="flex items-center gap-2.5 min-w-0">
-            <div className="flex h-6 w-6 shrink-0 items-center justify-center rounded-md bg-[#0ea5e9] text-[#08090a]">
+            <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md bg-[#0ea5e9] text-[#08090a]">
               <Radar className="h-3.5 w-3.5" />
             </div>
             {!collapsed && (
@@ -459,27 +540,46 @@ export function SignalLoopApp({
                   <span className="text-[13px] font-semibold tracking-tight text-[#f7f8f8] truncate">
                     SignalLoop
                   </span>
-                  <span className="font-mono text-[9px] text-[#62666d]">3.0</span>
+                  <span className="font-mono text-[9px] text-[#38bdf8]">3.0</span>
                 </div>
+                <button
+                  type="button"
+                  onClick={openCompanyProfile}
+                  title="Edit company profile"
+                  className="block max-w-[140px] truncate text-left font-mono text-[10px] text-[#8a8f98] hover:text-[#38bdf8] transition"
+                >
+                  {constraints.companyName}
+                </button>
               </div>
             )}
           </div>
-          <button
-            type="button"
-            onClick={() => setSidebarCollapsed((c) => !c)}
-            className="hidden lg:inline-flex rounded p-1 text-[#62666d] hover:bg-[#222428] hover:text-[#d0d6e0] transition"
-            aria-label="Toggle sidebar"
-          >
-            {collapsed ? (
-              <PanelLeftOpen className="h-3.5 w-3.5" />
-            ) : (
-              <PanelLeftClose className="h-3.5 w-3.5" />
-            )}
-          </button>
+          {isMobileDrawer ? (
+            <button
+              type="button"
+              onClick={() => setMobileMenuOpen(false)}
+              className="rounded p-1 text-[#8a8f98] hover:bg-[#222428] hover:text-[#f7f8f8] transition"
+              aria-label="Close navigation"
+            >
+              <X className="h-4 w-4" />
+            </button>
+          ) : (
+            <button
+              type="button"
+              onClick={() => setSidebarCollapsed((c) => !c)}
+              className="hidden lg:inline-flex rounded p-1 text-[#62666d] hover:bg-[#222428] hover:text-[#d0d6e0] transition"
+              aria-label="Toggle sidebar"
+            >
+              {collapsed ? (
+                <PanelLeftOpen className="h-3.5 w-3.5" />
+              ) : (
+                <PanelLeftClose className="h-3.5 w-3.5" />
+              )}
+            </button>
+          )}
         </div>
 
         {/* Navigation Groups */}
-        <nav className="px-2 space-y-5">
+        <nav className="px-2 space-y-4">
           {NAV_GROUPS.map((group) => (
             <div key={group.label} className="space-y-0.5">
               {!collapsed && (
@@ -499,12 +599,18 @@ export function SignalLoopApp({
                       setMobileMenuOpen(false);
                     }}
                     title={collapsed ? item.label : undefined}
-                    className={`w-full flex items-center gap-2.5 rounded-md px-2.5 py-1.5 text-[13px] font-medium transition ${
+                    className={`relative w-full flex items-center gap-2.5 rounded-md px-2.5 py-1.5 text-[13px] font-medium transition ${
                       active
                         ? "bg-[#222428] text-[#f7f8f8]"
                         : "text-[#8a8f98] hover:bg-[#191a1b] hover:text-[#d0d6e0]"
                     }`}
                   >
+                    {active && (
+                      <span
+                        aria-hidden="true"
+                        className="absolute left-0 top-1.5 bottom-1.5 w-[2.5px] rounded-r bg-[#38bdf8]"
+                      />
+                    )}
                     <Icon
                       className={`h-3.5 w-3.5 shrink-0 ${
                         active ? "text-[#38bdf8]" : "text-[#62666d]"
@@ -578,30 +684,26 @@ export function SignalLoopApp({
         {renderSidebarContent(sidebarCollapsed)}
       </aside>
 
-      {/* Mobile Drawer Sidebar */}
-      {mobileMenuOpen && (
+      {/* Mobile Slide-Over Drawer Sidebar */}
+      <div
+        className={`fixed inset-0 z-50 lg:hidden transition-opacity duration-200 ${
+          mobileMenuOpen ? "opacity-100 pointer-events-auto" : "opacity-0 pointer-events-none"
+        }`}
+        aria-hidden={!mobileMenuOpen}
+      >
         <div
-          className="fixed inset-0 z-50 lg:hidden bg-black/75 backdrop-blur-xs"
+          className="absolute inset-0 bg-black/75 backdrop-blur-xs"
           onClick={() => setMobileMenuOpen(false)}
+        />
+        <div
+          className={`relative w-[264px] max-w-[82vw] h-full bg-[#0f1011] border-r border-white/[0.08] shadow-2xl transition-transform duration-200 ease-out ${
+            mobileMenuOpen ? "translate-x-0" : "-translate-x-full"
+          }`}
+          onClick={(e) => e.stopPropagation()}
         >
-          <div
-            className="w-[248px] h-full bg-[#0f1011] border-r border-white/[0.08]"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <div className="flex justify-end p-2">
-              <button
-                type="button"
-                onClick={() => setMobileMenuOpen(false)}
-                className="rounded p-1 text-[#8a8f98]"
-                aria-label="Close navigation"
-              >
-                <X className="h-4 w-4" />
-              </button>
-            </div>
-            {renderSidebarContent(false)}
-          </div>
+          {renderSidebarContent(false, true)}
         </div>
-      )}
+      </div>
 
       {/* Main Content Shell */}
       <div className="flex-1 min-w-0 flex flex-col">
@@ -629,18 +731,34 @@ export function SignalLoopApp({
                 value={selectedPresetId}
                 onChange={(e) => handleSelectPreset(e.target.value)}
                 aria-label="Market Workspace"
-                className="rounded border border-white/[0.07] bg-[#191a1b] px-2 py-0.5 text-xs text-[#d0d6e0] focus:border-[#0ea5e9] focus:outline-none max-w-[190px] truncate"
+                className="rounded border border-white/[0.07] bg-[#191a1b] px-2 py-0.5 text-xs text-[#d0d6e0] focus:border-[#0ea5e9] focus:outline-none max-w-[215px] truncate"
               >
-                {MARKET_PRESETS.map((p) => (
-                  <option key={p.id} value={p.id}>
-                    {p.name}
-                  </option>
-                ))}
+                <option value="custom">
+                  ★ My Custom Company ({workspace.companyProfile?.companyName ?? constraints.companyName})
+                </option>
+                <optgroup label="Industry Starter Presets">
+                  {MARKET_PRESETS.map((p) => (
+                    <option key={p.id} value={p.id}>
+                      {p.name}
+                    </option>
+                  ))}
+                </optgroup>
               </select>
             </div>
           </div>
 
           <div className="flex items-center gap-2 shrink-0">
+            {/* Customize Company Quick Button */}
+            <button
+              type="button"
+              onClick={openCompanyProfile}
+              className="hidden md:inline-flex items-center gap-1.5 rounded-md border border-[#0ea5e9]/35 bg-[#0ea5e9]/10 px-2.5 py-1 text-xs font-medium text-[#38bdf8] hover:bg-[#0ea5e9]/20 transition"
+              title="Customize SignalLoop for your own company & positioning"
+            >
+              <Building2 className="h-3.5 w-3.5" />
+              <span>Customize Company</span>
+            </button>
+
             {/* Cmd+K Command Palette Trigger */}
             <button
               type="button"
@@ -698,6 +816,24 @@ export function SignalLoopApp({
               <ShieldAlert className="h-3.5 w-3.5 shrink-0 text-[#ef4444]" />
               <span>{errorMsg}</span>
             </div>
+          )}
+
+          {activeView === "guide" && (
+            <HowToUseView
+              companyName={constraints.companyName}
+              watchlistCount={workspace.watchlist.length}
+              materialSignalCount={result.materialSignals.length}
+              engineMode={result.mode}
+              providerUsed={result.providerUsed}
+              onNavigate={(v) => setActiveView(v)}
+              onOpenCompanyProfile={openCompanyProfile}
+              onOpenModels={() => {
+                setSettingsTab("models");
+                setActiveView("settings");
+              }}
+              onOpenCommandPalette={() => setCmdOpen(true)}
+              onExportBoardDeck={handleExportBoardDeck}
+            />
           )}
 
           {activeView === "war-room" && (
@@ -1166,6 +1302,9 @@ export function SignalLoopApp({
               onSaveModelSettings={handleSaveModelSettings}
               constraints={constraints}
               onSaveCompanyProfile={handleSaveCompanyProfile}
+              workspace={workspace}
+              onImportWorkspace={handleImportWorkspace}
+              onResetWorkspace={handleResetWorkspace}
               savedReports={workspace.savedReports}
               onLoadReport={handleLoadReport}
               onDeleteReport={handleDeleteReport}
@@ -1186,6 +1325,7 @@ export function SignalLoopApp({
           setSettingsTab("models");
           setActiveView("settings");
         }}
+        onOpenCompanyProfile={openCompanyProfile}
         onCaptureFirstWatchlist={() => {
           setActiveView("watchlist");
         }}

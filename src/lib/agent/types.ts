@@ -19,6 +19,8 @@ export interface CompanyConstraints {
   teamSize: number;
   primaryKpi: string;
   targetSegment: string;
+  productPositioning?: string;
+  debateFocusNote?: string;
 }
 
 export interface AttributionWeights {

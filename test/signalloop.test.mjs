@@ -336,3 +336,52 @@ test("V3 Raw Intel parser, custom attribution weights, SSRF webhook guard & repr
   assert.ok(full.signalF1 > naive.signalF1);
   assert.ok(full.falsePositiveNoiseRate < naive.falsePositiveNoiseRate);
 });
+
+test("Custom company productPositioning and debateFocusNote flow into Judge verdict, Board Memo, Board Deck HTML & Slack Brief", async () => {
+  const positioning = "Zero-config Kubernetes cost guardrails with flat per-cluster pricing";
+  const focusNote = "Defend Q4 annual enterprise renewals without touching SOC2 roadmap";
+
+  const result = await runSignalLoop({
+    constraints: {
+      companyName: "KubeShield",
+      stage: "Series A",
+      priority: "Balanced",
+      runwayMonths: 18,
+      teamSize: 24,
+      primaryKpi: "Net Dollar Retention",
+      targetSegment: "FinOps & Platform Engineering Leaders",
+      productPositioning: positioning,
+      debateFocusNote: focusNote,
+    },
+    snapshots: [
+      {
+        id: "cust-pos-1",
+        competitor: "CloudMeter",
+        category: "pricing",
+        field: "Enterprise Cluster Pricing",
+        baselineValue: "$400/cluster",
+        currentValue: "$560/cluster (+40% hike)",
+        detectedAt: "2026-12-01T00:00:00Z",
+        evidenceSnippet: "CloudMeter raised per-cluster pricing by 40% effective next quarter.",
+        sourceUrl: "https://cloudmeter.example.com/pricing",
+      },
+    ],
+    llmConfig: { provider: "local" },
+  });
+
+  assert.equal(result.constraints.productPositioning, positioning);
+  assert.equal(result.constraints.debateFocusNote, focusNote);
+  assert.ok(result.debate.verdict.synthesis.includes(positioning));
+  assert.ok(result.debate.verdict.synthesis.includes(focusNote));
+  assert.ok(
+    result.debate.verdict.constraintChecks.some(
+      (c) => c.constraint === "Founder Strategic Directive" && c.note.includes(focusNote)
+    )
+  );
+  assert.ok(result.artifacts.boardMemoMarkdown.includes(positioning));
+  assert.ok(result.artifacts.boardMemoMarkdown.includes(focusNote));
+  assert.ok(result.artifacts.boardDeckHtml.includes(positioning));
+  assert.ok(result.artifacts.boardDeckHtml.includes(focusNote));
+  assert.ok(result.artifacts.slackBriefMarkdown.includes(positioning));
+  assert.ok(result.artifacts.slackBriefMarkdown.includes(focusNote));
+});

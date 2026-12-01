@@ -1,0 +1,381 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>SignalLoop — Multi-Agent Competitor Intelligence Architecture</title>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: 'JetBrains Mono', monospace;
+      background: #020617;
+      min-height: 100vh;
+      padding: 2rem;
+      color: #f8fafc;
+    }
+
+    .container {
+      max-width: 1220px;
+      margin: 0 auto;
+    }
+
+    .header {
+      margin-bottom: 1.75rem;
+    }
+
+    .header-row {
+      display: flex;
+      align-items: center;
+      gap: 0.875rem;
+      margin-bottom: 0.4rem;
+    }
+
+    .pulse-dot {
+      width: 12px;
+      height: 12px;
+      background: #22d3ee;
+      border-radius: 50%;
+      box-shadow: 0 0 12px rgba(34, 211, 238, 0.7);
+      animation: pulse 2s infinite;
+    }
+
+    @keyframes pulse {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.45; transform: scale(0.9); }
+    }
+
+    h1 {
+      font-size: 1.45rem;
+      font-weight: 700;
+      letter-spacing: -0.025em;
+    }
+
+    .subtitle {
+      color: #94a3b8;
+      font-size: 0.82rem;
+      margin-left: 1.65rem;
+    }
+
+    .diagram-container {
+      background: rgba(15, 23, 42, 0.55);
+      border-radius: 1rem;
+      border: 1px solid #1e293b;
+      padding: 1.25rem;
+      overflow-x: auto;
+    }
+
+    svg {
+      width: 100%;
+      min-width: 960px;
+      display: block;
+    }
+
+    .cards {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+      gap: 1rem;
+      margin-top: 1.75rem;
+    }
+
+    .card {
+      background: rgba(15, 23, 42, 0.55);
+      border-radius: 0.75rem;
+      border: 1px solid #1e293b;
+      padding: 1.25rem;
+    }
+
+    .card-header {
+      display: flex;
+      align-items: center;
+      gap: 0.55rem;
+      margin-bottom: 0.75rem;
+    }
+
+    .card-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+    }
+
+    .card-dot.cyan { background: #22d3ee; }
+    .card-dot.emerald { background: #34d399; }
+    .card-dot.violet { background: #a78bfa; }
+
+    .card h3 {
+      font-size: 0.86rem;
+      font-weight: 600;
+      color: #f8fafc;
+    }
+
+    .card ul {
+      list-style: none;
+      color: #94a3b8;
+      font-size: 0.74rem;
+      line-height: 1.55;
+    }
+
+    .card li {
+      margin-bottom: 0.35rem;
+    }
+
+    .footer {
+      text-align: center;
+      margin-top: 1.5rem;
+      color: #475569;
+      font-size: 0.74rem;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="header">
+      <div class="header-row">
+        <div class="pulse-dot"></div>
+        <h1>SignalLoop Multi-Agent System Architecture</h1>
+      </div>
+      <p class="subtitle">Watcher &amp; Diff -&gt; Signal-vs-Noise Gate -&gt; 2-Round Adversarial Strategy Debate -&gt; Chief-of-Staff Judge -&gt; Founder Execution Artifacts</p>
+    </div>
+
+    <div class="diagram-container">
+      <svg viewBox="0 0 1120 720" xmlns="http://www.w3.org/2000/svg">
+        <defs>
+          <pattern id="grid" width="40" height="40" patternUnits="userSpaceOnUse">
+            <path d="M 40 0 L 0 0 0 40" fill="none" stroke="#1e293b" stroke-width="0.6" />
+          </pattern>
+          <marker id="arr-cyan" markerWidth="9" markerHeight="6" refX="8" refY="3" orient="auto">
+            <polygon points="0 0, 9 3, 0 6" fill="#22d3ee" />
+          </marker>
+          <marker id="arr-emerald" markerWidth="9" markerHeight="6" refX="8" refY="3" orient="auto">
+            <polygon points="0 0, 9 3, 0 6" fill="#34d399" />
+          </marker>
+          <marker id="arr-orange" markerWidth="9" markerHeight="6" refX="8" refY="3" orient="auto">
+            <polygon points="0 0, 9 3, 0 6" fill="#fb923c" />
+          </marker>
+          <marker id="arr-violet" markerWidth="9" markerHeight="6" refX="8" refY="3" orient="auto">
+            <polygon points="0 0, 9 3, 0 6" fill="#a78bfa" />
+          </marker>
+          <marker id="arr-rose" markerWidth="9" markerHeight="6" refX="8" refY="3" orient="auto">
+            <polygon points="0 0, 9 3, 0 6" fill="#fb7185" />
+          </marker>
+        </defs>
+
+        <!-- Background Grid -->
+        <rect width="1120" height="720" fill="url(#grid)" />
+
+        <!-- Region Boundary: Serverless Next.js Pipeline (bottom y = 600) -->
+        <rect x="220" y="28" width="870" height="572" rx="12" fill="rgba(15, 23, 42, 0.28)" stroke="#fb923c" stroke-width="1" stroke-dasharray="8,4" />
+        <text x="236" y="48" fill="#fb923c" font-size="10" font-weight="600">VERCEL SERVERLESS PIPELINE (POST /api/analyze • src/lib/agent/engine.ts)</text>
+
+        <!-- Inner Security / Debate Boundary -->
+        <rect x="490" y="72" width="360" height="356" rx="10" fill="rgba(136, 19, 55, 0.08)" stroke="#fb7185" stroke-width="1" stroke-dasharray="4,4" />
+        <text x="504" y="90" fill="#fb7185" font-size="9" font-weight="600">ADVERSARIAL DEBATE LOOP (2 ROUNDS + CONVERGENCE CHECK)</text>
+
+        <!-- =============================================================
+             ARROWS (Drawn BEFORE boxes so double-rect masks stay clean)
+             ============================================================= -->
+        <line x1="185" y1="150" x2="248" y2="150" stroke="#22d3ee" stroke-width="1.5" marker-end="url(#arr-cyan)" />
+        <text x="216" y="142" fill="#94a3b8" font-size="8" text-anchor="middle">POST JSON</text>
+
+        <path d="M 110 272 L 110 215 L 248 215" fill="none" stroke="#94a3b8" stroke-width="1.4" stroke-dasharray="4,3" marker-end="url(#arr-cyan)" />
+        <text x="176" y="207" fill="#94a3b8" font-size="8" text-anchor="middle">Live HTTP Poll</text>
+
+        <line x1="345" y1="224" x2="345" y2="278" stroke="#34d399" stroke-width="1.5" marker-end="url(#arr-emerald)" />
+        <text x="355" y="254" fill="#94a3b8" font-size="8">Structured Diffs</text>
+
+        <line x1="345" y1="366" x2="345" y2="458" stroke="#fb7185" stroke-width="1.4" stroke-dasharray="4,4" marker-end="url(#arr-rose)" />
+        <text x="355" y="416" fill="#fb7185" font-size="8">Score &lt; 55 (Noise)</text>
+
+        <path d="M 440 310 L 470 310 L 470 150 L 513 150" fill="none" stroke="#34d399" stroke-width="1.5" marker-end="url(#arr-emerald)" />
+        <path d="M 440 328 L 470 328 L 470 252 L 513 252" fill="none" stroke="#34d399" stroke-width="1.5" marker-end="url(#arr-emerald)" />
+        <text x="456" y="226" fill="#34d399" font-size="8" text-anchor="middle" transform="rotate(-90 456 226)">Material Signals (&gt;=55)</text>
+
+        <!-- Debate Message Bus (in gap between Offense y=184 and Defense y=218) -->
+        <line x1="676" y1="184" x2="676" y2="216" stroke="#fb923c" stroke-width="1.5" marker-end="url(#arr-orange)" />
+        <line x1="654" y1="218" x2="654" y2="186" stroke="#fb923c" stroke-width="1.5" marker-end="url(#arr-orange)" />
+        <text x="748" y="204" fill="#fb923c" font-size="8">R2 Quantified Rebuttal</text>
+
+        <line x1="667" y1="290" x2="667" y2="333" stroke="#a78bfa" stroke-width="1.5" marker-end="url(#arr-violet)" />
+
+        <!-- Deepening Loop Path -->
+        <path d="M 555 378 L 502 378 L 502 410 L 832 410 L 832 378 L 782 378" fill="none" stroke="#fb7185" stroke-width="1.4" stroke-dasharray="4,3" marker-end="url(#arr-rose)" />
+        <text x="667" y="422" fill="#fb7185" font-size="8" text-anchor="middle">Deepening Verification Loop (triggered when initial confidence &lt; 80%)</text>
+
+        <!-- Dual-Mode LLM Bridge -->
+        <line x1="667" y1="474" x2="667" y2="430" stroke="#a78bfa" stroke-width="1.5" stroke-dasharray="4,3" marker-end="url(#arr-violet)" />
+        <text x="756" y="456" fill="#a78bfa" font-size="8">BYOK / Env Key + Auto-Fallback</text>
+
+        <!-- Judge -> Packager -->
+        <path d="M 780 365 L 870 365 L 870 222 L 892 222" fill="none" stroke="#34d399" stroke-width="1.5" marker-end="url(#arr-emerald)" />
+        <text x="861" y="294" fill="#34d399" font-size="8" text-anchor="middle" transform="rotate(-90 861 294)">Verdict + Guardrails</text>
+
+        <!-- Packager -> Deliverables -->
+        <line x1="981" y1="274" x2="981" y2="328" stroke="#22d3ee" stroke-width="1.5" marker-end="url(#arr-cyan)" />
+
+        <!-- =============================================================
+             COMPONENTS (Double-Rect Masking: #0f172a base + semantic fill)
+             ============================================================= -->
+
+        <!-- Frontend -->
+        <rect x="28" y="100" width="157" height="96" rx="6" fill="#0f172a" />
+        <rect x="28" y="100" width="157" height="96" rx="6" fill="rgba(8, 51, 68, 0.4)" stroke="#22d3ee" stroke-width="1.5" />
+        <text x="106" y="124" fill="#ffffff" font-size="12" font-weight="600" text-anchor="middle">Mission Control</text>
+        <text x="106" y="142" fill="#94a3b8" font-size="9" text-anchor="middle">Next.js 15 + React 19</text>
+        <text x="106" y="157" fill="#94a3b8" font-size="9" text-anchor="middle">4 Market Presets</text>
+        <text x="106" y="174" fill="#22d3ee" font-size="8" text-anchor="middle">Constraints + BYOK Modal</text>
+
+        <!-- External Feeds -->
+        <rect x="28" y="272" width="157" height="108" rx="6" fill="#0f172a" />
+        <rect x="28" y="272" width="157" height="108" rx="6" fill="rgba(30, 41, 59, 0.5)" stroke="#94a3b8" stroke-width="1.5" />
+        <text x="106" y="296" fill="#ffffff" font-size="12" font-weight="600" text-anchor="middle">Market Feeds</text>
+        <text x="106" y="315" fill="#94a3b8" font-size="8.5" text-anchor="middle">• Pricing &amp; Tier Matrices</text>
+        <text x="106" y="330" fill="#94a3b8" font-size="8.5" text-anchor="middle">• Product Changelogs</text>
+        <text x="106" y="345" fill="#94a3b8" font-size="8.5" text-anchor="middle">• G2 / Play Store Reviews</text>
+        <text x="106" y="360" fill="#94a3b8" font-size="8.5" text-anchor="middle">• Stealth AI Job Postings</text>
+
+        <!-- 1. Watcher & Diff -->
+        <rect x="250" y="108" width="190" height="116" rx="6" fill="#0f172a" />
+        <rect x="250" y="108" width="190" height="116" rx="6" fill="rgba(6, 78, 59, 0.4)" stroke="#34d399" stroke-width="1.5" />
+        <text x="345" y="132" fill="#ffffff" font-size="11.5" font-weight="600" text-anchor="middle">1. Watcher &amp; Diff Agent</text>
+        <text x="345" y="150" fill="#34d399" font-size="8.5" text-anchor="middle">src/lib/agent/diff.ts</text>
+        <text x="345" y="168" fill="#94a3b8" font-size="8.5" text-anchor="middle">• Live URL HTML Snapshot</text>
+        <text x="345" y="183" fill="#94a3b8" font-size="8.5" text-anchor="middle">• Numeric % Delta Engine</text>
+        <text x="345" y="198" fill="#94a3b8" font-size="8.5" text-anchor="middle">• Added / Modified / Spike</text>
+
+        <!-- 2. Signal-vs-Noise Filter -->
+        <rect x="250" y="280" width="190" height="86" rx="6" fill="#0f172a" />
+        <rect x="250" y="280" width="190" height="86" rx="6" fill="rgba(6, 78, 59, 0.4)" stroke="#34d399" stroke-width="1.5" />
+        <text x="345" y="304" fill="#ffffff" font-size="11.5" font-weight="600" text-anchor="middle">2. Signal-vs-Noise Filter</text>
+        <text x="345" y="321" fill="#34d399" font-size="8.5" text-anchor="middle">src/lib/agent/filter.ts</text>
+        <text x="345" y="338" fill="#94a3b8" font-size="8.5" text-anchor="middle">Materiality 0–100 • Urgency</text>
+        <text x="345" y="352" fill="#94a3b8" font-size="8.5" text-anchor="middle">Evidence Confidence Score</text>
+
+        <!-- Filtered Noise Sink -->
+        <rect x="250" y="460" width="190" height="72" rx="6" fill="#0f172a" />
+        <rect x="250" y="460" width="190" height="72" rx="6" fill="rgba(136, 19, 55, 0.4)" stroke="#fb7185" stroke-width="1.5" />
+        <text x="345" y="484" fill="#ffffff" font-size="11" font-weight="600" text-anchor="middle">Filtered PR / UI Noise</text>
+        <text x="345" y="501" fill="#94a3b8" font-size="8.5" text-anchor="middle">Logos, Blog Tweaks, Awards</text>
+        <text x="345" y="517" fill="#fb7185" font-size="8" text-anchor="middle">Logged (Zero Roadmap Thrash)</text>
+
+        <!-- 3A. Offense Agent -->
+        <rect x="515" y="108" width="305" height="76" rx="6" fill="#0f172a" />
+        <rect x="515" y="108" width="305" height="76" rx="6" fill="rgba(251, 146, 60, 0.3)" stroke="#fb923c" stroke-width="1.5" />
+        <text x="667" y="130" fill="#ffffff" font-size="11.5" font-weight="600" text-anchor="middle">Aggressive Growth Agent ("Offense")</text>
+        <text x="667" y="147" fill="#94a3b8" font-size="8.5" text-anchor="middle">R1: Counter-positioning, switcher wedge, GTM capture</text>
+        <text x="667" y="163" fill="#fb923c" font-size="8" text-anchor="middle">R2: Ring-fenced promo rebuttal + quantified upside</text>
+
+        <!-- 3B. Defense Agent -->
+        <rect x="515" y="218" width="305" height="72" rx="6" fill="#0f172a" />
+        <rect x="515" y="218" width="305" height="72" rx="6" fill="rgba(8, 51, 68, 0.4)" stroke="#22d3ee" stroke-width="1.5" />
+        <text x="667" y="240" fill="#ffffff" font-size="11.5" font-weight="600" text-anchor="middle">Margin &amp; Moat Agent ("Defense")</text>
+        <text x="667" y="257" fill="#94a3b8" font-size="8.5" text-anchor="middle">R1: Challenges CAC/LTV erosion &amp; eng bandwidth</text>
+        <text x="667" y="272" fill="#22d3ee" font-size="8" text-anchor="middle">R2: Day-14 payback gate &amp; anti-cannibalization cap</text>
+
+        <!-- 3C. Chief-of-Staff Judge -->
+        <rect x="555" y="335" width="225" height="62" rx="6" fill="#0f172a" />
+        <rect x="555" y="335" width="225" height="62" rx="6" fill="rgba(76, 29, 149, 0.4)" stroke="#a78bfa" stroke-width="1.5" />
+        <text x="667" y="357" fill="#ffffff" font-size="11.5" font-weight="600" text-anchor="middle">Chief-of-Staff Judge Agent</text>
+        <text x="667" y="373" fill="#94a3b8" font-size="8.5" text-anchor="middle">Stage / Runway / KPI Constraint Check</text>
+        <text x="667" y="387" fill="#a78bfa" font-size="8" text-anchor="middle">Convergence &amp; Final Verdict Synthesis</text>
+
+        <!-- Dual-Mode Inference Layer -->
+        <rect x="515" y="474" width="305" height="82" rx="6" fill="#0f172a" />
+        <rect x="515" y="474" width="305" height="82" rx="6" fill="rgba(76, 29, 149, 0.4)" stroke="#a78bfa" stroke-width="1.5" />
+        <text x="667" y="497" fill="#ffffff" font-size="11.5" font-weight="600" text-anchor="middle">Dual-Mode Inference Layer</text>
+        <text x="667" y="514" fill="#a78bfa" font-size="8.5" text-anchor="middle">src/lib/agent/llm.ts + debate.ts</text>
+        <text x="667" y="530" fill="#94a3b8" font-size="8.5" text-anchor="middle">Live LLM: Gemini 2.5 Flash / OpenAI GPT-4o-mini</text>
+        <text x="667" y="544" fill="#34d399" font-size="8" text-anchor="middle">Default / Fallback: Hybrid Deterministic Engine</text>
+
+        <!-- 4. Execution Packager -->
+        <rect x="894" y="168" width="174" height="106" rx="6" fill="#0f172a" />
+        <rect x="894" y="168" width="174" height="106" rx="6" fill="rgba(6, 78, 59, 0.4)" stroke="#34d399" stroke-width="1.5" />
+        <text x="981" y="192" fill="#ffffff" font-size="11.5" font-weight="600" text-anchor="middle">4. Execution Packager</text>
+        <text x="981" y="210" fill="#34d399" font-size="8.5" text-anchor="middle">packager.ts</text>
+        <text x="981" y="228" fill="#94a3b8" font-size="8.5" text-anchor="middle">Compiles Verdict into</text>
+        <text x="981" y="242" fill="#94a3b8" font-size="8.5" text-anchor="middle">Shippable GTM &amp; Prod</text>
+        <text x="981" y="256" fill="#94a3b8" font-size="8.5" text-anchor="middle">Founder Artifacts</text>
+
+        <!-- Founder Deliverables -->
+        <rect x="894" y="330" width="174" height="156" rx="6" fill="#0f172a" />
+        <rect x="894" y="330" width="174" height="156" rx="6" fill="rgba(8, 51, 68, 0.4)" stroke="#22d3ee" stroke-width="1.5" />
+        <text x="981" y="354" fill="#ffffff" font-size="11.5" font-weight="600" text-anchor="middle">Founder Deliverables</text>
+        <text x="981" y="378" fill="#22d3ee" font-size="9" text-anchor="middle">1. Executive Slack Brief</text>
+        <text x="981" y="392" fill="#94a3b8" font-size="8" text-anchor="middle">Copyable Markdown</text>
+        <text x="981" y="416" fill="#22d3ee" font-size="9" text-anchor="middle">2. Sales Battlecards</text>
+        <text x="981" y="430" fill="#94a3b8" font-size="8" text-anchor="middle">Objection -&gt; Counter -&gt; Proof</text>
+        <text x="981" y="454" fill="#22d3ee" font-size="9" text-anchor="middle">3. 14d Roadmap Tickets</text>
+        <text x="981" y="468" fill="#94a3b8" font-size="8" text-anchor="middle">Effort • Impact • Owner</text>
+
+        <!-- =============================================================
+             LEGEND (Placed at y=624, strictly >= 20px below boundary y=600)
+             ============================================================= -->
+        <rect x="28" y="624" width="1062" height="72" rx="8" fill="#0f172a" stroke="#1e293b" stroke-width="1" />
+        <text x="48" y="646" fill="#ffffff" font-size="10" font-weight="600">LEGEND</text>
+
+        <rect x="48" y="658" width="16" height="10" rx="2" fill="rgba(8, 51, 68, 0.4)" stroke="#22d3ee" stroke-width="1.2" />
+        <text x="70" y="667" fill="#cbd5e1" font-size="9">Frontend / Artifacts / Defense</text>
+
+        <rect x="260" y="658" width="16" height="10" rx="2" fill="rgba(6, 78, 59, 0.4)" stroke="#34d399" stroke-width="1.2" />
+        <text x="282" y="667" fill="#cbd5e1" font-size="9">Core Pipeline Agents</text>
+
+        <rect x="434" y="658" width="16" height="10" rx="2" fill="rgba(76, 29, 149, 0.4)" stroke="#a78bfa" stroke-width="1.2" />
+        <text x="456" y="667" fill="#cbd5e1" font-size="9">Judge &amp; Dual-Mode LLM</text>
+
+        <rect x="626" y="658" width="16" height="10" rx="2" fill="rgba(251, 146, 60, 0.3)" stroke="#fb923c" stroke-width="1.2" />
+        <text x="648" y="667" fill="#cbd5e1" font-size="9">Offense &amp; Debate Bus</text>
+
+        <rect x="802" y="658" width="16" height="10" rx="2" fill="rgba(136, 19, 55, 0.4)" stroke="#fb7185" stroke-width="1.2" />
+        <text x="824" y="667" fill="#cbd5e1" font-size="9">Noise Gate &amp; Deepening Loop</text>
+      </svg>
+    </div>
+
+    <div class="cards">
+      <div class="card">
+        <div class="card-header">
+          <div class="card-dot emerald"></div>
+          <h3>Stage 1–2: Watcher &amp; Signal Hygiene</h3>
+        </div>
+        <ul>
+          <li>• Computes exact numeric deltas across pricing, tiers, reviews, jobs, and live URLs</li>
+          <li>• Scores materiality (0–100), urgency, and evidence confidence</li>
+          <li>• Strips cosmetic PR/blog/logo noise (&lt; 55) before strategy synthesis</li>
+          <li>• Verified 100% F1 on 20-case cross-sector benchmark</li>
+        </ul>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <div class="card-dot violet"></div>
+          <h3>Stage 3: 2-Round Adversarial Debate</h3>
+        </div>
+        <ul>
+          <li>• Offense proposes rapid GTM capture &amp; counter-positioning wedges</li>
+          <li>• Defense enforces CAC/LTV, gross margin, and engineering bandwidth caps</li>
+          <li>• Round 2 cross-rebuttals quantify exact unit-economics trade-offs</li>
+          <li>• Judge triggers deepening verification loop whenever confidence &lt; 80%</li>
+        </ul>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <div class="card-dot cyan"></div>
+          <h3>Stage 4: Ready-to-Ship Founder Artifacts</h3>
+        </div>
+        <ul>
+          <li>• Executive Slack Brief (copyable Markdown)</li>
+          <li>• Updated Sales Battlecard (Objection -&gt; Counter -&gt; Proof Point)</li>
+          <li>• Prioritized 14-day GTM / Product Experiment Tickets with owners</li>
+          <li>• Zero external DB — serverless Next.js 15 + dual-mode LLM fallback</li>
+        </ul>
+      </div>
+    </div>
+
+    <p class="footer">SignalLoop v1.0 • Multi-Agent Competitor Intelligence &amp; Strategy Debate Workflow</p>
+  </div>
+</body>
+</html>

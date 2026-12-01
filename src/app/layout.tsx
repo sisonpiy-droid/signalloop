@@ -15,9 +15,9 @@ const jetbrainsMono = JetBrains_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "SignalLoop — Multi-Agent Competitor Intelligence & Strategy Debate",
+  title: "SignalLoop V2 — 7-Node Multi-Agent War-Gaming & Competitor Intelligence",
   description:
-    "Detect real competitor diffs, filter cosmetic PR noise, run 2-round Offense vs Defense strategy debates, and ship founder-ready Slack briefs, battlecards, and 14-day experiments.",
+    "Detect cross-channel competitive patterns, inspect 4-factor signal attribution, run 3-agent Offense/Defense/Field-Reality war-games with 90-day scenario simulation, and ship 4 board-ready artifacts.",
 };
 
 export default function RootLayout({

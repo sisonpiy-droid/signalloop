@@ -137,13 +137,13 @@
     <div class="header">
       <div class="header-row">
         <div class="pulse-dot"></div>
-        <h1>SignalLoop Multi-Agent System Architecture</h1>
+        <h1>SignalLoop V2 — 7-Node Strategic Intelligence &amp; 3-Agent War-Gaming Architecture</h1>
       </div>
-      <p class="subtitle">Watcher &amp; Diff -&gt; Signal-vs-Noise Gate -&gt; 2-Round Adversarial Strategy Debate -&gt; Chief-of-Staff Judge -&gt; Founder Execution Artifacts</p>
+      <p class="subtitle">Watcher &amp; Diff -&gt; 4-Factor Attribution Filter -&gt; Cross-Signal Pattern Correlator -&gt; 3-Agent Debate (Offense / Defense / Field Reality) -&gt; Judge + 90-Day Simulator -&gt; 4 Board-Ready Artifacts</p>
     </div>
 
     <div class="diagram-container">
-      <svg viewBox="0 0 1120 720" xmlns="http://www.w3.org/2000/svg">
+      <svg viewBox="0 0 1180 780" xmlns="http://www.w3.org/2000/svg">
         <defs>
           <pattern id="grid" width="40" height="40" patternUnits="userSpaceOnUse">
             <path d="M 40 0 L 0 0 0 40" fill="none" stroke="#1e293b" stroke-width="0.6" />
@@ -166,171 +166,200 @@
         </defs>
 
         <!-- Background Grid -->
-        <rect width="1120" height="720" fill="url(#grid)" />
+        <rect width="1180" height="780" fill="url(#grid)" />
 
-        <!-- Region Boundary: Serverless Next.js Pipeline (bottom y = 600) -->
-        <rect x="220" y="28" width="870" height="572" rx="12" fill="rgba(15, 23, 42, 0.28)" stroke="#fb923c" stroke-width="1" stroke-dasharray="8,4" />
-        <text x="236" y="48" fill="#fb923c" font-size="10" font-weight="600">VERCEL SERVERLESS PIPELINE (POST /api/analyze • src/lib/agent/engine.ts)</text>
+        <!-- Region Boundary: 7-Node Serverless Pipeline (bottom y = 660) -->
+        <rect x="212" y="24" width="942" height="636" rx="12" fill="rgba(15, 23, 42, 0.28)" stroke="#fb923c" stroke-width="1" stroke-dasharray="8,4" />
+        <text x="228" y="44" fill="#fb923c" font-size="10" font-weight="600">7-NODE SERVERLESS WAR-GAMING PIPELINE (POST /api/analyze • src/lib/agent/engine.ts)</text>
 
-        <!-- Inner Security / Debate Boundary -->
-        <rect x="490" y="72" width="360" height="356" rx="10" fill="rgba(136, 19, 55, 0.08)" stroke="#fb7185" stroke-width="1" stroke-dasharray="4,4" />
-        <text x="504" y="90" fill="#fb7185" font-size="9" font-weight="600">ADVERSARIAL DEBATE LOOP (2 ROUNDS + CONVERGENCE CHECK)</text>
+        <!-- Inner Security / 3-Agent Debate Boundary -->
+        <rect x="472" y="66" width="426" height="454" rx="10" fill="rgba(136, 19, 55, 0.08)" stroke="#fb7185" stroke-width="1" stroke-dasharray="4,4" />
+        <text x="486" y="84" fill="#fb7185" font-size="9" font-weight="600">NODES 4–6: 3-AGENT ADVERSARIAL DEBATE (2 ROUNDS) + JUDGE + 90D SIMULATOR</text>
 
         <!-- =============================================================
              ARROWS (Drawn BEFORE boxes so double-rect masks stay clean)
              ============================================================= -->
-        <line x1="185" y1="150" x2="248" y2="150" stroke="#22d3ee" stroke-width="1.5" marker-end="url(#arr-cyan)" />
-        <text x="216" y="142" fill="#94a3b8" font-size="8" text-anchor="middle">POST JSON</text>
+        <line x1="184" y1="142" x2="238" y2="142" stroke="#22d3ee" stroke-width="1.5" marker-end="url(#arr-cyan)" />
+        <text x="211" y="134" fill="#94a3b8" font-size="8" text-anchor="middle">What-If</text>
 
-        <path d="M 110 272 L 110 215 L 248 215" fill="none" stroke="#94a3b8" stroke-width="1.4" stroke-dasharray="4,3" marker-end="url(#arr-cyan)" />
-        <text x="176" y="207" fill="#94a3b8" font-size="8" text-anchor="middle">Live HTTP Poll</text>
+        <path d="M 106 270 L 106 184 L 238 184" fill="none" stroke="#94a3b8" stroke-width="1.3" stroke-dasharray="4,3" marker-end="url(#arr-cyan)" />
+        <text x="166" y="176" fill="#94a3b8" font-size="8" text-anchor="middle">HTTP Poll</text>
 
-        <line x1="345" y1="224" x2="345" y2="278" stroke="#34d399" stroke-width="1.5" marker-end="url(#arr-emerald)" />
-        <text x="355" y="254" fill="#94a3b8" font-size="8">Structured Diffs</text>
+        <line x1="336" y1="204" x2="336" y2="246" stroke="#34d399" stroke-width="1.5" marker-end="url(#arr-emerald)" />
+        <text x="346" y="230" fill="#94a3b8" font-size="8">Diffs</text>
 
-        <line x1="345" y1="366" x2="345" y2="458" stroke="#fb7185" stroke-width="1.4" stroke-dasharray="4,4" marker-end="url(#arr-rose)" />
-        <text x="355" y="416" fill="#fb7185" font-size="8">Score &lt; 55 (Noise)</text>
+        <line x1="336" y1="340" x2="336" y2="386" stroke="#34d399" stroke-width="1.5" marker-end="url(#arr-emerald)" />
+        <text x="346" y="368" fill="#34d399" font-size="8">Signals (&gt;=55)</text>
 
-        <path d="M 440 310 L 470 310 L 470 150 L 513 150" fill="none" stroke="#34d399" stroke-width="1.5" marker-end="url(#arr-emerald)" />
-        <path d="M 440 328 L 470 328 L 470 252 L 513 252" fill="none" stroke="#34d399" stroke-width="1.5" marker-end="url(#arr-emerald)" />
-        <text x="456" y="226" fill="#34d399" font-size="8" text-anchor="middle" transform="rotate(-90 456 226)">Material Signals (&gt;=55)</text>
+        <line x1="336" y1="490" x2="336" y2="546" stroke="#fb7185" stroke-width="1.3" stroke-dasharray="4,4" marker-end="url(#arr-rose)" />
+        <text x="346" y="523" fill="#fb7185" font-size="8">Noise (&lt;55)</text>
 
-        <!-- Debate Message Bus (in gap between Offense y=184 and Defense y=218) -->
-        <line x1="676" y1="184" x2="676" y2="216" stroke="#fb923c" stroke-width="1.5" marker-end="url(#arr-orange)" />
-        <line x1="654" y1="218" x2="654" y2="186" stroke="#fb923c" stroke-width="1.5" marker-end="url(#arr-orange)" />
-        <text x="748" y="204" fill="#fb923c" font-size="8">R2 Quantified Rebuttal</text>
+        <path d="M 432 436 L 456 436 L 456 138 L 494 138" fill="none" stroke="#34d399" stroke-width="1.5" marker-end="url(#arr-emerald)" />
+        <path d="M 456 226 L 494 226" fill="none" stroke="#34d399" stroke-width="1.5" marker-end="url(#arr-emerald)" />
+        <path d="M 456 312 L 494 312" fill="none" stroke="#34d399" stroke-width="1.5" marker-end="url(#arr-emerald)" />
 
-        <line x1="667" y1="290" x2="667" y2="333" stroke="#a78bfa" stroke-width="1.5" marker-end="url(#arr-violet)" />
+        <!-- Cross-Agent Debate Rebuttal Bus -->
+        <line x1="686" y1="168" x2="686" y2="194" stroke="#fb923c" stroke-width="1.5" marker-end="url(#arr-orange)" />
+        <line x1="664" y1="194" x2="664" y2="168" stroke="#fb923c" stroke-width="1.5" marker-end="url(#arr-orange)" />
+        <line x1="686" y1="256" x2="686" y2="282" stroke="#34d399" stroke-width="1.5" marker-end="url(#arr-emerald)" />
+        <line x1="664" y1="282" x2="664" y2="256" stroke="#34d399" stroke-width="1.5" marker-end="url(#arr-emerald)" />
+        <text x="760" y="185" fill="#fb923c" font-size="7.5">R2 Rebuttal Bus</text>
+        <text x="768" y="273" fill="#34d399" font-size="7.5">Challenges Both</text>
+
+        <line x1="685" y1="348" x2="685" y2="390" stroke="#a78bfa" stroke-width="1.5" marker-end="url(#arr-violet)" />
 
         <!-- Deepening Loop Path -->
-        <path d="M 555 378 L 502 378 L 502 410 L 832 410 L 832 378 L 782 378" fill="none" stroke="#fb7185" stroke-width="1.4" stroke-dasharray="4,3" marker-end="url(#arr-rose)" />
-        <text x="667" y="422" fill="#fb7185" font-size="8" text-anchor="middle">Deepening Verification Loop (triggered when initial confidence &lt; 80%)</text>
+        <path d="M 538 446 L 490 446 L 490 502 L 878 502 L 878 446 L 832 446" fill="none" stroke="#fb7185" stroke-width="1.5" stroke-dasharray="4,3" marker-end="url(#arr-rose)" />
+        <text x="685" y="514" fill="#fb7185" font-size="8" text-anchor="middle">Deepening Verification Loop (auto-triggers when initialConfidence &lt; 80%)</text>
 
         <!-- Dual-Mode LLM Bridge -->
-        <line x1="667" y1="474" x2="667" y2="430" stroke="#a78bfa" stroke-width="1.5" stroke-dasharray="4,3" marker-end="url(#arr-violet)" />
-        <text x="756" y="456" fill="#a78bfa" font-size="8">BYOK / Env Key + Auto-Fallback</text>
+        <line x1="685" y1="552" x2="685" y2="524" stroke="#a78bfa" stroke-width="1.4" stroke-dasharray="4,3" marker-end="url(#arr-violet)" />
 
         <!-- Judge -> Packager -->
-        <path d="M 780 365 L 870 365 L 870 222 L 892 222" fill="none" stroke="#34d399" stroke-width="1.5" marker-end="url(#arr-emerald)" />
-        <text x="861" y="294" fill="#34d399" font-size="8" text-anchor="middle" transform="rotate(-90 861 294)">Verdict + Guardrails</text>
+        <path d="M 830 432 L 916 432 L 916 196 L 936 196" fill="none" stroke="#34d399" stroke-width="1.5" marker-end="url(#arr-emerald)" />
+        <text x="908" y="314" fill="#34d399" font-size="8" text-anchor="middle" transform="rotate(-90 908 314)">Verdict + 3 Scenarios</text>
 
         <!-- Packager -> Deliverables -->
-        <line x1="981" y1="274" x2="981" y2="328" stroke="#22d3ee" stroke-width="1.5" marker-end="url(#arr-cyan)" />
+        <line x1="1034" y1="250" x2="1034" y2="306" stroke="#22d3ee" stroke-width="1.5" marker-end="url(#arr-cyan)" />
 
         <!-- =============================================================
              COMPONENTS (Double-Rect Masking: #0f172a base + semantic fill)
              ============================================================= -->
 
         <!-- Frontend -->
-        <rect x="28" y="100" width="157" height="96" rx="6" fill="#0f172a" />
-        <rect x="28" y="100" width="157" height="96" rx="6" fill="rgba(8, 51, 68, 0.4)" stroke="#22d3ee" stroke-width="1.5" />
-        <text x="106" y="124" fill="#ffffff" font-size="12" font-weight="600" text-anchor="middle">Mission Control</text>
-        <text x="106" y="142" fill="#94a3b8" font-size="9" text-anchor="middle">Next.js 15 + React 19</text>
-        <text x="106" y="157" fill="#94a3b8" font-size="9" text-anchor="middle">4 Market Presets</text>
-        <text x="106" y="174" fill="#22d3ee" font-size="8" text-anchor="middle">Constraints + BYOK Modal</text>
+        <rect x="24" y="88" width="160" height="108" rx="6" fill="#0f172a" />
+        <rect x="24" y="88" width="160" height="108" rx="6" fill="rgba(8, 51, 68, 0.45)" stroke="#22d3ee" stroke-width="1.5" />
+        <text x="104" y="112" fill="#ffffff" font-size="11" font-weight="600" text-anchor="middle">War Room UI</text>
+        <text x="104" y="129" fill="#94a3b8" font-size="8.5" text-anchor="middle">Next.js 15 + React 19</text>
+        <text x="104" y="145" fill="#94a3b8" font-size="8.5" text-anchor="middle">Live What-If Slider</text>
+        <text x="104" y="161" fill="#22d3ee" font-size="8" text-anchor="middle">Animated 7-Node DAG</text>
+        <text x="104" y="177" fill="#a78bfa" font-size="8" text-anchor="middle">Exec vs Telemetry View</text>
 
         <!-- External Feeds -->
-        <rect x="28" y="272" width="157" height="108" rx="6" fill="#0f172a" />
-        <rect x="28" y="272" width="157" height="108" rx="6" fill="rgba(30, 41, 59, 0.5)" stroke="#94a3b8" stroke-width="1.5" />
-        <text x="106" y="296" fill="#ffffff" font-size="12" font-weight="600" text-anchor="middle">Market Feeds</text>
-        <text x="106" y="315" fill="#94a3b8" font-size="8.5" text-anchor="middle">• Pricing &amp; Tier Matrices</text>
-        <text x="106" y="330" fill="#94a3b8" font-size="8.5" text-anchor="middle">• Product Changelogs</text>
-        <text x="106" y="345" fill="#94a3b8" font-size="8.5" text-anchor="middle">• G2 / Play Store Reviews</text>
-        <text x="106" y="360" fill="#94a3b8" font-size="8.5" text-anchor="middle">• Stealth AI Job Postings</text>
+        <rect x="24" y="272" width="160" height="114" rx="6" fill="#0f172a" />
+        <rect x="24" y="272" width="160" height="114" rx="6" fill="rgba(30, 41, 59, 0.55)" stroke="#94a3b8" stroke-width="1.5" />
+        <text x="104" y="296" fill="#ffffff" font-size="11" font-weight="600" text-anchor="middle">Market Feeds</text>
+        <text x="104" y="314" fill="#94a3b8" font-size="8.5" text-anchor="middle">• Pricing &amp; Tier Diffs</text>
+        <text x="104" y="329" fill="#94a3b8" font-size="8.5" text-anchor="middle">• SOC2 / MCP Changelogs</text>
+        <text x="104" y="344" fill="#94a3b8" font-size="8.5" text-anchor="middle">• G2 / Store Outage Spikes</text>
+        <text x="104" y="359" fill="#94a3b8" font-size="8.5" text-anchor="middle">• Enterprise / AI Hiring</text>
+        <text x="104" y="374" fill="#22d3ee" font-size="8" text-anchor="middle">• Live URL HTTP Fetch</text>
 
         <!-- 1. Watcher & Diff -->
-        <rect x="250" y="108" width="190" height="116" rx="6" fill="#0f172a" />
-        <rect x="250" y="108" width="190" height="116" rx="6" fill="rgba(6, 78, 59, 0.4)" stroke="#34d399" stroke-width="1.5" />
-        <text x="345" y="132" fill="#ffffff" font-size="11.5" font-weight="600" text-anchor="middle">1. Watcher &amp; Diff Agent</text>
-        <text x="345" y="150" fill="#34d399" font-size="8.5" text-anchor="middle">src/lib/agent/diff.ts</text>
-        <text x="345" y="168" fill="#94a3b8" font-size="8.5" text-anchor="middle">• Live URL HTML Snapshot</text>
-        <text x="345" y="183" fill="#94a3b8" font-size="8.5" text-anchor="middle">• Numeric % Delta Engine</text>
-        <text x="345" y="198" fill="#94a3b8" font-size="8.5" text-anchor="middle">• Added / Modified / Spike</text>
+        <rect x="240" y="96" width="192" height="108" rx="6" fill="#0f172a" />
+        <rect x="240" y="96" width="192" height="108" rx="6" fill="rgba(6, 78, 59, 0.4)" stroke="#34d399" stroke-width="1.5" />
+        <text x="336" y="119" fill="#ffffff" font-size="11" font-weight="600" text-anchor="middle">1. Watcher &amp; Diff Agent</text>
+        <text x="336" y="136" fill="#34d399" font-size="8.5" text-anchor="middle">diff.ts</text>
+        <text x="336" y="154" fill="#94a3b8" font-size="8.5" text-anchor="middle">• Quantitative % Delta</text>
+        <text x="336" y="169" fill="#94a3b8" font-size="8.5" text-anchor="middle">• Live URL HTML Snapshot</text>
+        <text x="336" y="184" fill="#94a3b8" font-size="8.5" text-anchor="middle">• Added / Modified / Spike</text>
 
-        <!-- 2. Signal-vs-Noise Filter -->
-        <rect x="250" y="280" width="190" height="86" rx="6" fill="#0f172a" />
-        <rect x="250" y="280" width="190" height="86" rx="6" fill="rgba(6, 78, 59, 0.4)" stroke="#34d399" stroke-width="1.5" />
-        <text x="345" y="304" fill="#ffffff" font-size="11.5" font-weight="600" text-anchor="middle">2. Signal-vs-Noise Filter</text>
-        <text x="345" y="321" fill="#34d399" font-size="8.5" text-anchor="middle">src/lib/agent/filter.ts</text>
-        <text x="345" y="338" fill="#94a3b8" font-size="8.5" text-anchor="middle">Materiality 0–100 • Urgency</text>
-        <text x="345" y="352" fill="#94a3b8" font-size="8.5" text-anchor="middle">Evidence Confidence Score</text>
+        <!-- 2. Signal-vs-Noise Filter + Attribution -->
+        <rect x="240" y="248" width="192" height="92" rx="6" fill="#0f172a" />
+        <rect x="240" y="248" width="192" height="92" rx="6" fill="rgba(6, 78, 59, 0.4)" stroke="#34d399" stroke-width="1.5" />
+        <text x="336" y="270" fill="#ffffff" font-size="10.5" font-weight="600" text-anchor="middle">2. Filter + Attribution</text>
+        <text x="336" y="286" fill="#34d399" font-size="8.5" text-anchor="middle">filter.ts</text>
+        <text x="336" y="303" fill="#94a3b8" font-size="8" text-anchor="middle">Rev (32%) • Moat (26%)</text>
+        <text x="336" y="317" fill="#94a3b8" font-size="8" text-anchor="middle">Vel (22%) • Evid (20%)</text>
+        <text x="336" y="331" fill="#fb7185" font-size="8" text-anchor="middle">Cosmetic Noise Penalties</text>
+
+        <!-- 3. Cross-Signal Pattern Correlator -->
+        <rect x="240" y="388" width="192" height="102" rx="6" fill="#0f172a" />
+        <rect x="240" y="388" width="192" height="102" rx="6" fill="rgba(120, 53, 15, 0.35)" stroke="#fbbf24" stroke-width="1.5" />
+        <text x="336" y="411" fill="#ffffff" font-size="10.5" font-weight="600" text-anchor="middle">3. Pattern Correlator</text>
+        <text x="336" y="427" fill="#fbbf24" font-size="8.5" text-anchor="middle">correlator.ts</text>
+        <text x="336" y="445" fill="#94a3b8" font-size="8" text-anchor="middle">Multi-Channel Clustering</text>
+        <text x="336" y="460" fill="#94a3b8" font-size="8" text-anchor="middle">e.g. Upmarket Pivot /</text>
+        <text x="336" y="474" fill="#fbbf24" font-size="8" text-anchor="middle">Threat Score 0–100</text>
 
         <!-- Filtered Noise Sink -->
-        <rect x="250" y="460" width="190" height="72" rx="6" fill="#0f172a" />
-        <rect x="250" y="460" width="190" height="72" rx="6" fill="rgba(136, 19, 55, 0.4)" stroke="#fb7185" stroke-width="1.5" />
-        <text x="345" y="484" fill="#ffffff" font-size="11" font-weight="600" text-anchor="middle">Filtered PR / UI Noise</text>
-        <text x="345" y="501" fill="#94a3b8" font-size="8.5" text-anchor="middle">Logos, Blog Tweaks, Awards</text>
-        <text x="345" y="517" fill="#fb7185" font-size="8" text-anchor="middle">Logged (Zero Roadmap Thrash)</text>
+        <rect x="240" y="548" width="192" height="72" rx="6" fill="#0f172a" />
+        <rect x="240" y="548" width="192" height="72" rx="6" fill="rgba(136, 19, 55, 0.35)" stroke="#fb7185" stroke-width="1.5" />
+        <text x="336" y="572" fill="#ffffff" font-size="10.5" font-weight="600" text-anchor="middle">Filtered PR / UI Noise</text>
+        <text x="336" y="589" fill="#94a3b8" font-size="8.5" text-anchor="middle">Logos, Blog Tweaks, Awards</text>
+        <text x="336" y="605" fill="#fb7185" font-size="8" text-anchor="middle">Blocked From Roadmap</text>
 
-        <!-- 3A. Offense Agent -->
-        <rect x="515" y="108" width="305" height="76" rx="6" fill="#0f172a" />
-        <rect x="515" y="108" width="305" height="76" rx="6" fill="rgba(251, 146, 60, 0.3)" stroke="#fb923c" stroke-width="1.5" />
-        <text x="667" y="130" fill="#ffffff" font-size="11.5" font-weight="600" text-anchor="middle">Aggressive Growth Agent ("Offense")</text>
-        <text x="667" y="147" fill="#94a3b8" font-size="8.5" text-anchor="middle">R1: Counter-positioning, switcher wedge, GTM capture</text>
-        <text x="667" y="163" fill="#fb923c" font-size="8" text-anchor="middle">R2: Ring-fenced promo rebuttal + quantified upside</text>
+        <!-- 4A. Offense Agent -->
+        <rect x="496" y="102" width="376" height="66" rx="6" fill="#0f172a" />
+        <rect x="496" y="102" width="376" height="66" rx="6" fill="rgba(251, 146, 60, 0.25)" stroke="#fb923c" stroke-width="1.5" />
+        <text x="684" y="124" fill="#ffffff" font-size="11" font-weight="600" text-anchor="middle">4A. Aggressive Growth Agent ("Offense")</text>
+        <text x="684" y="141" fill="#94a3b8" font-size="8.5" text-anchor="middle">R1: Switcher campaign &amp; GTM blitz • R2: Ring-fenced credit</text>
+        <text x="684" y="156" fill="#fb923c" font-size="8" text-anchor="middle">Adopts 48-hr shadow pilot to answer Field Reality</text>
 
-        <!-- 3B. Defense Agent -->
-        <rect x="515" y="218" width="305" height="72" rx="6" fill="#0f172a" />
-        <rect x="515" y="218" width="305" height="72" rx="6" fill="rgba(8, 51, 68, 0.4)" stroke="#22d3ee" stroke-width="1.5" />
-        <text x="667" y="240" fill="#ffffff" font-size="11.5" font-weight="600" text-anchor="middle">Margin &amp; Moat Agent ("Defense")</text>
-        <text x="667" y="257" fill="#94a3b8" font-size="8.5" text-anchor="middle">R1: Challenges CAC/LTV erosion &amp; eng bandwidth</text>
-        <text x="667" y="272" fill="#22d3ee" font-size="8" text-anchor="middle">R2: Day-14 payback gate &amp; anti-cannibalization cap</text>
+        <!-- 4B. Defense Agent -->
+        <rect x="496" y="196" width="376" height="60" rx="6" fill="#0f172a" />
+        <rect x="496" y="196" width="376" height="60" rx="6" fill="rgba(8, 51, 68, 0.45)" stroke="#22d3ee" stroke-width="1.5" />
+        <text x="684" y="218" fill="#ffffff" font-size="11" font-weight="600" text-anchor="middle">4B. Margin &amp; Moat Agent ("Defense")</text>
+        <text x="684" y="235" fill="#94a3b8" font-size="8.5" text-anchor="middle">R1: Guards CAC/LTV &amp; eng cap • R2: Day-14 kill-switch gate</text>
+        <text x="684" y="248" fill="#22d3ee" font-size="8" text-anchor="middle">Zero permanent list-price cuts • Payback &lt;= 4.0 mo</text>
 
-        <!-- 3C. Chief-of-Staff Judge -->
-        <rect x="555" y="335" width="225" height="62" rx="6" fill="#0f172a" />
-        <rect x="555" y="335" width="225" height="62" rx="6" fill="rgba(76, 29, 149, 0.4)" stroke="#a78bfa" stroke-width="1.5" />
-        <text x="667" y="357" fill="#ffffff" font-size="11.5" font-weight="600" text-anchor="middle">Chief-of-Staff Judge Agent</text>
-        <text x="667" y="373" fill="#94a3b8" font-size="8.5" text-anchor="middle">Stage / Runway / KPI Constraint Check</text>
-        <text x="667" y="387" fill="#a78bfa" font-size="8" text-anchor="middle">Convergence &amp; Final Verdict Synthesis</text>
+        <!-- 4C-5. Field Reality Agent -->
+        <rect x="496" y="284" width="376" height="64" rx="6" fill="#0f172a" />
+        <rect x="496" y="284" width="376" height="64" rx="6" fill="rgba(6, 78, 59, 0.45)" stroke="#34d399" stroke-width="1.5" />
+        <text x="684" y="306" fill="#ffffff" font-size="11" font-weight="600" text-anchor="middle">4C–5. Customer Voice / Win-Loss ("Field Reality")</text>
+        <text x="684" y="323" fill="#94a3b8" font-size="8.5" text-anchor="middle">Challenges BOTH Offense (migration risk) &amp; Defense (renewal bleed)</text>
+        <text x="684" y="337" fill="#34d399" font-size="8" text-anchor="middle">Procurement friction, shadow pilots &amp; trap-setting discovery</text>
+
+        <!-- 6. Judge + 90d Simulator -->
+        <rect x="540" y="392" width="290" height="84" rx="6" fill="#0f172a" />
+        <rect x="540" y="392" width="290" height="84" rx="6" fill="rgba(76, 29, 149, 0.45)" stroke="#a78bfa" stroke-width="1.5" />
+        <text x="685" y="414" fill="#ffffff" font-size="11" font-weight="600" text-anchor="middle">6. Judge + 90-Day Scenario Simulator</text>
+        <text x="685" y="431" fill="#a78bfa" font-size="8.5" text-anchor="middle">debate.ts + simulator.ts</text>
+        <text x="685" y="448" fill="#94a3b8" font-size="8" text-anchor="middle">Stage/Runway/KPI Gates • Aggressive vs Balanced vs Hold</text>
+        <text x="685" y="463" fill="#34d399" font-size="8" text-anchor="middle">ARR % • CAC Delta • Eng Wks • Win-Rate • Risk Score</text>
 
         <!-- Dual-Mode Inference Layer -->
-        <rect x="515" y="474" width="305" height="82" rx="6" fill="#0f172a" />
-        <rect x="515" y="474" width="305" height="82" rx="6" fill="rgba(76, 29, 149, 0.4)" stroke="#a78bfa" stroke-width="1.5" />
-        <text x="667" y="497" fill="#ffffff" font-size="11.5" font-weight="600" text-anchor="middle">Dual-Mode Inference Layer</text>
-        <text x="667" y="514" fill="#a78bfa" font-size="8.5" text-anchor="middle">src/lib/agent/llm.ts + debate.ts</text>
-        <text x="667" y="530" fill="#94a3b8" font-size="8.5" text-anchor="middle">Live LLM: Gemini 2.5 Flash / OpenAI GPT-4o-mini</text>
-        <text x="667" y="544" fill="#34d399" font-size="8" text-anchor="middle">Default / Fallback: Hybrid Deterministic Engine</text>
+        <rect x="496" y="554" width="376" height="72" rx="6" fill="#0f172a" />
+        <rect x="496" y="554" width="376" height="72" rx="6" fill="rgba(76, 29, 149, 0.32)" stroke="#a78bfa" stroke-width="1.5" />
+        <text x="684" y="576" fill="#ffffff" font-size="11" font-weight="600" text-anchor="middle">Dual-Mode Inference &amp; Telemetry Layer</text>
+        <text x="684" y="593" fill="#a78bfa" font-size="8.5" text-anchor="middle">Gemini 2.5 Flash / OpenAI (BYOK) + Deterministic V2 Fallback</text>
+        <text x="684" y="610" fill="#34d399" font-size="8" text-anchor="middle">Per-Node Latency, Token Estimates, Cost &amp; Confidence Waterfall</text>
 
-        <!-- 4. Execution Packager -->
-        <rect x="894" y="168" width="174" height="106" rx="6" fill="#0f172a" />
-        <rect x="894" y="168" width="174" height="106" rx="6" fill="rgba(6, 78, 59, 0.4)" stroke="#34d399" stroke-width="1.5" />
-        <text x="981" y="192" fill="#ffffff" font-size="11.5" font-weight="600" text-anchor="middle">4. Execution Packager</text>
-        <text x="981" y="210" fill="#34d399" font-size="8.5" text-anchor="middle">packager.ts</text>
-        <text x="981" y="228" fill="#94a3b8" font-size="8.5" text-anchor="middle">Compiles Verdict into</text>
-        <text x="981" y="242" fill="#94a3b8" font-size="8.5" text-anchor="middle">Shippable GTM &amp; Prod</text>
-        <text x="981" y="256" fill="#94a3b8" font-size="8.5" text-anchor="middle">Founder Artifacts</text>
+        <!-- 7. Execution Packager -->
+        <rect x="938" y="138" width="192" height="112" rx="6" fill="#0f172a" />
+        <rect x="938" y="138" width="192" height="112" rx="6" fill="rgba(6, 78, 59, 0.4)" stroke="#34d399" stroke-width="1.5" />
+        <text x="1034" y="162" fill="#ffffff" font-size="11" font-weight="600" text-anchor="middle">7. Execution Packager</text>
+        <text x="1034" y="179" fill="#34d399" font-size="8.5" text-anchor="middle">packager.ts</text>
+        <text x="1034" y="198" fill="#94a3b8" font-size="8.5" text-anchor="middle">Compiles Verdict, Patterns</text>
+        <text x="1034" y="213" fill="#94a3b8" font-size="8.5" text-anchor="middle">&amp; 90d Scenarios into 4</text>
+        <text x="1034" y="228" fill="#94a3b8" font-size="8.5" text-anchor="middle">Board-Ready Deliverables</text>
 
-        <!-- Founder Deliverables -->
-        <rect x="894" y="330" width="174" height="156" rx="6" fill="#0f172a" />
-        <rect x="894" y="330" width="174" height="156" rx="6" fill="rgba(8, 51, 68, 0.4)" stroke="#22d3ee" stroke-width="1.5" />
-        <text x="981" y="354" fill="#ffffff" font-size="11.5" font-weight="600" text-anchor="middle">Founder Deliverables</text>
-        <text x="981" y="378" fill="#22d3ee" font-size="9" text-anchor="middle">1. Executive Slack Brief</text>
-        <text x="981" y="392" fill="#94a3b8" font-size="8" text-anchor="middle">Copyable Markdown</text>
-        <text x="981" y="416" fill="#22d3ee" font-size="9" text-anchor="middle">2. Sales Battlecards</text>
-        <text x="981" y="430" fill="#94a3b8" font-size="8" text-anchor="middle">Objection -&gt; Counter -&gt; Proof</text>
-        <text x="981" y="454" fill="#22d3ee" font-size="9" text-anchor="middle">3. 14d Roadmap Tickets</text>
-        <text x="981" y="468" fill="#94a3b8" font-size="8" text-anchor="middle">Effort • Impact • Owner</text>
+        <!-- 4 Board-Ready Deliverables -->
+        <rect x="938" y="308" width="192" height="214" rx="6" fill="#0f172a" />
+        <rect x="938" y="308" width="192" height="214" rx="6" fill="rgba(8, 51, 68, 0.45)" stroke="#22d3ee" stroke-width="1.5" />
+        <text x="1034" y="332" fill="#ffffff" font-size="11" font-weight="600" text-anchor="middle">4 Board-Ready Artifacts</text>
+        <text x="1034" y="358" fill="#22d3ee" font-size="9" text-anchor="middle">1. Executive Slack Brief</text>
+        <text x="1034" y="372" fill="#94a3b8" font-size="8" text-anchor="middle">Copyable Markdown</text>
+        <text x="1034" y="398" fill="#22d3ee" font-size="9" text-anchor="middle">2. Interactive Battlecards</text>
+        <text x="1034" y="412" fill="#94a3b8" font-size="8" text-anchor="middle">Trap-Setting Questions</text>
+        <text x="1034" y="438" fill="#22d3ee" font-size="9" text-anchor="middle">3. RICE 14d Backlog</text>
+        <text x="1034" y="452" fill="#94a3b8" font-size="8" text-anchor="middle">Jira/Linear JSON Export</text>
+        <text x="1034" y="478" fill="#a78bfa" font-size="9" text-anchor="middle">4. Founder Board Memo</text>
+        <text x="1034" y="492" fill="#94a3b8" font-size="8" text-anchor="middle">1-Click Markdown + Table</text>
 
         <!-- =============================================================
-             LEGEND (Placed at y=624, strictly >= 20px below boundary y=600)
+             LEGEND (Placed at y=684, strictly >= 20px below boundary y=660)
              ============================================================= -->
-        <rect x="28" y="624" width="1062" height="72" rx="8" fill="#0f172a" stroke="#1e293b" stroke-width="1" />
-        <text x="48" y="646" fill="#ffffff" font-size="10" font-weight="600">LEGEND</text>
+        <rect x="24" y="684" width="1130" height="72" rx="8" fill="#0f172a" stroke="#1e293b" stroke-width="1" />
+        <text x="44" y="706" fill="#ffffff" font-size="10" font-weight="600">LEGEND</text>
 
-        <rect x="48" y="658" width="16" height="10" rx="2" fill="rgba(8, 51, 68, 0.4)" stroke="#22d3ee" stroke-width="1.2" />
-        <text x="70" y="667" fill="#cbd5e1" font-size="9">Frontend / Artifacts / Defense</text>
+        <rect x="44" y="718" width="14" height="10" rx="2" fill="rgba(8, 51, 68, 0.45)" stroke="#22d3ee" stroke-width="1.2" />
+        <text x="64" y="727" fill="#cbd5e1" font-size="9">Frontend / Artifacts / Defense</text>
 
-        <rect x="260" y="658" width="16" height="10" rx="2" fill="rgba(6, 78, 59, 0.4)" stroke="#34d399" stroke-width="1.2" />
-        <text x="282" y="667" fill="#cbd5e1" font-size="9">Core Pipeline Agents</text>
+        <rect x="246" y="718" width="14" height="10" rx="2" fill="rgba(6, 78, 59, 0.4)" stroke="#34d399" stroke-width="1.2" />
+        <text x="266" y="727" fill="#cbd5e1" font-size="9">Core Agents &amp; Field Reality</text>
 
-        <rect x="434" y="658" width="16" height="10" rx="2" fill="rgba(76, 29, 149, 0.4)" stroke="#a78bfa" stroke-width="1.2" />
-        <text x="456" y="667" fill="#cbd5e1" font-size="9">Judge &amp; Dual-Mode LLM</text>
+        <rect x="446" y="718" width="14" height="10" rx="2" fill="rgba(120, 53, 15, 0.35)" stroke="#fbbf24" stroke-width="1.2" />
+        <text x="466" y="727" fill="#cbd5e1" font-size="9">Pattern Correlator</text>
 
-        <rect x="626" y="658" width="16" height="10" rx="2" fill="rgba(251, 146, 60, 0.3)" stroke="#fb923c" stroke-width="1.2" />
-        <text x="648" y="667" fill="#cbd5e1" font-size="9">Offense &amp; Debate Bus</text>
+        <rect x="596" y="718" width="14" height="10" rx="2" fill="rgba(251, 146, 60, 0.3)" stroke="#fb923c" stroke-width="1.2" />
+        <text x="616" y="727" fill="#cbd5e1" font-size="9">Offense &amp; Rebuttal Bus</text>
 
-        <rect x="802" y="658" width="16" height="10" rx="2" fill="rgba(136, 19, 55, 0.4)" stroke="#fb7185" stroke-width="1.2" />
-        <text x="824" y="667" fill="#cbd5e1" font-size="9">Noise Gate &amp; Deepening Loop</text>
+        <rect x="766" y="718" width="14" height="10" rx="2" fill="rgba(76, 29, 149, 0.45)" stroke="#a78bfa" stroke-width="1.2" />
+        <text x="786" y="727" fill="#cbd5e1" font-size="9">Judge, 90d Sim &amp; LLM</text>
+
+        <rect x="936" y="718" width="14" height="10" rx="2" fill="rgba(136, 19, 55, 0.35)" stroke="#fb7185" stroke-width="1.2" />
+        <text x="956" y="727" fill="#cbd5e1" font-size="9">Noise Gate &amp; Deepening Loop</text>
       </svg>
     </div>
 
@@ -338,44 +367,44 @@
       <div class="card">
         <div class="card-header">
           <div class="card-dot emerald"></div>
-          <h3>Stage 1–2: Watcher &amp; Signal Hygiene</h3>
+          <h3>Nodes 1–3: Attribution &amp; Pattern Correlation</h3>
         </div>
         <ul>
-          <li>• Computes exact numeric deltas across pricing, tiers, reviews, jobs, and live URLs</li>
-          <li>• Scores materiality (0–100), urgency, and evidence confidence</li>
-          <li>• Strips cosmetic PR/blog/logo noise (&lt; 55) before strategy synthesis</li>
-          <li>• Verified 100% F1 on 20-case cross-sector benchmark</li>
+          <li>• Exact numeric % deltas across pricing, tiers, reviews, jobs &amp; live URLs</li>
+          <li>• 4-factor weighted Feature Attribution (Revenue 32%, Moat 26%, Velocity 22%, Evidence 20%)</li>
+          <li>• Synthesizes compound patterns (e.g. Coordinated Upmarket Pivot, Threat 0–100)</li>
+          <li>• Verified 100% F1 on 24-case cross-sector benchmark</li>
         </ul>
       </div>
 
       <div class="card">
         <div class="card-header">
           <div class="card-dot violet"></div>
-          <h3>Stage 3: 2-Round Adversarial Debate</h3>
+          <h3>Nodes 4–6: 3-Agent War-Game &amp; 90d Simulator</h3>
         </div>
         <ul>
-          <li>• Offense proposes rapid GTM capture &amp; counter-positioning wedges</li>
-          <li>• Defense enforces CAC/LTV, gross margin, and engineering bandwidth caps</li>
-          <li>• Round 2 cross-rebuttals quantify exact unit-economics trade-offs</li>
-          <li>• Judge triggers deepening verification loop whenever confidence &lt; 80%</li>
+          <li>• Offense, Defense &amp; Customer Field Reality debate across 2 quantified rounds</li>
+          <li>• Field Reality challenges BOTH sides on switching friction &amp; renewal bleed</li>
+          <li>• Chief-of-Staff Judge triggers Deepening Loop whenever initial confidence &lt; 80%</li>
+          <li>• Live 90-day scenario modeling: Aggressive Counter vs Balanced Precision vs Hold &amp; Defend</li>
         </ul>
       </div>
 
       <div class="card">
         <div class="card-header">
           <div class="card-dot cyan"></div>
-          <h3>Stage 4: Ready-to-Ship Founder Artifacts</h3>
+          <h3>Node 7: 4 Board-Ready Artifacts &amp; Telemetry</h3>
         </div>
         <ul>
-          <li>• Executive Slack Brief (copyable Markdown)</li>
-          <li>• Updated Sales Battlecard (Objection -&gt; Counter -&gt; Proof Point)</li>
-          <li>• Prioritized 14-day GTM / Product Experiment Tickets with owners</li>
-          <li>• Zero external DB — serverless Next.js 15 + dual-mode LLM fallback</li>
+          <li>• Executive Slack Brief + 1-Click Founder Board Memo (Markdown)</li>
+          <li>• Interactive Sales Battlecards with Trap-Setting Discovery Questions</li>
+          <li>• RICE-Scored 14-Day Backlog with exportable Jira/Linear JSON</li>
+          <li>• Full 7-node latency, token estimate, cost &amp; confidence waterfall</li>
         </ul>
       </div>
     </div>
 
-    <p class="footer">SignalLoop v1.0 • Multi-Agent Competitor Intelligence &amp; Strategy Debate Workflow</p>
+    <p class="footer">SignalLoop v2.0 • 7-Node Strategic Intelligence &amp; 3-Agent War-Gaming Engine</p>
   </div>
 </body>
 </html>

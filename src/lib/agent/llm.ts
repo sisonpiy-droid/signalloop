@@ -1,11 +1,13 @@
 import type {
   CompanyConstraints,
+  CompoundPattern,
   DebateArgument,
   JudgeVerdict,
   LLMConfig,
   ScoredSignal,
 } from "./types";
 import type { DeterministicDebateOutput } from "./debate";
+import { simulate90DayScenarios } from "./simulator";
 
 export interface LLMDebateAttempt {
   usedLive: boolean;
@@ -13,6 +15,8 @@ export interface LLMDebateAttempt {
   fallbackReason?: string;
   debate?: DeterministicDebateOutput;
 }
+
+const DETERMINISTIC_LABEL = "SignalLoop V2 War-Gaming Engine (Deterministic)";
 
 interface ResolvedProvider {
   provider: "gemini" | "openai";
@@ -70,7 +74,8 @@ export function resolveLLMProvider(llmConfig?: LLMConfig): ResolvedProvider | nu
 function buildDebatePrompt(
   materialSignals: ScoredSignal[],
   filteredNoiseCount: number,
-  constraints: CompanyConstraints
+  constraints: CompanyConstraints,
+  headlinePattern: CompoundPattern
 ): string {
   const compactSignals = materialSignals.slice(0, 5).map((s) => ({
     competitor: s.competitor,
@@ -82,16 +87,19 @@ function buildDebatePrompt(
     materialityScore: s.materialityScore,
     urgency: s.urgency,
     evidenceConfidence: s.evidenceConfidence,
+    dominantDriver: s.attribution.dominantDriver,
   }));
 
   return [
-    "You are SignalLoop's Multi-Agent Strategy Debate Synthesizer.",
-    "Run a structured 2-round adversarial debate between:",
-    "1) Offense (Aggressive Growth Agent): counter-positioning, pricing/packaging moves, rapid GTM capture.",
-    "2) Defense (Margin & Moat Agent): CAC/LTV protection, engineering bandwidth, cannibalization risk, durable moat.",
-    "Round 2 MUST explicitly rebut the opponent's strongest Round 1 objection with quantified trade-offs.",
-    "Then run a Chief-of-Staff Judge evaluation against company constraints, setting deepeningLoop.triggered=true if initialConfidence < 80.",
+    "You are SignalLoop V2's 3-Agent Strategic War-Gaming Synthesizer.",
+    "Run a structured 2-round adversarial debate across 3 distinct agents:",
+    "1) offense (Aggressive Growth Agent): counter-positioning, pricing/packaging moves, rapid GTM capture.",
+    "2) defense (Margin & Moat Agent): CAC/LTV protection, engineering bandwidth, cannibalization risk, durable moat.",
+    "3) fieldReality (Customer Voice / Win-Loss Agent): buyer switching-cost, procurement/security friction, migration risk, and renewal churn reality challenging BOTH offense and defense.",
+    "Round 2 MUST explicitly rebut the strongest Round 1 objections with quantified trade-offs.",
+    "Then run a Chief-of-Staff Judge evaluation against company constraints.",
     "",
+    `Detected Compound Pattern: ${JSON.stringify(headlinePattern)}`,
     `Company Constraints: ${JSON.stringify(constraints)}`,
     `Material Signals (${materialSignals.length} surfaced, ${filteredNoiseCount} noise filtered): ${JSON.stringify(compactSignals)}`,
     "",
@@ -112,6 +120,13 @@ function buildDebatePrompt(
           quantifiedTradeoff: "string",
           confidence: 84,
         },
+        fieldReality: {
+          headline: "string",
+          thesis: "string",
+          moves: [{ title: "string", impact: "string", metric: "string" }],
+          quantifiedTradeoff: "string",
+          confidence: 86,
+        },
       },
       round2: {
         offense: {
@@ -128,7 +143,15 @@ function buildDebatePrompt(
           thesis: "string",
           moves: [{ title: "string", impact: "string", metric: "string" }],
           quantifiedTradeoff: "string",
-          confidence: 87,
+          confidence: 88,
+        },
+        fieldReality: {
+          headline: "string",
+          targetObjection: "string",
+          thesis: "string",
+          moves: [{ title: "string", impact: "string", metric: "string" }],
+          quantifiedTradeoff: "string",
+          confidence: 89,
         },
       },
       verdict: {
@@ -137,7 +160,11 @@ function buildDebatePrompt(
         synthesis: "string",
         confidenceScore: 86,
         converged: true,
-        winningPoints: { offense: ["string"], defense: ["string"] },
+        winningPoints: {
+          offense: ["string"],
+          defense: ["string"],
+          fieldReality: ["string"],
+        },
         recommendedWindowDays: 14,
       },
     }),
@@ -164,20 +191,30 @@ function extractJsonObject(raw: string): Record<string, unknown> | null {
 
 function mergeWithBaseline(
   parsed: Record<string, unknown>,
-  baseline: DeterministicDebateOutput
+  baseline: DeterministicDebateOutput,
+  materialSignals: ScoredSignal[],
+  headlinePattern: CompoundPattern,
+  constraints: CompanyConstraints
 ): DeterministicDebateOutput | null {
   const r1 = parsed.round1 as Record<string, Record<string, unknown>> | undefined;
   const r2 = parsed.round2 as Record<string, Record<string, unknown>> | undefined;
   const v = parsed.verdict as Record<string, unknown> | undefined;
 
-  if (!r1?.offense?.thesis || !r1?.defense?.thesis || !r2?.offense?.thesis || !r2?.defense?.thesis || !v?.synthesis) {
+  if (
+    !r1?.offense?.thesis ||
+    !r1?.defense?.thesis ||
+    !r2?.offense?.thesis ||
+    !r2?.defense?.thesis ||
+    !v?.synthesis
+  ) {
     return null;
   }
 
   const normalizeArg = (
-    raw: Record<string, unknown>,
+    raw: Record<string, unknown> | undefined,
     fallback: DebateArgument
   ): DebateArgument => {
+    if (!raw) return fallback;
     const rawMoves = Array.isArray(raw.moves) ? raw.moves : [];
     const moves = rawMoves
       .filter(
@@ -190,13 +227,20 @@ function mergeWithBaseline(
       agent: fallback.agent,
       agentLabel: fallback.agentLabel,
       round: fallback.round,
-      headline: typeof raw.headline === "string" && raw.headline.trim() ? raw.headline.trim() : fallback.headline,
-      thesis: typeof raw.thesis === "string" && raw.thesis.trim() ? raw.thesis.trim() : fallback.thesis,
+      headline:
+        typeof raw.headline === "string" && raw.headline.trim()
+          ? raw.headline.trim()
+          : fallback.headline,
+      thesis:
+        typeof raw.thesis === "string" && raw.thesis.trim()
+          ? raw.thesis.trim()
+          : fallback.thesis,
       moves: moves.length > 0 ? moves : fallback.moves,
       targetObjection:
         typeof raw.targetObjection === "string" && raw.targetObjection.trim()
           ? raw.targetObjection.trim()
           : fallback.targetObjection,
+      challengesAgents: fallback.challengesAgents,
       quantifiedTradeoff:
         typeof raw.quantifiedTradeoff === "string" && raw.quantifiedTradeoff.trim()
           ? raw.quantifiedTradeoff.trim()
@@ -218,7 +262,16 @@ function mergeWithBaseline(
       ? (v.stance as JudgeVerdict["stance"])
       : baseline.verdict.stance;
 
-  const wp = v.winningPoints as { offense?: unknown; defense?: unknown } | undefined;
+  const wp = v.winningPoints as
+    | { offense?: unknown; defense?: unknown; fieldReality?: unknown }
+    | undefined;
+
+  const scenarios = simulate90DayScenarios({
+    materialSignals,
+    headlinePattern,
+    constraints,
+    recommendedStance: stance,
+  });
 
   const mergedVerdict: JudgeVerdict = {
     ...baseline.verdict,
@@ -239,28 +292,41 @@ function mergeWithBaseline(
       typeof v.converged === "boolean" ? v.converged : baseline.verdict.converged,
     winningPoints: {
       offense:
-        Array.isArray(wp?.offense) && wp.offense.every((x) => typeof x === "string") && wp.offense.length > 0
+        Array.isArray(wp?.offense) &&
+        wp.offense.every((x) => typeof x === "string") &&
+        wp.offense.length > 0
           ? (wp.offense as string[]).slice(0, 3)
           : baseline.verdict.winningPoints.offense,
       defense:
-        Array.isArray(wp?.defense) && wp.defense.every((x) => typeof x === "string") && wp.defense.length > 0
+        Array.isArray(wp?.defense) &&
+        wp.defense.every((x) => typeof x === "string") &&
+        wp.defense.length > 0
           ? (wp.defense as string[]).slice(0, 3)
           : baseline.verdict.winningPoints.defense,
+      fieldReality:
+        Array.isArray(wp?.fieldReality) &&
+        wp.fieldReality.every((x) => typeof x === "string") &&
+        wp.fieldReality.length > 0
+          ? (wp.fieldReality as string[]).slice(0, 3)
+          : baseline.verdict.winningPoints.fieldReality,
     },
     recommendedWindowDays:
       typeof v.recommendedWindowDays === "number" && Number.isFinite(v.recommendedWindowDays)
         ? Math.max(7, Math.min(45, Math.round(v.recommendedWindowDays)))
         : baseline.verdict.recommendedWindowDays,
+    scenarios,
   };
 
   return {
     round1: {
       offense: normalizeArg(r1.offense, baseline.round1.offense),
       defense: normalizeArg(r1.defense, baseline.round1.defense),
+      fieldReality: normalizeArg(r1.fieldReality, baseline.round1.fieldReality),
     },
     round2: {
       offense: normalizeArg(r2.offense, baseline.round2.offense),
       defense: normalizeArg(r2.defense, baseline.round2.defense),
+      fieldReality: normalizeArg(r2.fieldReality, baseline.round2.fieldReality),
     },
     verdict: mergedVerdict,
   };
@@ -280,6 +346,7 @@ export async function attemptLiveLLMDebate(
   materialSignals: ScoredSignal[],
   filteredNoiseCount: number,
   constraints: CompanyConstraints,
+  headlinePattern: CompoundPattern,
   baseline: DeterministicDebateOutput,
   llmConfig?: LLMConfig
 ): Promise<LLMDebateAttempt> {
@@ -287,11 +354,16 @@ export async function attemptLiveLLMDebate(
   if (!resolved) {
     return {
       usedLive: false,
-      providerUsed: "SignalLoop Hybrid Deterministic Engine v1",
+      providerUsed: DETERMINISTIC_LABEL,
     };
   }
 
-  const prompt = buildDebatePrompt(materialSignals, filteredNoiseCount, constraints);
+  const prompt = buildDebatePrompt(
+    materialSignals,
+    filteredNoiseCount,
+    constraints,
+    headlinePattern
+  );
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(), 16000);
 
@@ -319,7 +391,7 @@ export async function attemptLiveLLMDebate(
       if (!res.ok) {
         return {
           usedLive: false,
-          providerUsed: "SignalLoop Hybrid Deterministic Engine v1",
+          providerUsed: DETERMINISTIC_LABEL,
           fallbackReason: mapHttpError(res.status, "Gemini"),
         };
       }
@@ -345,7 +417,7 @@ export async function attemptLiveLLMDebate(
             {
               role: "system",
               content:
-                "You are a concise, quantitative startup strategy debate synthesizer. Respond strictly in JSON.",
+                "You are a concise, quantitative startup strategy 3-agent war-gaming synthesizer. Respond strictly in JSON.",
             },
             { role: "user", content: prompt },
           ],
@@ -355,7 +427,7 @@ export async function attemptLiveLLMDebate(
       if (!res.ok) {
         return {
           usedLive: false,
-          providerUsed: "SignalLoop Hybrid Deterministic Engine v1",
+          providerUsed: DETERMINISTIC_LABEL,
           fallbackReason: mapHttpError(res.status, "OpenAI"),
         };
       }
@@ -370,16 +442,22 @@ export async function attemptLiveLLMDebate(
     if (!parsed) {
       return {
         usedLive: false,
-        providerUsed: "SignalLoop Hybrid Deterministic Engine v1",
+        providerUsed: DETERMINISTIC_LABEL,
         fallbackReason: `Live ${resolved.provider} response failed JSON schema validation; fell back to Hybrid Deterministic Engine.`,
       };
     }
 
-    const merged = mergeWithBaseline(parsed, baseline);
+    const merged = mergeWithBaseline(
+      parsed,
+      baseline,
+      materialSignals,
+      headlinePattern,
+      constraints
+    );
     if (!merged) {
       return {
         usedLive: false,
-        providerUsed: "SignalLoop Hybrid Deterministic Engine v1",
+        providerUsed: DETERMINISTIC_LABEL,
         fallbackReason: `Live ${resolved.provider} debate missed required round fields; fell back to Hybrid Deterministic Engine.`,
       };
     }
@@ -392,7 +470,7 @@ export async function attemptLiveLLMDebate(
   } catch {
     return {
       usedLive: false,
-      providerUsed: "SignalLoop Hybrid Deterministic Engine v1",
+      providerUsed: DETERMINISTIC_LABEL,
       fallbackReason: `Live ${resolved.provider} call timed out or failed network check; fell back to Hybrid Deterministic Engine.`,
     };
   } finally {

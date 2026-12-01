@@ -59,6 +59,22 @@ export interface StructuredDiff {
 
 export type UrgencyLevel = "High" | "Med" | "Low";
 
+export interface FeatureAttribution {
+  revenueImpact: number; // 0-100 (weight 32%)
+  moatThreat: number; // 0-100 (weight 26%)
+  executionVelocity: number; // 0-100 (weight 22%)
+  evidenceStrength: number; // 0-100 (weight 20%)
+  noisePenalty: number; // <= 0 deduction for cosmetic/PR indicators
+  weights: {
+    revenueImpact: number;
+    moatThreat: number;
+    executionVelocity: number;
+    evidenceStrength: number;
+  };
+  dominantDriver: string;
+  explanation: string;
+}
+
 export interface ScoredSignal extends StructuredDiff {
   materialityScore: number;
   urgency: UrgencyLevel;
@@ -67,6 +83,29 @@ export interface ScoredSignal extends StructuredDiff {
   strategicTag: string;
   rationale: string;
   matchedRules: string[];
+  attribution: FeatureAttribution;
+}
+
+export type PatternArchetype =
+  | "upmarket-pivot"
+  | "margin-squeeze-crack"
+  | "moat-leapfrog"
+  | "predatory-blitz"
+  | "incumbent-fragility"
+  | "isolated-move"
+  | "baseline-calm";
+
+export interface CompoundPattern {
+  id: string;
+  name: string;
+  archetype: PatternArchetype;
+  threatScore: number; // 0-100
+  urgencyWindowDays: number;
+  supportingSignalIds: string[];
+  channelsCorrelated: SignalCategory[];
+  competitorsInvolved: string[];
+  strategicImplication: string;
+  counterOpportunity: string;
 }
 
 export interface DebateMove {
@@ -75,14 +114,17 @@ export interface DebateMove {
   metric: string;
 }
 
+export type DebateAgentRole = "Offense" | "Defense" | "FieldReality";
+
 export interface DebateArgument {
-  agent: "Offense" | "Defense";
+  agent: DebateAgentRole;
   agentLabel: string;
   round: 1 | 2;
   headline: string;
   thesis: string;
   moves: DebateMove[];
   targetObjection?: string;
+  challengesAgents?: DebateAgentRole[];
   quantifiedTradeoff: string;
   confidence: number;
 }
@@ -106,6 +148,24 @@ export type VerdictStance =
   | "Balanced Counter-Play"
   | "Disciplined Defense";
 
+export type ScenarioId =
+  | "aggressive-counter"
+  | "balanced-precision"
+  | "hold-and-defend";
+
+export interface ScenarioProjection {
+  id: ScenarioId;
+  label: "Aggressive Counter" | "Balanced Precision" | "Hold & Defend";
+  recommended: boolean;
+  arrImpactPct: number;
+  cacDeltaPct: number;
+  engWeeks: number;
+  winRateShiftPct: number;
+  riskScore: number; // 0-100
+  paybackMonths: number;
+  summary: string;
+}
+
 export interface JudgeVerdict {
   stance: VerdictStance;
   headline: string;
@@ -116,17 +176,21 @@ export interface JudgeVerdict {
   winningPoints: {
     offense: string[];
     defense: string[];
+    fieldReality: string[];
   };
   deepeningLoop: DeepeningCheck;
   recommendedWindowDays: number;
+  scenarios: ScenarioProjection[];
 }
 
 export interface BattlecardEntry {
   competitor: string;
+  buyerPersona: string;
   objection: string;
   counter: string;
   proofPoint: string;
   winTheme: string;
+  trapSettingQuestions: string[];
 }
 
 export interface ExperimentTicket {
@@ -136,6 +200,13 @@ export interface ExperimentTicket {
   lane: "GTM" | "Product" | "Pricing" | "Engineering";
   effort: "S" | "M" | "L";
   impact: "High" | "Medium";
+  reach: number;
+  impactScore: number;
+  confidencePct: number;
+  effortWeeks: number;
+  riceScore: number;
+  priority: "P0" | "P1" | "P2";
+  labels: string[];
   successMetric14d: string;
   linkedSignalId: string;
 }
@@ -144,6 +215,23 @@ export interface ExecutionArtifacts {
   slackBriefMarkdown: string;
   battlecard: BattlecardEntry[];
   tickets: ExperimentTicket[];
+  boardMemoMarkdown: string;
+  jiraLinearExport: {
+    schema: "signalloop-backlog-v2";
+    projectKey: string;
+    generatedAt: string;
+    issues: Array<{
+      key: string;
+      summary: string;
+      assigneeRole: string;
+      priority: string;
+      labels: string[];
+      riceScore: number;
+      effortWeeks: number;
+      acceptanceCriteria: string;
+      linkedSignalId: string;
+    }>;
+  };
 }
 
 export interface LLMConfig {
@@ -160,18 +248,50 @@ export interface AnalysisRequest {
   llmConfig?: LLMConfig;
 }
 
+export type PipelineNodeId =
+  | "watcher-diff"
+  | "signal-filter"
+  | "pattern-correlator"
+  | "debate-r1"
+  | "debate-r2"
+  | "judge-simulator"
+  | "execution-packager";
+
+export interface NodeTelemetry {
+  id: PipelineNodeId;
+  step: number;
+  name: string;
+  shortLabel: string;
+  agentFile: string;
+  status: "completed" | "looped" | "skipped";
+  latencyMs: number;
+  tokensIn: number;
+  tokensOut: number;
+  estimatedCostUsd: number;
+  confidenceAfter: number;
+  highlight: string;
+  payload: Record<string, unknown>;
+}
+
 export interface AnalysisTelemetry {
   totalSnapshots: number;
   diffCount: number;
   materialCount: number;
   noiseCount: number;
+  patternCount: number;
   signalToNoiseRatio: number;
   debateRounds: number;
+  agentCount: number;
   deepeningTriggered: boolean;
+  totalTokensEstimate: number;
+  estimatedCostUsd: number;
+  confidenceProgression: Array<{ stage: string; confidence: number }>;
+  nodes: NodeTelemetry[];
 }
 
 export interface AnalysisResult {
   runId: string;
+  engineVersion: string;
   timestamp: string;
   mode: "live-llm" | "hybrid-deterministic";
   providerUsed: string;
@@ -182,14 +302,18 @@ export interface AnalysisResult {
   scoredSignals: ScoredSignal[];
   materialSignals: ScoredSignal[];
   filteredNoise: ScoredSignal[];
+  patterns: CompoundPattern[];
+  headlinePattern: CompoundPattern;
   debate: {
     round1: {
       offense: DebateArgument;
       defense: DebateArgument;
+      fieldReality: DebateArgument;
     };
     round2: {
       offense: DebateArgument;
       defense: DebateArgument;
+      fieldReality: DebateArgument;
     };
     verdict: JudgeVerdict;
   };

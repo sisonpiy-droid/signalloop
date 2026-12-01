@@ -5,7 +5,7 @@ import { scoreAndFilterSignals } from "../src/lib/agent/filter.ts";
 import { runSignalLoop } from "../src/lib/agent/engine.ts";
 import { MARKET_PRESETS } from "../src/lib/agent/presets.ts";
 
-// 20-Case Signal-vs-Noise Ground-Truth Benchmark Dataset (12 material signals + 8 noise items)
+// 24-Case Signal-vs-Noise Ground-Truth Benchmark Dataset (15 material signals + 9 noise traps)
 const SIGNAL_BENCHMARK_CASES = [
   // --- 12 TRUE SIGNALS ---
   {
@@ -329,9 +329,74 @@ const SIGNAL_BENCHMARK_CASES = [
       sourceUrl: "https://atlassian.com/changelog",
     },
   },
+  // --- 4 ADDITIONAL V2 CASES (3 SIGNALS + 1 TRICKY NOISE TRAP) ---
+  {
+    id: "EV-21",
+    expected: "signal",
+    domain: "Enterprise SaaS",
+    snapshot: {
+      id: "ev-21",
+      competitor: "ApexCloud",
+      category: "changelog",
+      field: "SOC2 Type II & ISO 27001 Enterprise Compliance",
+      baselineValue: "Basic encryption",
+      currentValue: "SOC 2 Type II + ISO 27001 + HIPAA BAA GA on Enterprise tier",
+      detectedAt: "2026-12-01T00:00:00Z",
+      evidenceSnippet: "Changelog shipped full SOC2 Type II & HIPAA compliance unlocking BFSI procurement.",
+      sourceUrl: "https://apexcloud.example.com/changelog",
+    },
+  },
+  {
+    id: "EV-22",
+    expected: "signal",
+    domain: "Enterprise SaaS",
+    snapshot: {
+      id: "ev-22",
+      competitor: "ApexCloud",
+      category: "hiring",
+      field: "Enterprise Sales & Solution Architect Pod",
+      baselineValue: "2 enterprise AEs",
+      currentValue: "14 Enterprise AE Pod & Solution Architect roles across US/EU",
+      detectedAt: "2026-12-01T00:00:00Z",
+      evidenceSnippet: "Careers page shows 7x jump in enterprise sales & solution architect hiring.",
+      sourceUrl: "https://apexcloud.example.com/careers",
+    },
+  },
+  {
+    id: "EV-23",
+    expected: "signal",
+    domain: "Cloud Infra",
+    snapshot: {
+      id: "ev-23",
+      competitor: "DataPulse",
+      category: "outage",
+      field: "EU-West Ingestion Pipeline P0 Outage",
+      baselineValue: "99.98% uptime",
+      currentValue: "3-hour P0 outage & 5xx ingestion failures triggering SLA breach",
+      detectedAt: "2026-12-01T00:00:00Z",
+      evidenceSnippet: "Status page confirmed 3-hour P0 outage with enterprise SLA breach credits.",
+      sourceUrl: "https://status.datapulse.example.com",
+    },
+  },
+  {
+    id: "EV-24",
+    expected: "noise",
+    domain: "Enterprise SaaS",
+    snapshot: {
+      id: "ev-24",
+      competitor: "Stripe Rival",
+      category: "marketing",
+      field: "Pricing Page Font & Card Shadow Polish",
+      baselineValue: "Old card shadow CSS",
+      currentValue: "Pricing page font change, button radius tweak, and company retreat swag store post",
+      detectedAt: "2026-12-01T00:00:00Z",
+      evidenceSnippet: "Cosmetic CSS tweak and anniversary post on marketing site; zero tier or price change.",
+      sourceUrl: "https://example.com/blog",
+    },
+  },
 ];
 
-// 6 End-to-End Multi-Agent Debate & Constraint Compliance Scenarios
+// 8 End-to-End Multi-Agent Debate, Pattern Correlation & 90-Day Scenario Monotonicity Cases
 const DEBATE_SCENARIOS = [
   {
     id: "DB-01",
@@ -343,6 +408,7 @@ const DEBATE_SCENARIOS = [
     },
     expectedStance: "Balanced Counter-Play",
     expectDeepening: false,
+    expectPatternArchetype: null,
   },
   {
     id: "DB-02",
@@ -354,6 +420,7 @@ const DEBATE_SCENARIOS = [
     },
     expectedStance: "Targeted Offense",
     expectDeepening: false,
+    expectPatternArchetype: null,
   },
   {
     id: "DB-03",
@@ -365,6 +432,7 @@ const DEBATE_SCENARIOS = [
     },
     expectedStance: "Disciplined Defense",
     expectDeepening: false,
+    expectPatternArchetype: null,
   },
   {
     id: "DB-04",
@@ -376,6 +444,7 @@ const DEBATE_SCENARIOS = [
     },
     expectedStance: "Targeted Offense",
     expectDeepening: false,
+    expectPatternArchetype: null,
   },
   {
     id: "DB-05",
@@ -390,6 +459,7 @@ const DEBATE_SCENARIOS = [
     },
     expectedStance: "Disciplined Defense",
     expectDeepening: false,
+    expectPatternArchetype: null,
   },
   {
     id: "DB-06",
@@ -411,8 +481,119 @@ const DEBATE_SCENARIOS = [
     },
     expectedStance: "Balanced Counter-Play",
     expectDeepening: true,
+    expectPatternArchetype: "isolated-move",
+  },
+  {
+    id: "DB-07",
+    name: "Coordinated Upmarket Pivot Pattern + 3-Agent Field Reality",
+    request: {
+      constraints: {
+        companyName: "PulseCRM",
+        stage: "Series A",
+        priority: "Balanced",
+        runwayMonths: 18,
+        teamSize: 32,
+        primaryKpi: "Mid-Market Net-New ARR",
+        targetSegment: "50-300 Seat SaaS Teams",
+      },
+      snapshots: [
+        {
+          id: "up-ev-1",
+          competitor: "ApexCloud",
+          category: "pricing",
+          field: "Pro Per-Seat Pricing",
+          baselineValue: "$18/seat/mo",
+          currentValue: "$26/seat/mo (+44% price hike)",
+          detectedAt: "2026-12-01T00:00:00Z",
+          evidenceSnippet: "Pricing diff confirms +44% Pro seat hike across annual plans.",
+          sourceUrl: "https://apexcloud.example.com/pricing",
+        },
+        {
+          id: "up-ev-2",
+          competitor: "ApexCloud",
+          category: "hiring",
+          field: "Enterprise AE Pod & Regional VP",
+          baselineValue: "2 enterprise roles",
+          currentValue: "14 Enterprise AE Pod & Solution Architect roles open",
+          detectedAt: "2026-12-01T00:00:00Z",
+          evidenceSnippet: "Careers page diff shows 7x enterprise sales hiring ramp.",
+          sourceUrl: "https://apexcloud.example.com/careers",
+        },
+        {
+          id: "up-ev-3",
+          competitor: "ApexCloud",
+          category: "changelog",
+          field: "SOC2 Type II & SAML SSO Gate",
+          baselineValue: "Basic login",
+          currentValue: "SOC 2 Type II + SAML SSO gated to Enterprise Tier (50-seat min)",
+          detectedAt: "2026-12-01T00:00:00Z",
+          evidenceSnippet: "Changelog gated SOC2 Type II + SSO strictly to Enterprise tier.",
+          sourceUrl: "https://apexcloud.example.com/changelog",
+        },
+      ],
+    },
+    expectedStance: "Balanced Counter-Play",
+    expectDeepening: false,
+    expectPatternArchetype: "upmarket-pivot",
+  },
+  {
+    id: "DB-08",
+    name: "Pure Noise Baseline Defense + Scenario Monotonicity",
+    request: {
+      constraints: {
+        companyName: "FlowDeck",
+        stage: "Growth",
+        priority: "Growth",
+        runwayMonths: 24,
+        teamSize: 55,
+        primaryKpi: "Enterprise Pipeline",
+        targetSegment: "Product Teams",
+      },
+      snapshots: [
+        {
+          id: "noise-only-1",
+          competitor: "RivalA",
+          category: "marketing",
+          field: "Logo Refresh & Footer Links",
+          baselineValue: "Blue logo",
+          currentValue: "Updated logo SVG, favicon tweak, and copyright year footer",
+          detectedAt: "2026-12-01T00:00:00Z",
+          evidenceSnippet: "Cosmetic logo and footer refresh only.",
+        },
+        {
+          id: "noise-only-2",
+          competitor: "RivalB",
+          category: "marketing",
+          field: "Award Badge & Webinar Recap",
+          baselineValue: "None",
+          currentValue: "Published Great Place to Work award badge and podcast episode recap",
+          detectedAt: "2026-12-01T00:00:00Z",
+          evidenceSnippet: "PR award badge post with zero product impact.",
+        },
+      ],
+    },
+    expectedStance: "Disciplined Defense",
+    expectDeepening: false,
+    expectPatternArchetype: "baseline-calm",
   },
 ];
+
+function checkScenarioMonotonicity(scenarios) {
+  if (!Array.isArray(scenarios) || scenarios.length !== 3) return false;
+  const [agg, bal, hold] = scenarios;
+  const recCount = scenarios.filter((s) => s.recommended).length;
+  return (
+    recCount === 1 &&
+    agg.engWeeks >= bal.engWeeks &&
+    bal.engWeeks >= hold.engWeeks &&
+    agg.riskScore >= bal.riskScore &&
+    bal.riskScore >= hold.riskScore &&
+    agg.cacDeltaPct >= bal.cacDeltaPct &&
+    bal.cacDeltaPct >= hold.cacDeltaPct &&
+    agg.arrImpactPct >= bal.arrImpactPct &&
+    bal.arrImpactPct >= hold.arrImpactPct
+  );
+}
 
 async function main() {
   const signalRows = [];
@@ -443,6 +624,7 @@ async function main() {
       score: scored?.materialityScore ?? 0,
       confidence: scored?.evidenceConfidence ?? 0,
       urgency: scored?.urgency ?? "Low",
+      dominantDriver: scored?.attribution?.dominantDriver ?? "N/A",
       passed,
     });
   }
@@ -452,13 +634,16 @@ async function main() {
   const f1 = precision + recall > 0 ? (2 * precision * recall) / (precision + recall) : 0;
   const accuracy = (tp + tn) / SIGNAL_BENCHMARK_CASES.length;
 
-  // Run end-to-end debate & constraint compliance scenarios
+  // Run 8 end-to-end debate, pattern correlation & scenario monotonicity scenarios
   const debateRows = [];
   const latencies = [];
   let convergedCount = 0;
   let constraintCompliantCount = 0;
   let deepeningAccurateCount = 0;
   let artifactsCompleteCount = 0;
+  let fieldRealityIntegratedCount = 0;
+  let patternAccurateCount = 0;
+  let scenarioMonotonicCount = 0;
 
   for (const sc of DEBATE_SCENARIOS) {
     const t0 = performance.now();
@@ -468,30 +653,61 @@ async function main() {
 
     const stanceMatch = res.debate.verdict.stance === sc.expectedStance;
     const deepeningMatch = res.debate.verdict.deepeningLoop.triggered === sc.expectDeepening;
-    const hasRound2Rebuttals = Boolean(
-      res.debate.round2.offense.targetObjection && res.debate.round2.defense.targetObjection
+    const has3AgentRebuttals = Boolean(
+      res.debate.round2.offense.targetObjection &&
+        res.debate.round2.defense.targetObjection &&
+        res.debate.round2.fieldReality.targetObjection
     );
+    const fieldRealityIntegrated = Boolean(
+      res.debate.round1.fieldReality?.thesis &&
+        res.debate.round2.fieldReality?.thesis &&
+        res.debate.round1.fieldReality.challengesAgents?.includes("Offense") &&
+        res.debate.round1.fieldReality.challengesAgents?.includes("Defense") &&
+        res.debate.verdict.winningPoints.fieldReality.length >= 1
+    );
+    const patternMatch = sc.expectPatternArchetype
+      ? res.patterns.some((p) => p.archetype === sc.expectPatternArchetype)
+      : res.patterns.length >= 1 && res.headlinePattern.threatScore >= 50;
+    const scenarioMonotonic = checkScenarioMonotonicity(res.debate.verdict.scenarios);
     const artifactsComplete =
       res.artifacts.slackBriefMarkdown.length > 100 &&
+      res.artifacts.boardMemoMarkdown.length > 200 &&
       res.artifacts.battlecard.length >= 1 &&
-      res.artifacts.tickets.length >= 2;
+      res.artifacts.battlecard[0].trapSettingQuestions.length >= 2 &&
+      res.artifacts.tickets.length >= 2 &&
+      res.artifacts.tickets[0].riceScore > 0 &&
+      res.telemetry.nodes.length === 7;
 
-    if (res.debate.verdict.converged && hasRound2Rebuttals) convergedCount++;
+    if (res.debate.verdict.converged && has3AgentRebuttals) convergedCount++;
     if (stanceMatch) constraintCompliantCount++;
     if (deepeningMatch) deepeningAccurateCount++;
     if (artifactsComplete) artifactsCompleteCount++;
+    if (fieldRealityIntegrated) fieldRealityIntegratedCount++;
+    if (patternMatch) patternAccurateCount++;
+    if (scenarioMonotonic) scenarioMonotonicCount++;
 
     debateRows.push({
       id: sc.id,
       name: sc.name,
       expectedStance: sc.expectedStance,
       actualStance: res.debate.verdict.stance,
+      headlinePattern: res.headlinePattern.name,
+      threatScore: res.headlinePattern.threatScore,
       confidence: res.debate.verdict.confidenceScore,
       converged: res.debate.verdict.converged,
+      fieldRealityIntegrated,
+      scenarioMonotonic,
       deepeningTriggered: res.debate.verdict.deepeningLoop.triggered,
       expectDeepening: sc.expectDeepening,
       latencyMs: elapsedMs,
-      passed: stanceMatch && deepeningMatch && res.debate.verdict.converged && artifactsComplete,
+      passed:
+        stanceMatch &&
+        deepeningMatch &&
+        res.debate.verdict.converged &&
+        fieldRealityIntegrated &&
+        patternMatch &&
+        scenarioMonotonic &&
+        artifactsComplete,
     });
   }
 
@@ -499,11 +715,12 @@ async function main() {
   const avgLatencyMs = Number(
     (latencies.reduce((sum, x) => sum + x, 0) / latencies.length).toFixed(2)
   );
-  const p95LatencyMs = latencies[Math.min(latencies.length - 1, Math.floor(latencies.length * 0.95))];
+  const p95LatencyMs =
+    latencies[Math.min(latencies.length - 1, Math.floor(latencies.length * 0.95))];
 
   const results = {
     generatedAt: new Date().toISOString(),
-    engineVersion: "SignalLoop Hybrid Deterministic Engine v1",
+    engineVersion: "SignalLoop V2 War-Gaming Engine (7-Node / 3-Agent)",
     datasetSize: SIGNAL_BENCHMARK_CASES.length,
     debateScenariosCount: DEBATE_SCENARIOS.length,
     summary: {
@@ -521,6 +738,15 @@ async function main() {
         convergenceRate: Number(((convergedCount / DEBATE_SCENARIOS.length) * 100).toFixed(1)),
         constraintComplianceRate: Number(
           ((constraintCompliantCount / DEBATE_SCENARIOS.length) * 100).toFixed(1)
+        ),
+        fieldRealityIntegrationRate: Number(
+          ((fieldRealityIntegratedCount / DEBATE_SCENARIOS.length) * 100).toFixed(1)
+        ),
+        patternCorrelationRate: Number(
+          ((patternAccurateCount / DEBATE_SCENARIOS.length) * 100).toFixed(1)
+        ),
+        scenarioMonotonicityRate: Number(
+          ((scenarioMonotonicCount / DEBATE_SCENARIOS.length) * 100).toFixed(1)
         ),
         deepeningAccuracyRate: Number(
           ((deepeningAccurateCount / DEBATE_SCENARIOS.length) * 100).toFixed(1)
@@ -546,42 +772,45 @@ async function main() {
   fs.writeFileSync(jsonPath, JSON.stringify(results, null, 2) + "\n", "utf8");
 
   const mdLines = [
-    "# SignalLoop Evaluation Report",
+    "# SignalLoop V2 Evaluation Report",
     "",
     `- **Generated:** ${results.generatedAt}`,
     `- **Engine:** ${results.engineVersion}`,
-    `- **Benchmark Suite:** ${results.datasetSize} labeled signal-vs-noise diffs + ${results.debateScenariosCount} multi-agent strategy debate scenarios`,
+    `- **Benchmark Suite:** ${results.datasetSize} labeled signal-vs-noise diffs (with 4-factor attribution) + ${results.debateScenariosCount} end-to-end 3-agent war-gaming, compound pattern & 90-day scenario cases`,
     "",
     "## Executive Metrics",
     "",
     "| Metric | Score | Target | Status |",
     "| :--- | :---: | :---: | :---: |",
-    `| Signal-vs-Noise Precision | **${results.summary.signalVsNoise.precision}%** | >= 90% | ${results.summary.signalVsNoise.precision >= 90 ? "PASS" : "WARN"} |`,
-    `| Signal-vs-Noise Recall | **${results.summary.signalVsNoise.recall}%** | >= 90% | ${results.summary.signalVsNoise.recall >= 90 ? "PASS" : "WARN"} |`,
+    `| Signal-vs-Noise Precision (24 cases) | **${results.summary.signalVsNoise.precision}%** | >= 90% | ${results.summary.signalVsNoise.precision >= 90 ? "PASS" : "WARN"} |`,
+    `| Signal-vs-Noise Recall (24 cases) | **${results.summary.signalVsNoise.recall}%** | >= 90% | ${results.summary.signalVsNoise.recall >= 90 ? "PASS" : "WARN"} |`,
     `| Signal-vs-Noise F1 Score | **${results.summary.signalVsNoise.f1}%** | >= 90% | ${results.summary.signalVsNoise.f1 >= 90 ? "PASS" : "WARN"} |`,
     `| Overall Classification Accuracy | **${results.summary.signalVsNoise.accuracy}%** | >= 90% | ${results.summary.signalVsNoise.accuracy >= 90 ? "PASS" : "WARN"} |`,
-    `| Debate Convergence Rate (2-Round) | **${results.summary.debateEngine.convergenceRate}%** | >= 95% | ${results.summary.debateEngine.convergenceRate >= 95 ? "PASS" : "WARN"} |`,
+    `| 3-Agent Debate Convergence (2-Round) | **${results.summary.debateEngine.convergenceRate}%** | >= 95% | ${results.summary.debateEngine.convergenceRate >= 95 ? "PASS" : "WARN"} |`,
+    `| Field Reality Integration Rate | **${results.summary.debateEngine.fieldRealityIntegrationRate}%** | 100% | ${results.summary.debateEngine.fieldRealityIntegrationRate === 100 ? "PASS" : "WARN"} |`,
+    `| Cross-Signal Pattern Correlation | **${results.summary.debateEngine.patternCorrelationRate}%** | 100% | ${results.summary.debateEngine.patternCorrelationRate === 100 ? "PASS" : "WARN"} |`,
+    `| 90-Day Scenario Monotonicity | **${results.summary.debateEngine.scenarioMonotonicityRate}%** | 100% | ${results.summary.debateEngine.scenarioMonotonicityRate === 100 ? "PASS" : "WARN"} |`,
     `| Constraint Compliance Rate | **${results.summary.debateEngine.constraintComplianceRate}%** | 100% | ${results.summary.debateEngine.constraintComplianceRate === 100 ? "PASS" : "WARN"} |`,
     `| Deepening Loop Trigger Accuracy | **${results.summary.debateEngine.deepeningAccuracyRate}%** | 100% | ${results.summary.debateEngine.deepeningAccuracyRate === 100 ? "PASS" : "WARN"} |`,
-    `| Artifact Completeness Rate | **${results.summary.debateEngine.artifactCompletenessRate}%** | 100% | ${results.summary.debateEngine.artifactCompletenessRate === 100 ? "PASS" : "WARN"} |`,
+    `| 4-Artifact & 7-Node Completeness | **${results.summary.debateEngine.artifactCompletenessRate}%** | 100% | ${results.summary.debateEngine.artifactCompletenessRate === 100 ? "PASS" : "WARN"} |`,
     `| Mean / p95 Pipeline Latency | **${avgLatencyMs}ms / ${p95LatencyMs}ms** | < 100ms | PASS |`,
     "",
-    "## 20-Case Signal-vs-Noise Classification Matrix",
+    "## 24-Case Signal-vs-Noise & Attribution Matrix",
     "",
-    "| Case | Domain | Competitor | Field | Expected | Predicted | Score | Confidence | Result |",
-    "| :--- | :--- | :--- | :--- | :---: | :---: | :---: | :---: | :---: |",
+    "| Case | Domain | Competitor | Field | Expected | Predicted | Score | Dominant Driver | Result |",
+    "| :--- | :--- | :--- | :--- | :---: | :---: | :---: | :--- | :---: |",
     ...signalRows.map(
       (r) =>
-        `| ${r.id} | ${r.domain} | ${r.competitor} | ${r.field} | ${r.expected} | ${r.predicted} | ${r.score}/100 | ${r.confidence}% | ${r.passed ? "PASS" : "FAIL"} |`
+        `| ${r.id} | ${r.domain} | ${r.competitor} | ${r.field} | ${r.expected} | ${r.predicted} | ${r.score}/100 | ${r.dominantDriver} | ${r.passed ? "PASS" : "FAIL"} |`
     ),
     "",
-    "## Multi-Agent Debate & Constraint Compliance Scenarios",
+    "## 8-Case 3-Agent War-Gaming, Pattern & Scenario Monotonicity Suite",
     "",
-    "| Scenario | Profile | Expected Stance | Actual Stance | Confidence | Deepening | Latency | Result |",
-    "| :--- | :--- | :--- | :--- | :---: | :---: | :---: | :---: |",
+    "| Scenario | Profile | Compound Pattern | Expected Stance | Actual Stance | Conf | Monotonic | Deepening | Latency | Result |",
+    "| :--- | :--- | :--- | :--- | :--- | :---: | :---: | :---: | :---: | :---: |",
     ...debateRows.map(
       (d) =>
-        `| ${d.id} | ${d.name} | ${d.expectedStance} | ${d.actualStance} | ${d.confidence}% | ${d.deepeningTriggered ? "Triggered" : "No"} | ${d.latencyMs}ms | ${d.passed ? "PASS" : "FAIL"} |`
+        `| ${d.id} | ${d.name} | ${d.headlinePattern} (${d.threatScore}) | ${d.expectedStance} | ${d.actualStance} | ${d.confidence}% | ${d.scenarioMonotonic ? "YES" : "NO"} | ${d.deepeningTriggered ? "Triggered" : "No"} | ${d.latencyMs}ms | ${d.passed ? "PASS" : "FAIL"} |`
     ),
     "",
   ];
@@ -589,17 +818,22 @@ async function main() {
   const reportPath = path.join(docsDir, "EVALUATION_REPORT.md");
   fs.writeFileSync(reportPath, mdLines.join("\n"), "utf8");
 
-  console.log("=== SignalLoop 20-Case Eval Complete ===");
+  console.log("=== SignalLoop V2 Eval Complete (24 Signal + 8 War-Game Cases) ===");
   console.log(
     `Signal-vs-Noise: Precision=${results.summary.signalVsNoise.precision}% | Recall=${results.summary.signalVsNoise.recall}% | F1=${results.summary.signalVsNoise.f1}% | Accuracy=${results.summary.signalVsNoise.accuracy}% (TP=${tp}, FP=${fp}, TN=${tn}, FN=${fn})`
   );
   console.log(
-    `Debate Engine: Convergence=${results.summary.debateEngine.convergenceRate}% | ConstraintCompliance=${results.summary.debateEngine.constraintComplianceRate}% | DeepeningAcc=${results.summary.debateEngine.deepeningAccuracyRate}% | AvgLatency=${avgLatencyMs}ms`
+    `War-Game Engine: Convergence=${results.summary.debateEngine.convergenceRate}% | FieldReality=${results.summary.debateEngine.fieldRealityIntegrationRate}% | Patterns=${results.summary.debateEngine.patternCorrelationRate}% | Monotonicity=${results.summary.debateEngine.scenarioMonotonicityRate}% | ConstraintCompliance=${results.summary.debateEngine.constraintComplianceRate}% | Deepening=${results.summary.debateEngine.deepeningAccuracyRate}% | AvgLatency=${avgLatencyMs}ms`
   );
   console.log(`Wrote: ${jsonPath}`);
   console.log(`Wrote: ${reportPath}`);
 
-  if (f1 < 0.9 || constraintCompliantCount < DEBATE_SCENARIOS.length) {
+  if (
+    f1 < 0.9 ||
+    constraintCompliantCount < DEBATE_SCENARIOS.length ||
+    scenarioMonotonicCount < DEBATE_SCENARIOS.length ||
+    fieldRealityIntegratedCount < DEBATE_SCENARIOS.length
+  ) {
     process.exitCode = 1;
   }
 }

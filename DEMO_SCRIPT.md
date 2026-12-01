@@ -1,18 +1,19 @@
-# SignalLoop — 60-Second Live Demo Script
+# SignalLoop V2 — 60-Second Live Demo Script
 
 **Hook (0:00–0:08):**
-"Startups drown in competitor noise — every rival blog redesign triggers Slack panic, while real pricing hikes or outage spikes go unexploited. **SignalLoop** turns raw competitor diffs into a structured Offense-vs-Defense strategy debate and ready-to-ship founder artifacts."
+"Startups drown in noisy competitor alerts while missing coordinated strategic shifts. **SignalLoop V2** runs a 7-node multi-agent war-gaming engine — correlating cross-channel patterns, debating Offense vs Defense vs Customer Field Reality, simulating 90-day scenarios live, and shipping 4 board-ready artifacts."
 
-**1. Signal-vs-Noise Hygiene (0:08–0:20):**
-- Start on **Mission Control** with **Indian Quick-Commerce (Blinkit vs Zepto vs Instamart)** loaded.
-- Point to the **Signal Diff Matrix**: Zepto's `+155%` handling/surge fee hike (`₹9 -> ₹23`) and Instamart's `+271%` 1-star delivery review spike score **98/100 High Urgency**.
-- Click **Filtered Noise (2)** to show Zepto's hero banner swap and Instamart's blog redesign automatically blocked from derailing the roadmap.
+**1. Instant Executive Verdict + Live What-If Simulation (0:08–0:24):**
+- Open **War Room** on **B2B DevTools & AI SaaS (Linear vs Jira vs Plane)**.
+- Highlight the **Executive Verdict Hero Card**: Detected Compound Pattern (`Incumbent Price-Hike + Reliability Crack • Threat 95/100`), Radial Confidence Gauge, and the **3-Column 90-Day Scenario Strip** (`Aggressive Counter` highlighted as Recommended).
+- Drag the **Live What-If Runway Slider** from `14m` down to `7m` — watch the Judge immediately flip from **Targeted Offense** → **Disciplined Defense**, shifting the Recommended scenario to **Hold & Defend** and raising Aggressive Counter's risk score live!
 
-**2. Live Constraints + Adversarial Debate Arena (0:20–0:40):**
-- Switch preset to **B2B DevTools (Linear vs Jira vs Plane)** (`Seed`, `Growth`, `14mo runway`) — Judge verdict is **Targeted Offense**.
-- Slide **Runway** down to **7 months** and click **Run SignalLoop** — watch the Chief-of-Staff Judge override Growth priority into **Disciplined Defense** to protect burn.
-- Toggle **Round 1: Opening Clash** -> **Round 2: Quantified Rebuttal** to show Offense and Defense directly rebutting each other's strongest objections with CAC payback and engineering-cap trade-offs.
+**2. 7-Node Animated DAG, Factor Attribution & Pattern Correlation (0:24–0:40):**
+- Click **Replay (~2.5s)** on the **7-Node Multi-Agent War-Gaming DAG** to show progressive execution across all 7 nodes.
+- Toggle **Deep Telemetry** in the header — inspect the Latency & Token Waterfall, Confidence Progression sparkline, and click **Node 2 (Signal Filter)** to show exact **4-Factor Feature Attribution** (Revenue 32%, Moat 26%, Velocity 22%, Evidence 20%) + click a Compound Pattern card to highlight its supporting signals.
+- Optionally open **Custom Signals & Live URL** drawer and click **Test Upmarket Pivot** (detects *Coordinated Upmarket Pivot*) or **Low-Conf Rumor** (lights up the glowing **Deepening Verification Loop** arc on Node 6).
 
-**3. Shippable Founder Artifacts + Proof (0:40–0:60):**
-- Scroll to **Founder-Ready Execution Artifacts**: click through **Executive Slack Brief** (1-click Copy Markdown), **Sales Battlecard** (Objection -> Counter -> Proof), and **14-Day Experiment Tickets** (Owner, Effort, 14d KPI).
-- Finish on the **Evals & Benchmarks** tab (20-case dataset: **100% F1**, **100% Constraint Compliance**, **< 2ms** deterministic latency) and click **BYOK** to highlight seamless Gemini/OpenAI live LLM upgrade with zero-failure fallback.
+**3. 3-Agent War-Game + 4 Board-Ready Artifacts + V2 Evals (0:40–0:60):**
+- Scroll to the **3-Agent War-Game Arena**: toggle Round 1 → Round 2 to show **Customer Field Reality** challenging *both* Offense (migration risk) and Defense (renewal bleed).
+- Click through the **4 Board-Ready Artifacts**: **Executive Slack Brief**, **Sales Battlecard** (highlighting **Trap-Setting Discovery Questions**), **RICE 14-Day Backlog** (with **Export Jira/Linear JSON**), and **Founder Board Memo** (1-click Copy Markdown).
+- Close on the **Evals** tab (**24-case 100% F1**, **8-case 100% Field Reality, Pattern Correlation & 90d Monotonicity**, `~5ms` latency) and **Architecture** tab.

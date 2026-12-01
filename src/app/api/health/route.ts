@@ -12,7 +12,9 @@ export async function GET() {
     {
       status: "ok",
       service: "signalloop",
-      version: "1.0.0",
+      version: "2.0.0",
+      pipelineNodes: 7,
+      debateAgents: 3,
       presetsLoaded: MARKET_PRESETS.length,
       defaultMode: hasGeminiKey || hasOpenAIKey ? "live-llm" : "hybrid-deterministic",
       envProviders: {

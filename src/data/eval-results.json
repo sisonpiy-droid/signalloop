@@ -1,13 +1,13 @@
 {
-  "generatedAt": "2026-12-01T04:39:21.738Z",
-  "engineVersion": "SignalLoop Hybrid Deterministic Engine v1",
-  "datasetSize": 20,
-  "debateScenariosCount": 6,
+  "generatedAt": "2026-12-01T05:21:46.312Z",
+  "engineVersion": "SignalLoop V2 War-Gaming Engine (7-Node / 3-Agent)",
+  "datasetSize": 24,
+  "debateScenariosCount": 8,
   "summary": {
     "signalVsNoise": {
-      "truePositives": 12,
+      "truePositives": 15,
       "falsePositives": 0,
-      "trueNegatives": 8,
+      "trueNegatives": 9,
       "falseNegatives": 0,
       "precision": 100,
       "recall": 100,
@@ -17,10 +17,13 @@
     "debateEngine": {
       "convergenceRate": 100,
       "constraintComplianceRate": 100,
+      "fieldRealityIntegrationRate": 100,
+      "patternCorrelationRate": 100,
+      "scenarioMonotonicityRate": 100,
       "deepeningAccuracyRate": 100,
       "artifactCompletenessRate": 100,
-      "avgLatencyMs": 1.2,
-      "p95LatencyMs": 5.04
+      "avgLatencyMs": 1.92,
+      "p95LatencyMs": 7.5
     }
   },
   "signalCases": [
@@ -31,9 +34,10 @@
       "field": "Handling & Surge Fee",
       "expected": "signal",
       "predicted": "signal",
-      "score": 98,
+      "score": 93,
       "confidence": 97,
       "urgency": "High",
+      "dominantDriver": "Revenue Impact (99/100)",
       "passed": true
     },
     {
@@ -43,9 +47,10 @@
       "field": "Premium Per-Seat Rate",
       "expected": "signal",
       "predicted": "signal",
-      "score": 98,
+      "score": 97,
       "confidence": 97,
       "urgency": "High",
+      "dominantDriver": "Revenue Impact (99/100)",
       "passed": true
     },
     {
@@ -58,6 +63,7 @@
       "score": 98,
       "confidence": 97,
       "urgency": "High",
+      "dominantDriver": "Revenue Impact (99/100)",
       "passed": true
     },
     {
@@ -67,9 +73,10 @@
       "field": "Merchant MDR Promo",
       "expected": "signal",
       "predicted": "signal",
-      "score": 98,
+      "score": 93,
       "confidence": 97,
       "urgency": "High",
+      "dominantDriver": "Revenue Impact (99/100)",
       "passed": true
     },
     {
@@ -79,9 +86,10 @@
       "field": "UPI Webhook Callback Reliability",
       "expected": "signal",
       "predicted": "signal",
-      "score": 98,
+      "score": 95,
       "confidence": 97,
       "urgency": "High",
+      "dominantDriver": "Revenue Impact (99/100)",
       "passed": true
     },
     {
@@ -91,9 +99,10 @@
       "field": "Streaming TTS Latency (TTFB)",
       "expected": "signal",
       "predicted": "signal",
-      "score": 85,
+      "score": 91,
       "confidence": 97,
       "urgency": "High",
+      "dominantDriver": "Moat Threat (99/100)",
       "passed": true
     },
     {
@@ -103,9 +112,10 @@
       "field": "Conversational Per-Minute Rate",
       "expected": "signal",
       "predicted": "signal",
-      "score": 98,
+      "score": 95,
       "confidence": 97,
       "urgency": "High",
+      "dominantDriver": "Revenue Impact (99/100)",
       "passed": true
     },
     {
@@ -115,9 +125,10 @@
       "field": "CUDA Inference & Indic Voice Model Team",
       "expected": "signal",
       "predicted": "signal",
-      "score": 98,
+      "score": 93,
       "confidence": 97,
       "urgency": "High",
+      "dominantDriver": "Moat Threat (99/100)",
       "passed": true
     },
     {
@@ -127,9 +138,10 @@
       "field": "Play Store 1-Star Delivery SLA Reviews",
       "expected": "signal",
       "predicted": "signal",
-      "score": 98,
+      "score": 94,
       "confidence": 97,
       "urgency": "High",
+      "dominantDriver": "Revenue Impact (99/100)",
       "passed": true
     },
     {
@@ -139,9 +151,10 @@
       "field": "Autonomous Agent Dispatch & Native MCP",
       "expected": "signal",
       "predicted": "signal",
-      "score": 70,
+      "score": 82,
       "confidence": 84,
-      "urgency": "Med",
+      "urgency": "High",
+      "dominantDriver": "Moat Threat (96/100)",
       "passed": true
     },
     {
@@ -151,9 +164,10 @@
       "field": "T+0 Instant Settlement & UPI Autopay",
       "expected": "signal",
       "predicted": "signal",
-      "score": 98,
+      "score": 96,
       "confidence": 97,
       "urgency": "High",
+      "dominantDriver": "Moat Threat (99/100)",
       "passed": true
     },
     {
@@ -166,6 +180,7 @@
       "score": 98,
       "confidence": 97,
       "urgency": "High",
+      "dominantDriver": "Revenue Impact (99/100)",
       "passed": true
     },
     {
@@ -178,6 +193,7 @@
       "score": 12,
       "confidence": 84,
       "urgency": "Low",
+      "dominantDriver": "Cosmetic Noise Penalty (-45 pts)",
       "passed": true
     },
     {
@@ -190,6 +206,7 @@
       "score": 12,
       "confidence": 84,
       "urgency": "Low",
+      "dominantDriver": "Cosmetic Noise Penalty (-45 pts)",
       "passed": true
     },
     {
@@ -202,6 +219,7 @@
       "score": 12,
       "confidence": 84,
       "urgency": "Low",
+      "dominantDriver": "Cosmetic Noise Penalty (-45 pts)",
       "passed": true
     },
     {
@@ -214,6 +232,7 @@
       "score": 12,
       "confidence": 84,
       "urgency": "Low",
+      "dominantDriver": "Cosmetic Noise Penalty (-28 pts)",
       "passed": true
     },
     {
@@ -226,6 +245,7 @@
       "score": 12,
       "confidence": 76,
       "urgency": "Low",
+      "dominantDriver": "Cosmetic Noise Penalty (-45 pts)",
       "passed": true
     },
     {
@@ -238,6 +258,7 @@
       "score": 12,
       "confidence": 76,
       "urgency": "Low",
+      "dominantDriver": "Cosmetic Noise Penalty (-28 pts)",
       "passed": true
     },
     {
@@ -250,6 +271,7 @@
       "score": 12,
       "confidence": 84,
       "urgency": "Low",
+      "dominantDriver": "Cosmetic Noise Penalty (-45 pts)",
       "passed": true
     },
     {
@@ -259,9 +281,62 @@
       "field": "README Formatting & Dependency Bump",
       "expected": "noise",
       "predicted": "noise",
-      "score": 22,
+      "score": 25,
       "confidence": 84,
       "urgency": "Low",
+      "dominantDriver": "Cosmetic Noise Penalty (-24 pts)",
+      "passed": true
+    },
+    {
+      "id": "EV-21",
+      "domain": "Enterprise SaaS",
+      "competitor": "ApexCloud",
+      "field": "SOC2 Type II & ISO 27001 Enterprise Compliance",
+      "expected": "signal",
+      "predicted": "signal",
+      "score": 93,
+      "confidence": 88,
+      "urgency": "High",
+      "dominantDriver": "Moat Threat (99/100)",
+      "passed": true
+    },
+    {
+      "id": "EV-22",
+      "domain": "Enterprise SaaS",
+      "competitor": "ApexCloud",
+      "field": "Enterprise Sales & Solution Architect Pod",
+      "expected": "signal",
+      "predicted": "signal",
+      "score": 93,
+      "confidence": 97,
+      "urgency": "High",
+      "dominantDriver": "Moat Threat (99/100)",
+      "passed": true
+    },
+    {
+      "id": "EV-23",
+      "domain": "Cloud Infra",
+      "competitor": "DataPulse",
+      "field": "EU-West Ingestion Pipeline P0 Outage",
+      "expected": "signal",
+      "predicted": "signal",
+      "score": 95,
+      "confidence": 97,
+      "urgency": "High",
+      "dominantDriver": "Revenue Impact (99/100)",
+      "passed": true
+    },
+    {
+      "id": "EV-24",
+      "domain": "Enterprise SaaS",
+      "competitor": "Stripe Rival",
+      "field": "Pricing Page Font & Card Shadow Polish",
+      "expected": "noise",
+      "predicted": "noise",
+      "score": 12,
+      "confidence": 84,
+      "urgency": "Low",
+      "dominantDriver": "Cosmetic Noise Penalty (-45 pts)",
       "passed": true
     }
   ],
@@ -271,11 +346,15 @@
       "name": "Indian Q-Commerce (Series A / Balanced / 16mo)",
       "expectedStance": "Balanced Counter-Play",
       "actualStance": "Balanced Counter-Play",
+      "headlinePattern": "Coordinated Upmarket Pivot Detected",
+      "threatScore": 98,
       "confidence": 95,
       "converged": true,
+      "fieldRealityIntegrated": true,
+      "scenarioMonotonic": true,
       "deepeningTriggered": false,
       "expectDeepening": false,
-      "latencyMs": 5.04,
+      "latencyMs": 7.5,
       "passed": true
     },
     {
@@ -283,11 +362,15 @@
       "name": "B2B DevTools (Seed / Growth / 14mo)",
       "expectedStance": "Targeted Offense",
       "actualStance": "Targeted Offense",
-      "confidence": 95,
+      "headlinePattern": "Coordinated Upmarket Pivot Detected",
+      "threatScore": 98,
+      "confidence": 93,
       "converged": true,
+      "fieldRealityIntegrated": true,
+      "scenarioMonotonic": true,
       "deepeningTriggered": false,
       "expectDeepening": false,
-      "latencyMs": 0.55,
+      "latencyMs": 2.19,
       "passed": true
     },
     {
@@ -295,11 +378,15 @@
       "name": "Indian Fintech (Series A / Margin / 18mo)",
       "expectedStance": "Disciplined Defense",
       "actualStance": "Disciplined Defense",
+      "headlinePattern": "Predatory Promo Blitz & Category Bifurcation",
+      "threatScore": 98,
       "confidence": 95,
       "converged": true,
+      "fieldRealityIntegrated": true,
+      "scenarioMonotonic": true,
       "deepeningTriggered": false,
       "expectDeepening": false,
-      "latencyMs": 0.49,
+      "latencyMs": 1.6,
       "passed": true
     },
     {
@@ -307,11 +394,15 @@
       "name": "AI Voice Startups (Growth / Growth / 22mo)",
       "expectedStance": "Targeted Offense",
       "actualStance": "Targeted Offense",
+      "headlinePattern": "Coordinated Upmarket Pivot Detected",
+      "threatScore": 98,
       "confidence": 95,
       "converged": true,
+      "fieldRealityIntegrated": true,
+      "scenarioMonotonic": true,
       "deepeningTriggered": false,
       "expectDeepening": false,
-      "latencyMs": 0.43,
+      "latencyMs": 1.08,
       "passed": true
     },
     {
@@ -319,11 +410,15 @@
       "name": "Low-Runway Override Guardrail (Seed / Growth / 7mo runway)",
       "expectedStance": "Disciplined Defense",
       "actualStance": "Disciplined Defense",
-      "confidence": 95,
+      "headlinePattern": "Coordinated Upmarket Pivot Detected",
+      "threatScore": 98,
+      "confidence": 93,
       "converged": true,
+      "fieldRealityIntegrated": true,
+      "scenarioMonotonic": true,
       "deepeningTriggered": false,
       "expectDeepening": false,
-      "latencyMs": 0.43,
+      "latencyMs": 0.97,
       "passed": true
     },
     {
@@ -331,11 +426,47 @@
       "name": "Low-Confidence Single Rumor Deepening Loop Trigger",
       "expectedStance": "Balanced Counter-Play",
       "actualStance": "Balanced Counter-Play",
+      "headlinePattern": "Single-Channel Tactical Shift (Zepto)",
+      "threatScore": 77,
       "confidence": 80,
       "converged": true,
+      "fieldRealityIntegrated": true,
+      "scenarioMonotonic": true,
       "deepeningTriggered": true,
       "expectDeepening": true,
-      "latencyMs": 0.25,
+      "latencyMs": 0.88,
+      "passed": true
+    },
+    {
+      "id": "DB-07",
+      "name": "Coordinated Upmarket Pivot Pattern + 3-Agent Field Reality",
+      "expectedStance": "Balanced Counter-Play",
+      "actualStance": "Balanced Counter-Play",
+      "headlinePattern": "Coordinated Upmarket Pivot Detected",
+      "threatScore": 98,
+      "confidence": 94,
+      "converged": true,
+      "fieldRealityIntegrated": true,
+      "scenarioMonotonic": true,
+      "deepeningTriggered": false,
+      "expectDeepening": false,
+      "latencyMs": 0.73,
+      "passed": true
+    },
+    {
+      "id": "DB-08",
+      "name": "Pure Noise Baseline Defense + Scenario Monotonicity",
+      "expectedStance": "Disciplined Defense",
+      "actualStance": "Disciplined Defense",
+      "headlinePattern": "Quiet Competitive Baseline (Zero Material Threats)",
+      "threatScore": 12,
+      "confidence": 88,
+      "converged": true,
+      "fieldRealityIntegrated": true,
+      "scenarioMonotonic": true,
+      "deepeningTriggered": false,
+      "expectDeepening": false,
+      "latencyMs": 0.44,
       "passed": true
     }
   ]

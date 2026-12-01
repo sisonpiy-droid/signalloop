@@ -4,6 +4,7 @@ import { useState } from "react";
 import {
   Flame,
   Shield,
+  Users,
   Scale,
   CheckCircle2,
   AlertTriangle,
@@ -18,27 +19,56 @@ interface DebateArenaProps {
 
 function AgentCard({ arg }: { arg: DebateArgument }) {
   const isOffense = arg.agent === "Offense";
+  const isDefense = arg.agent === "Defense";
+
   const accentBorder = isOffense
     ? "border-amber-500/30 bg-gradient-to-b from-amber-500/[0.06] to-[#0F172A]"
-    : "border-cyan-500/30 bg-gradient-to-b from-cyan-500/[0.06] to-[#0F172A]";
+    : isDefense
+      ? "border-cyan-500/30 bg-gradient-to-b from-cyan-500/[0.06] to-[#0F172A]"
+      : "border-emerald-500/35 bg-gradient-to-b from-emerald-500/[0.07] to-[#0F172A]";
+
   const badgeStyle = isOffense
     ? "border-amber-500/40 bg-amber-500/15 text-amber-300"
-    : "border-cyan-500/40 bg-cyan-500/15 text-cyan-300";
+    : isDefense
+      ? "border-cyan-500/40 bg-cyan-500/15 text-cyan-300"
+      : "border-emerald-500/40 bg-emerald-500/15 text-emerald-300";
+
+  const roleTag = isOffense
+    ? "OFFENSE"
+    : isDefense
+      ? "DEFENSE"
+      : "FIELD REALITY";
 
   return (
-    <div className={`rounded-xl border p-4 sm:p-5 flex flex-col justify-between ${accentBorder}`}>
+    <div className={`rounded-xl border p-4 flex flex-col justify-between ${accentBorder}`}>
       <div className="space-y-3">
-        <div className="flex items-center justify-between gap-2">
+        <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-2">
-            <span className={`inline-flex items-center gap-1.5 rounded-md border px-2 py-0.5 font-mono text-[11px] font-semibold ${badgeStyle}`}>
-              {isOffense ? <Flame className="h-3 w-3" /> : <Shield className="h-3 w-3" />}
-              {arg.agent.toUpperCase()} • R{arg.round}
+            <span
+              className={`inline-flex items-center gap-1.5 rounded-md border px-2 py-0.5 font-mono text-[10px] font-semibold ${badgeStyle}`}
+            >
+              {isOffense ? (
+                <Flame className="h-3 w-3" />
+              ) : isDefense ? (
+                <Shield className="h-3 w-3" />
+              ) : (
+                <Users className="h-3 w-3" />
+              )}
+              {roleTag} • R{arg.round}
             </span>
-            <span className="text-xs text-slate-400">{arg.agentLabel}</span>
           </div>
-          <span className="font-mono text-xs text-slate-400">
+          <span className="font-mono text-[11px] text-slate-400">
             Conf: <strong className="text-slate-100">{arg.confidence}%</strong>
           </span>
+        </div>
+
+        <div className="flex flex-wrap items-center justify-between gap-1.5">
+          <span className="text-[11px] font-mono text-slate-400">{arg.agentLabel}</span>
+          {arg.challengesAgents && arg.challengesAgents.length > 0 && (
+            <span className="rounded border border-slate-700/80 bg-[#070B14] px-1.5 py-0.5 font-mono text-[9px] text-slate-300">
+              Challenges: {arg.challengesAgents.join(" + ")}
+            </span>
+          )}
         </div>
 
         <h4 className="text-sm font-semibold text-white leading-snug">{arg.headline}</h4>
@@ -47,9 +77,9 @@ function AgentCard({ arg }: { arg: DebateArgument }) {
           <div className="rounded-lg border border-slate-700/80 bg-[#070B14] px-3 py-2 text-xs">
             <div className="flex items-center gap-1.5 font-mono text-[10px] uppercase text-rose-300 mb-1">
               <ArrowRightLeft className="h-3 w-3" />
-              Rebutting Opponent&apos;s Strongest Objection
+              Cross-Agent Rebuttal Target
             </div>
-            <p className="text-slate-300 italic">&ldquo;{arg.targetObjection}&rdquo;</p>
+            <p className="text-slate-300 italic text-[11px]">&ldquo;{arg.targetObjection}&rdquo;</p>
           </div>
         )}
 
@@ -61,11 +91,9 @@ function AgentCard({ arg }: { arg: DebateArgument }) {
               key={idx}
               className="rounded-lg border border-slate-800 bg-[#070B14]/90 p-2.5"
             >
-              <div className="flex items-center justify-between gap-2">
-                <span className="text-xs font-semibold text-slate-100">{m.title}</span>
-              </div>
+              <div className="text-xs font-semibold text-slate-100">{m.title}</div>
               <p className="text-[11px] text-slate-400 mt-0.5">{m.impact}</p>
-              <div className="mt-1.5 font-mono text-[11px] text-emerald-300">
+              <div className="mt-1.5 font-mono text-[10px] text-emerald-300">
                 Metric: {m.metric}
               </div>
             </div>
@@ -101,11 +129,11 @@ export function DebateArena({ debate }: DebateArenaProps) {
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h2 className="text-base font-semibold text-white">
-            Adversarial Strategy Debate Arena
+            3-Agent Strategic War-Game Arena
           </h2>
           <p className="text-xs text-slate-400">
-            2-round structured Offense vs Defense debate with quantified rebuttals and
-            Chief-of-Staff convergence check.
+            Offense vs Defense vs Customer Field Reality across 2 adversarial rounds, synthesized by
+            the Chief-of-Staff Judge.
           </p>
         </div>
 
@@ -119,7 +147,7 @@ export function DebateArena({ debate }: DebateArenaProps) {
                 : "text-slate-400 hover:text-slate-200"
             }`}
           >
-            Round 1: Opening Clash
+            Round 1: 3-Way Opening
           </button>
           <button
             type="button"
@@ -130,18 +158,21 @@ export function DebateArena({ debate }: DebateArenaProps) {
                 : "text-slate-400 hover:text-slate-200"
             }`}
           >
-            Round 2: Quantified Rebuttal
+            Round 2: Quantified Cross-Rebuttal
           </button>
         </div>
       </div>
 
-      {/* Side-by-side Offense vs Defense */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+      {/* 3-Column Offense vs Defense vs Field Reality */}
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
         <AgentCard arg={activeRound === 1 ? round1.offense : round2.offense} />
         <AgentCard arg={activeRound === 1 ? round1.defense : round2.defense} />
+        <AgentCard
+          arg={activeRound === 1 ? round1.fieldReality : round2.fieldReality}
+        />
       </div>
 
-      {/* Chief-of-Staff Judge Verdict Card */}
+      {/* Chief-of-Staff Judge Synthesis & Guardrails */}
       <div className="rounded-xl border border-violet-500/35 bg-gradient-to-br from-violet-950/25 via-[#0F172A] to-[#0F172A] p-5 space-y-4">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div className="flex items-start gap-3">
@@ -151,16 +182,18 @@ export function DebateArena({ debate }: DebateArenaProps) {
             <div>
               <div className="flex flex-wrap items-center gap-2">
                 <span className="font-mono text-[11px] uppercase tracking-wider text-violet-300">
-                  Chief-of-Staff Judge Verdict
+                  Chief-of-Staff Judge Synthesis
                 </span>
-                <span className={`rounded-md border px-2 py-0.5 font-mono text-[11px] font-semibold ${stanceBadge}`}>
+                <span
+                  className={`rounded-md border px-2 py-0.5 font-mono text-[11px] font-semibold ${stanceBadge}`}
+                >
                   {verdict.stance}
                 </span>
                 <span className="rounded-md border border-slate-700 bg-[#070B14] px-2 py-0.5 font-mono text-[11px] text-slate-300">
-                  {verdict.recommendedWindowDays}-Day Action Window
+                  {verdict.recommendedWindowDays}-Day Window
                 </span>
               </div>
-              <h3 className="text-base font-semibold text-white mt-1">
+              <h3 className="text-sm sm:text-base font-semibold text-white mt-1">
                 {verdict.headline}
               </h3>
             </div>
@@ -178,7 +211,7 @@ export function DebateArena({ debate }: DebateArenaProps) {
             <div className="h-10 w-px bg-slate-800" />
             <div className="text-right">
               <div className="font-mono text-[10px] uppercase text-slate-400">
-                Convergence
+                3-Agent Status
               </div>
               <div className="font-mono text-xs font-semibold text-cyan-300">
                 {verdict.converged ? "CONVERGED" : "GATED"}
@@ -186,8 +219,6 @@ export function DebateArena({ debate }: DebateArenaProps) {
             </div>
           </div>
         </div>
-
-        <p className="text-sm text-slate-200 leading-relaxed">{verdict.synthesis}</p>
 
         {/* Deepening Loop Telemetry (if triggered) */}
         {verdict.deepeningLoop.triggered && (
@@ -235,8 +266,8 @@ export function DebateArena({ debate }: DebateArenaProps) {
           ))}
         </div>
 
-        {/* Winning Points Adopted */}
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-3 pt-1">
+        {/* Winning Points Adopted across all 3 Agents */}
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-3 pt-1">
           <div className="rounded-lg border border-amber-500/20 bg-amber-500/[0.04] p-3">
             <div className="font-mono text-[10px] uppercase text-amber-300 mb-1.5">
               Adopted from Offense
@@ -253,6 +284,16 @@ export function DebateArena({ debate }: DebateArenaProps) {
             </div>
             <ul className="space-y-1 text-xs text-slate-300">
               {verdict.winningPoints.defense.map((pt, i) => (
+                <li key={i}>• {pt}</li>
+              ))}
+            </ul>
+          </div>
+          <div className="rounded-lg border border-emerald-500/20 bg-emerald-500/[0.04] p-3">
+            <div className="font-mono text-[10px] uppercase text-emerald-300 mb-1.5">
+              Validated by Field Reality
+            </div>
+            <ul className="space-y-1 text-xs text-slate-300">
+              {verdict.winningPoints.fieldReality.map((pt, i) => (
                 <li key={i}>• {pt}</li>
               ))}
             </ul>

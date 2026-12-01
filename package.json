@@ -1,8 +1,8 @@
 {
   "name": "signalloop",
-  "version": "1.0.0",
+  "version": "2.0.0",
   "private": true,
-  "description": "Multi-Agent Competitor Intelligence & Strategy Debate Workflow",
+  "description": "7-Node Multi-Agent Competitor Intelligence, 3-Agent War-Gaming & 90-Day Scenario Simulator",
   "scripts": {
     "dev": "next dev",
     "build": "next build",

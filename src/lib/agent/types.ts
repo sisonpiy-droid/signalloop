@@ -21,6 +21,20 @@ export interface CompanyConstraints {
   targetSegment: string;
 }
 
+export interface AttributionWeights {
+  revenueImpact: number;
+  moatThreat: number;
+  executionVelocity: number;
+  evidenceStrength: number;
+}
+
+export interface CustomPromptDirectives {
+  offense?: string;
+  defense?: string;
+  fieldReality?: string;
+  judge?: string;
+}
+
 export interface CompetitorSnapshotItem {
   id: string;
   competitor: string;
@@ -38,6 +52,62 @@ export interface LiveUrlTarget {
   url: string;
   category?: SignalCategory;
   baselineText?: string;
+}
+
+export interface LiveSnapshotRecord {
+  id: string;
+  url: string;
+  competitor: string;
+  category: SignalCategory;
+  capturedAt: string;
+  httpStatus: number;
+  title: string;
+  wordCount: number;
+  contentHash: string;
+  extractedPrices: string[];
+  extractedHeadings: string[];
+  securityKeywords: string[];
+  featureKeywords: string[];
+  summaryText: string;
+  byteLength: number;
+}
+
+export interface SnapshotDiffResult {
+  hasChanged: boolean;
+  hashChanged: boolean;
+  addedPrices: string[];
+  removedPrices: string[];
+  addedHeadings: string[];
+  removedHeadings: string[];
+  addedKeywords: string[];
+  removedKeywords: string[];
+  wordCountDelta: number;
+  wordCountDeltaPct: number | null;
+  generatedSnapshots: CompetitorSnapshotItem[];
+  diffSummary: string;
+}
+
+export interface WatchlistItem {
+  id: string;
+  competitor: string;
+  url: string;
+  category: SignalCategory;
+  label: string;
+  createdAt: string;
+  baselineSnapshot?: LiveSnapshotRecord;
+  latestSnapshot?: LiveSnapshotRecord;
+  history: LiveSnapshotRecord[];
+  lastDiff?: SnapshotDiffResult;
+}
+
+export interface WebhookDeliveryLog {
+  id: string;
+  timestamp: string;
+  targetUrlMasked: string;
+  status: "delivered" | "blocked" | "failed" | "preview";
+  httpStatus?: number;
+  latencyMs: number;
+  message: string;
 }
 
 export type DiffChangeType = "added" | "removed" | "modified" | "spike";
@@ -213,11 +283,13 @@ export interface ExperimentTicket {
 
 export interface ExecutionArtifacts {
   slackBriefMarkdown: string;
+  slackBlockKit: Record<string, unknown>;
   battlecard: BattlecardEntry[];
   tickets: ExperimentTicket[];
   boardMemoMarkdown: string;
+  boardDeckHtml: string;
   jiraLinearExport: {
-    schema: "signalloop-backlog-v2";
+    schema: "signalloop-backlog-v3";
     projectKey: string;
     generatedAt: string;
     issues: Array<{
@@ -234,8 +306,10 @@ export interface ExecutionArtifacts {
   };
 }
 
+export type LLMProvider = "local" | "gemini" | "openai" | "anthropic";
+
 export interface LLMConfig {
-  provider?: "gemini" | "openai";
+  provider?: LLMProvider;
   apiKey?: string;
   model?: string;
 }
@@ -246,6 +320,8 @@ export interface AnalysisRequest {
   snapshots: CompetitorSnapshotItem[];
   liveUrls?: LiveUrlTarget[];
   llmConfig?: LLMConfig;
+  attributionWeights?: Partial<AttributionWeights>;
+  customPromptDirectives?: CustomPromptDirectives;
 }
 
 export type PipelineNodeId =
@@ -297,6 +373,7 @@ export interface AnalysisResult {
   providerUsed: string;
   fallbackReason?: string;
   latencyMs: number;
+  appliedWeights: AttributionWeights;
   constraints: CompanyConstraints;
   diffs: StructuredDiff[];
   scoredSignals: ScoredSignal[];
@@ -319,6 +396,20 @@ export interface AnalysisResult {
   };
   artifacts: ExecutionArtifacts;
   telemetry: AnalysisTelemetry;
+}
+
+export interface SavedReport {
+  id: string;
+  runId: string;
+  timestamp: string;
+  companyName: string;
+  presetId?: string;
+  stance: VerdictStance;
+  headline: string;
+  threatScore: number;
+  materialCount: number;
+  confidenceScore: number;
+  result: AnalysisResult;
 }
 
 export interface MarketPreset {

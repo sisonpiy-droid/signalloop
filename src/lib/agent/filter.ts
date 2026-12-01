@@ -1,4 +1,5 @@
 import type {
+  AttributionWeights,
   FeatureAttribution,
   ScoredSignal,
   SignalCategory,
@@ -6,12 +7,44 @@ import type {
   UrgencyLevel,
 } from "./types";
 
-const ATTRIBUTION_WEIGHTS = {
+export const DEFAULT_ATTRIBUTION_WEIGHTS: AttributionWeights = {
   revenueImpact: 0.32,
   moatThreat: 0.26,
   executionVelocity: 0.22,
   evidenceStrength: 0.2,
-} as const;
+};
+
+export function normalizeAttributionWeights(
+  input?: Partial<AttributionWeights>
+): AttributionWeights {
+  if (!input) return { ...DEFAULT_ATTRIBUTION_WEIGHTS };
+  const rev =
+    typeof input.revenueImpact === "number" && Number.isFinite(input.revenueImpact)
+      ? Math.max(0, input.revenueImpact)
+      : DEFAULT_ATTRIBUTION_WEIGHTS.revenueImpact;
+  const moat =
+    typeof input.moatThreat === "number" && Number.isFinite(input.moatThreat)
+      ? Math.max(0, input.moatThreat)
+      : DEFAULT_ATTRIBUTION_WEIGHTS.moatThreat;
+  const vel =
+    typeof input.executionVelocity === "number" && Number.isFinite(input.executionVelocity)
+      ? Math.max(0, input.executionVelocity)
+      : DEFAULT_ATTRIBUTION_WEIGHTS.executionVelocity;
+  const ev =
+    typeof input.evidenceStrength === "number" && Number.isFinite(input.evidenceStrength)
+      ? Math.max(0, input.evidenceStrength)
+      : DEFAULT_ATTRIBUTION_WEIGHTS.evidenceStrength;
+
+  const total = rev + moat + vel + ev;
+  if (total <= 0) return { ...DEFAULT_ATTRIBUTION_WEIGHTS };
+
+  return {
+    revenueImpact: Number((rev / total).toFixed(4)),
+    moatThreat: Number((moat / total).toFixed(4)),
+    executionVelocity: Number((vel / total).toFixed(4)),
+    evidenceStrength: Number((ev / total).toFixed(4)),
+  };
+}
 
 interface CategoryFactorBase {
   revenueImpact: number;
@@ -153,7 +186,11 @@ function inferDefaultTag(category: SignalCategory, isSignal: boolean): string {
   }
 }
 
-export function scoreSingleDiff(diff: StructuredDiff): ScoredSignal {
+export function scoreSingleDiff(
+  diff: StructuredDiff,
+  customWeights?: Partial<AttributionWeights>
+): ScoredSignal {
+  const weights = normalizeAttributionWeights(customWeights);
   const combinedText = `${diff.field} ${diff.before} ${diff.after} ${diff.evidenceSnippet}`;
   const base = CATEGORY_FACTOR_BASE[diff.category] ?? {
     revenueImpact: 45,
@@ -269,10 +306,10 @@ export function scoreSingleDiff(diff: StructuredDiff): ScoredSignal {
 
   // Compute weighted materiality score directly from attribution factors + noise penalty
   let rawScore =
-    finalRevenueImpact * ATTRIBUTION_WEIGHTS.revenueImpact +
-    finalMoatThreat * ATTRIBUTION_WEIGHTS.moatThreat +
-    finalExecutionVelocity * ATTRIBUTION_WEIGHTS.executionVelocity +
-    finalEvidenceStrength * ATTRIBUTION_WEIGHTS.evidenceStrength +
+    finalRevenueImpact * weights.revenueImpact +
+    finalMoatThreat * weights.moatThreat +
+    finalExecutionVelocity * weights.executionVelocity +
+    finalEvidenceStrength * weights.evidenceStrength +
     (positiveHits === 0 ? clampedNoisePenalty * 0.65 : 0);
 
   if (diff.category === "marketing" && positiveHits === 0) {
@@ -326,7 +363,7 @@ export function scoreSingleDiff(diff: StructuredDiff): ScoredSignal {
     executionVelocity: finalExecutionVelocity,
     evidenceStrength: finalEvidenceStrength,
     noisePenalty: clampedNoisePenalty,
-    weights: { ...ATTRIBUTION_WEIGHTS },
+    weights,
     dominantDriver,
     explanation: attributionExplanation,
   };
@@ -349,17 +386,22 @@ export function scoreSingleDiff(diff: StructuredDiff): ScoredSignal {
   };
 }
 
-export function scoreAndFilterSignals(diffs: StructuredDiff[]): {
+export function scoreAndFilterSignals(
+  diffs: StructuredDiff[],
+  customWeights?: Partial<AttributionWeights>
+): {
   scoredSignals: ScoredSignal[];
   materialSignals: ScoredSignal[];
   filteredNoise: ScoredSignal[];
+  appliedWeights: AttributionWeights;
 } {
+  const appliedWeights = normalizeAttributionWeights(customWeights);
   const scoredSignals = diffs
-    .map(scoreSingleDiff)
+    .map((d) => scoreSingleDiff(d, appliedWeights))
     .sort((a, b) => b.materialityScore - a.materialityScore);
 
   const materialSignals = scoredSignals.filter((s) => s.classification === "signal");
   const filteredNoise = scoredSignals.filter((s) => s.classification === "noise");
 
-  return { scoredSignals, materialSignals, filteredNoise };
+  return { scoredSignals, materialSignals, filteredNoise, appliedWeights };
 }

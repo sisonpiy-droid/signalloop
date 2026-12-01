@@ -1,6 +1,6 @@
 import { runSignalLoop } from "@/lib/agent/engine";
 import { MARKET_PRESETS } from "@/lib/agent/presets";
-import { MissionControl } from "@/components/MissionControl";
+import { SignalLoopApp } from "@/components/SignalLoopApp";
 
 export const dynamic = "force-dynamic";
 
@@ -13,7 +13,7 @@ export default async function HomePage() {
   });
 
   return (
-    <MissionControl
+    <SignalLoopApp
       initialResult={initialResult}
       initialPresetId={defaultPreset.id}
     />

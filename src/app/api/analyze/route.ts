@@ -64,6 +64,8 @@ export async function POST(req: NextRequest) {
       snapshots,
       liveUrls: Array.isArray(body.liveUrls) ? body.liveUrls : [],
       llmConfig: body.llmConfig,
+      attributionWeights: body.attributionWeights,
+      customPromptDirectives: body.customPromptDirectives,
     });
 
     return NextResponse.json(result, { status: 200 });

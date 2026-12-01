@@ -13,7 +13,7 @@ import type {
 
 function generateRunId(): string {
   const rand = Math.random().toString(36).slice(2, 8).toUpperCase();
-  return `SL2-${Date.now().toString(36).toUpperCase()}-${rand}`;
+  return `SL3-${Date.now().toString(36).toUpperCase()}-${rand}`;
 }
 
 function estimateTokens(value: unknown): number {
@@ -76,8 +76,8 @@ export async function runSignalLoop(
 
   // NODE 2: Signal-vs-Noise Filter & Attribution Agent
   const t2 = performance.now();
-  const { scoredSignals, materialSignals, filteredNoise } =
-    scoreAndFilterSignals(diffs);
+  const { scoredSignals, materialSignals, filteredNoise, appliedWeights } =
+    scoreAndFilterSignals(diffs, request.attributionWeights);
   const n2Latency = roundMs(performance.now() - t2);
   const avgEvidenceConf =
     materialSignals.length > 0
@@ -101,6 +101,7 @@ export async function runSignalLoop(
     confidenceAfter: avgEvidenceConf,
     highlight: `Surfaced ${materialSignals.length} material signals, blocked ${filteredNoise.length} PR/UI noise`,
     payload: {
+      appliedWeights,
       materialCount: materialSignals.length,
       noiseCount: filteredNoise.length,
       attributions: scoredSignals.map((s) => ({
@@ -171,7 +172,8 @@ export async function runSignalLoop(
     request.constraints,
     headlinePattern,
     deterministicDebate,
-    request.llmConfig
+    request.llmConfig,
+    request.customPromptDirectives
   );
 
   const finalDebate =
@@ -342,12 +344,13 @@ export async function runSignalLoop(
 
   return {
     runId: generateRunId(),
-    engineVersion: "2.0.0",
+    engineVersion: "3.0.0",
     timestamp: new Date().toISOString(),
     mode: llmAttempt.usedLive ? "live-llm" : "hybrid-deterministic",
     providerUsed: llmAttempt.providerUsed,
     fallbackReason: llmAttempt.fallbackReason,
     latencyMs,
+    appliedWeights,
     constraints: request.constraints,
     diffs,
     scoredSignals,

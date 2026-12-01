@@ -1,3 +1,4 @@
+import { assertSafeExternalUrl } from "./security";
 import type {
   CompetitorSnapshotItem,
   DiffChangeType,
@@ -145,13 +146,14 @@ export async function fetchLiveUrlSnapshot(
   target: LiveUrlTarget,
   index = 0
 ): Promise<CompetitorSnapshotItem | null> {
-  const rawUrl = target.url.trim();
-  if (!/^https?:\/\//i.test(rawUrl)) {
+  const safety = await assertSafeExternalUrl(target.url);
+  if (!safety.ok) {
     return null;
   }
+  const rawUrl = safety.url.toString();
 
   const controller = new AbortController();
-  const timeout = setTimeout(() => controller.abort(), 5000);
+  const timeout = setTimeout(() => controller.abort(), 4500);
 
   try {
     const res = await fetch(rawUrl, {

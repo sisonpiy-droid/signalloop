@@ -4,20 +4,22 @@ import "./globals.css";
 
 const inter = Inter({
   subsets: ["latin"],
+  weight: ["400", "500", "600"],
   variable: "--font-inter",
   display: "swap",
 });
 
 const jetbrainsMono = JetBrains_Mono({
   subsets: ["latin"],
+  weight: ["400", "500", "600"],
   variable: "--font-jetbrains-mono",
   display: "swap",
 });
 
 export const metadata: Metadata = {
-  title: "SignalLoop V2 — 7-Node Multi-Agent War-Gaming & Competitor Intelligence",
+  title: "SignalLoop — Competitive Intelligence & Strategic War-Gaming Platform",
   description:
-    "Detect cross-channel competitive patterns, inspect 4-factor signal attribution, run 3-agent Offense/Defense/Field-Reality war-games with 90-day scenario simulation, and ship 4 board-ready artifacts.",
+    "Enterprise competitive intelligence platform with live competitor snapshot diffing, 4-factor signal attribution, 3-agent war-gaming, 90-day scenario modeling, and board-ready strategy briefs.",
 };
 
 export default function RootLayout({
@@ -27,7 +29,7 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="en" className={`${inter.variable} ${jetbrainsMono.variable} dark`}>
-      <body className="min-h-screen bg-[#070B14] text-slate-100 antialiased selection:bg-cyan-500/30 selection:text-cyan-100">
+      <body className="min-h-screen bg-[#08090a] text-[#f7f8f8] antialiased selection:bg-[#0ea5e9]/25 selection:text-[#f7f8f8]">
         {children}
       </body>
     </html>

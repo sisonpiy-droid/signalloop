@@ -1,6 +1,7 @@
 import type {
   CompanyConstraints,
   CompoundPattern,
+  CustomPromptDirectives,
   DebateArgument,
   JudgeVerdict,
   LLMConfig,
@@ -8,6 +9,7 @@ import type {
 } from "./types";
 import type { DeterministicDebateOutput } from "./debate";
 import { simulate90DayScenarios } from "./simulator";
+import { buildFullDebatePrompt } from "./prompts";
 
 export interface LLMDebateAttempt {
   usedLive: boolean;
@@ -16,29 +18,55 @@ export interface LLMDebateAttempt {
   debate?: DeterministicDebateOutput;
 }
 
-const DETERMINISTIC_LABEL = "SignalLoop V2 War-Gaming Engine (Deterministic)";
+export const LOCAL_ENGINE_LABEL = "Local Quantitative Engine (V3)";
 
 interface ResolvedProvider {
-  provider: "gemini" | "openai";
+  provider: "gemini" | "openai" | "anthropic";
   apiKey: string;
   model: string;
   baseUrl?: string;
 }
 
 export function resolveLLMProvider(llmConfig?: LLMConfig): ResolvedProvider | null {
+  if (llmConfig?.provider === "local") {
+    return null;
+  }
+
   const byokKey = llmConfig?.apiKey?.trim();
   const requestedProvider = llmConfig?.provider;
 
   if (byokKey) {
-    const provider =
-      requestedProvider || (byokKey.startsWith("AIza") ? "gemini" : "openai");
+    const inferredProvider =
+      requestedProvider ||
+      (byokKey.startsWith("AIza")
+        ? "gemini"
+        : byokKey.startsWith("sk-ant-")
+          ? "anthropic"
+          : "openai");
+
+    const defaultModel =
+      inferredProvider === "gemini"
+        ? "gemini-2.5-flash"
+        : inferredProvider === "anthropic"
+          ? "claude-3-5-haiku-latest"
+          : "gpt-4o-mini";
+
     return {
-      provider,
+      provider: inferredProvider,
       apiKey: byokKey,
+      model: llmConfig?.model?.trim() || defaultModel,
+      baseUrl: process.env.OPENAI_BASE_URL,
+    };
+  }
+
+  if (requestedProvider === "anthropic" && process.env.ANTHROPIC_API_KEY) {
+    return {
+      provider: "anthropic",
+      apiKey: process.env.ANTHROPIC_API_KEY,
       model:
         llmConfig?.model?.trim() ||
-        (provider === "gemini" ? "gemini-2.5-flash" : "gpt-4o-mini"),
-      baseUrl: process.env.OPENAI_BASE_URL,
+        process.env.ANTHROPIC_MODEL ||
+        "claude-3-5-haiku-latest",
     };
   }
 
@@ -68,107 +96,18 @@ export function resolveLLMProvider(llmConfig?: LLMConfig): ResolvedProvider | nu
     };
   }
 
+  if (process.env.ANTHROPIC_API_KEY) {
+    return {
+      provider: "anthropic",
+      apiKey: process.env.ANTHROPIC_API_KEY,
+      model:
+        llmConfig?.model?.trim() ||
+        process.env.ANTHROPIC_MODEL ||
+        "claude-3-5-haiku-latest",
+    };
+  }
+
   return null;
-}
-
-function buildDebatePrompt(
-  materialSignals: ScoredSignal[],
-  filteredNoiseCount: number,
-  constraints: CompanyConstraints,
-  headlinePattern: CompoundPattern
-): string {
-  const compactSignals = materialSignals.slice(0, 5).map((s) => ({
-    competitor: s.competitor,
-    category: s.category,
-    field: s.field,
-    before: s.before,
-    after: s.after,
-    deltaSummary: s.deltaSummary,
-    materialityScore: s.materialityScore,
-    urgency: s.urgency,
-    evidenceConfidence: s.evidenceConfidence,
-    dominantDriver: s.attribution.dominantDriver,
-  }));
-
-  return [
-    "You are SignalLoop V2's 3-Agent Strategic War-Gaming Synthesizer.",
-    "Run a structured 2-round adversarial debate across 3 distinct agents:",
-    "1) offense (Aggressive Growth Agent): counter-positioning, pricing/packaging moves, rapid GTM capture.",
-    "2) defense (Margin & Moat Agent): CAC/LTV protection, engineering bandwidth, cannibalization risk, durable moat.",
-    "3) fieldReality (Customer Voice / Win-Loss Agent): buyer switching-cost, procurement/security friction, migration risk, and renewal churn reality challenging BOTH offense and defense.",
-    "Round 2 MUST explicitly rebut the strongest Round 1 objections with quantified trade-offs.",
-    "Then run a Chief-of-Staff Judge evaluation against company constraints.",
-    "",
-    `Detected Compound Pattern: ${JSON.stringify(headlinePattern)}`,
-    `Company Constraints: ${JSON.stringify(constraints)}`,
-    `Material Signals (${materialSignals.length} surfaced, ${filteredNoiseCount} noise filtered): ${JSON.stringify(compactSignals)}`,
-    "",
-    "Return ONLY valid JSON matching this exact shape (no markdown fences):",
-    JSON.stringify({
-      round1: {
-        offense: {
-          headline: "string",
-          thesis: "string",
-          moves: [{ title: "string", impact: "string", metric: "string" }],
-          quantifiedTradeoff: "string",
-          confidence: 85,
-        },
-        defense: {
-          headline: "string",
-          thesis: "string",
-          moves: [{ title: "string", impact: "string", metric: "string" }],
-          quantifiedTradeoff: "string",
-          confidence: 84,
-        },
-        fieldReality: {
-          headline: "string",
-          thesis: "string",
-          moves: [{ title: "string", impact: "string", metric: "string" }],
-          quantifiedTradeoff: "string",
-          confidence: 86,
-        },
-      },
-      round2: {
-        offense: {
-          headline: "string",
-          targetObjection: "string",
-          thesis: "string",
-          moves: [{ title: "string", impact: "string", metric: "string" }],
-          quantifiedTradeoff: "string",
-          confidence: 86,
-        },
-        defense: {
-          headline: "string",
-          targetObjection: "string",
-          thesis: "string",
-          moves: [{ title: "string", impact: "string", metric: "string" }],
-          quantifiedTradeoff: "string",
-          confidence: 88,
-        },
-        fieldReality: {
-          headline: "string",
-          targetObjection: "string",
-          thesis: "string",
-          moves: [{ title: "string", impact: "string", metric: "string" }],
-          quantifiedTradeoff: "string",
-          confidence: 89,
-        },
-      },
-      verdict: {
-        stance: "Targeted Offense | Balanced Counter-Play | Disciplined Defense",
-        headline: "string",
-        synthesis: "string",
-        confidenceScore: 86,
-        converged: true,
-        winningPoints: {
-          offense: ["string"],
-          defense: ["string"],
-          fieldReality: ["string"],
-        },
-        recommendedWindowDays: 14,
-      },
-    }),
-  ].join("\n");
 }
 
 function extractJsonObject(raw: string): Record<string, unknown> | null {
@@ -334,12 +273,157 @@ function mergeWithBaseline(
 
 function mapHttpError(status: number, provider: string): string {
   if (status === 401 || status === 403) {
-    return `${provider} rejected API key (HTTP ${status}); fell back to Hybrid Deterministic Engine.`;
+    return `${provider} rejected API credentials (HTTP ${status}); routed to Local Quantitative Engine.`;
   }
   if (status === 429) {
-    return `${provider} rate limit reached (HTTP 429); fell back to Hybrid Deterministic Engine.`;
+    return `${provider} rate limit reached (HTTP 429); routed to Local Quantitative Engine.`;
   }
-  return `${provider} service unavailable (HTTP ${status}); fell back to Hybrid Deterministic Engine.`;
+  return `${provider} endpoint returned HTTP ${status}; routed to Local Quantitative Engine.`;
+}
+
+export async function testModelConnectivity(llmConfig?: LLMConfig): Promise<{
+  ok: boolean;
+  provider: string;
+  model: string;
+  latencyMs: number;
+  message: string;
+}> {
+  const startedAt = performance.now();
+  const providerChoice = llmConfig?.provider ?? "local";
+
+  if (providerChoice === "local") {
+    return {
+      ok: true,
+      provider: "local",
+      model: LOCAL_ENGINE_LABEL,
+      latencyMs: Math.max(1, Math.round(performance.now() - startedAt)),
+      message: "Local Quantitative Engine online — zero external latency, deterministic 7-node execution ready.",
+    };
+  }
+
+  const resolved = resolveLLMProvider(llmConfig);
+  if (!resolved) {
+    return {
+      ok: false,
+      provider: providerChoice,
+      model: llmConfig?.model || "default",
+      latencyMs: Math.max(1, Math.round(performance.now() - startedAt)),
+      message: `No API key provided for ${providerChoice}. Add a key or switch to Local Quantitative Engine.`,
+    };
+  }
+
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), 8000);
+
+  try {
+    if (resolved.provider === "gemini") {
+      const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(
+        resolved.model
+      )}:generateContent?key=${encodeURIComponent(resolved.apiKey)}`;
+      const res = await fetch(endpoint, {
+        method: "POST",
+        signal: controller.signal,
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          contents: [{ parts: [{ text: "Respond with OK." }] }],
+          generationConfig: { maxOutputTokens: 8, temperature: 0 },
+        }),
+      });
+      const latencyMs = Math.max(1, Math.round(performance.now() - startedAt));
+      if (!res.ok) {
+        return {
+          ok: false,
+          provider: "gemini",
+          model: resolved.model,
+          latencyMs,
+          message: `Gemini API check failed (HTTP ${res.status}). Verify key and model ID.`,
+        };
+      }
+      return {
+        ok: true,
+        provider: "gemini",
+        model: resolved.model,
+        latencyMs,
+        message: `Connected to Google Gemini (${resolved.model}) in ${latencyMs}ms.`,
+      };
+    }
+
+    if (resolved.provider === "anthropic") {
+      const res = await fetch("https://api.anthropic.com/v1/messages", {
+        method: "POST",
+        signal: controller.signal,
+        headers: {
+          "Content-Type": "application/json",
+          "x-api-key": resolved.apiKey,
+          "anthropic-version": "2023-06-01",
+        },
+        body: JSON.stringify({
+          model: resolved.model,
+          max_tokens: 12,
+          messages: [{ role: "user", content: "Respond with OK." }],
+        }),
+      });
+      const latencyMs = Math.max(1, Math.round(performance.now() - startedAt));
+      if (!res.ok) {
+        return {
+          ok: false,
+          provider: "anthropic",
+          model: resolved.model,
+          latencyMs,
+          message: `Anthropic API check failed (HTTP ${res.status}). Verify key and model ID.`,
+        };
+      }
+      return {
+        ok: true,
+        provider: "anthropic",
+        model: resolved.model,
+        latencyMs,
+        message: `Connected to Anthropic (${resolved.model}) in ${latencyMs}ms.`,
+      };
+    }
+
+    const base = (resolved.baseUrl || "https://api.openai.com/v1").replace(/\/$/, "");
+    const res = await fetch(`${base}/chat/completions`, {
+      method: "POST",
+      signal: controller.signal,
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: `Bearer ${resolved.apiKey}`,
+      },
+      body: JSON.stringify({
+        model: resolved.model,
+        max_tokens: 8,
+        messages: [{ role: "user", content: "Respond with OK." }],
+      }),
+    });
+    const latencyMs = Math.max(1, Math.round(performance.now() - startedAt));
+    if (!res.ok) {
+      return {
+        ok: false,
+        provider: "openai",
+        model: resolved.model,
+        latencyMs,
+        message: `OpenAI API check failed (HTTP ${res.status}). Verify key and model ID.`,
+      };
+    }
+    return {
+      ok: true,
+      provider: "openai",
+      model: resolved.model,
+      latencyMs,
+      message: `Connected to OpenAI (${resolved.model}) in ${latencyMs}ms.`,
+    };
+  } catch {
+    return {
+      ok: false,
+      provider: resolved.provider,
+      model: resolved.model,
+      latencyMs: Math.max(1, Math.round(performance.now() - startedAt)),
+      message: `Connection to ${resolved.provider} timed out or failed network check.`,
+    };
+  } finally {
+    clearTimeout(timeout);
+  }
 }
 
 export async function attemptLiveLLMDebate(
@@ -348,21 +432,23 @@ export async function attemptLiveLLMDebate(
   constraints: CompanyConstraints,
   headlinePattern: CompoundPattern,
   baseline: DeterministicDebateOutput,
-  llmConfig?: LLMConfig
+  llmConfig?: LLMConfig,
+  customDirectives?: CustomPromptDirectives
 ): Promise<LLMDebateAttempt> {
   const resolved = resolveLLMProvider(llmConfig);
   if (!resolved) {
     return {
       usedLive: false,
-      providerUsed: DETERMINISTIC_LABEL,
+      providerUsed: LOCAL_ENGINE_LABEL,
     };
   }
 
-  const prompt = buildDebatePrompt(
+  const prompt = buildFullDebatePrompt(
     materialSignals,
     filteredNoiseCount,
     constraints,
-    headlinePattern
+    headlinePattern,
+    customDirectives
   );
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(), 16000);
@@ -391,7 +477,7 @@ export async function attemptLiveLLMDebate(
       if (!res.ok) {
         return {
           usedLive: false,
-          providerUsed: DETERMINISTIC_LABEL,
+          providerUsed: LOCAL_ENGINE_LABEL,
           fallbackReason: mapHttpError(res.status, "Gemini"),
         };
       }
@@ -400,6 +486,37 @@ export async function attemptLiveLLMDebate(
         candidates?: { content?: { parts?: { text?: string }[] } }[];
       };
       rawText = data.candidates?.[0]?.content?.parts?.[0]?.text ?? "";
+    } else if (resolved.provider === "anthropic") {
+      const res = await fetch("https://api.anthropic.com/v1/messages", {
+        method: "POST",
+        signal: controller.signal,
+        headers: {
+          "Content-Type": "application/json",
+          "x-api-key": resolved.apiKey,
+          "anthropic-version": "2023-06-01",
+        },
+        body: JSON.stringify({
+          model: resolved.model,
+          max_tokens: 2400,
+          temperature: 0.35,
+          system:
+            "You are SignalLoop V3's quantitative 3-agent strategic war-gaming synthesizer. Return strictly valid JSON with no markdown fences.",
+          messages: [{ role: "user", content: prompt }],
+        }),
+      });
+
+      if (!res.ok) {
+        return {
+          usedLive: false,
+          providerUsed: LOCAL_ENGINE_LABEL,
+          fallbackReason: mapHttpError(res.status, "Anthropic"),
+        };
+      }
+
+      const data = (await res.json()) as {
+        content?: Array<{ type?: string; text?: string }>;
+      };
+      rawText = data.content?.find((b) => b.type === "text")?.text ?? "";
     } else {
       const base = (resolved.baseUrl || "https://api.openai.com/v1").replace(/\/$/, "");
       const res = await fetch(`${base}/chat/completions`, {
@@ -427,7 +544,7 @@ export async function attemptLiveLLMDebate(
       if (!res.ok) {
         return {
           usedLive: false,
-          providerUsed: DETERMINISTIC_LABEL,
+          providerUsed: LOCAL_ENGINE_LABEL,
           fallbackReason: mapHttpError(res.status, "OpenAI"),
         };
       }
@@ -442,8 +559,8 @@ export async function attemptLiveLLMDebate(
     if (!parsed) {
       return {
         usedLive: false,
-        providerUsed: DETERMINISTIC_LABEL,
-        fallbackReason: `Live ${resolved.provider} response failed JSON schema validation; fell back to Hybrid Deterministic Engine.`,
+        providerUsed: LOCAL_ENGINE_LABEL,
+        fallbackReason: `Live ${resolved.provider} response failed JSON schema validation; routed to Local Quantitative Engine.`,
       };
     }
 
@@ -457,21 +574,28 @@ export async function attemptLiveLLMDebate(
     if (!merged) {
       return {
         usedLive: false,
-        providerUsed: DETERMINISTIC_LABEL,
-        fallbackReason: `Live ${resolved.provider} debate missed required round fields; fell back to Hybrid Deterministic Engine.`,
+        providerUsed: LOCAL_ENGINE_LABEL,
+        fallbackReason: `Live ${resolved.provider} debate missed required round fields; routed to Local Quantitative Engine.`,
       };
     }
 
+    const providerTitle =
+      resolved.provider === "gemini"
+        ? "Gemini"
+        : resolved.provider === "anthropic"
+          ? "Anthropic"
+          : "OpenAI";
+
     return {
       usedLive: true,
-      providerUsed: `${resolved.provider === "gemini" ? "Gemini" : "OpenAI"} (${resolved.model})`,
+      providerUsed: `${providerTitle} (${resolved.model})`,
       debate: merged,
     };
   } catch {
     return {
       usedLive: false,
-      providerUsed: DETERMINISTIC_LABEL,
-      fallbackReason: `Live ${resolved.provider} call timed out or failed network check; fell back to Hybrid Deterministic Engine.`,
+      providerUsed: LOCAL_ENGINE_LABEL,
+      fallbackReason: `Live ${resolved.provider} call timed out or failed network check; routed to Local Quantitative Engine.`,
     };
   } finally {
     clearTimeout(timeout);

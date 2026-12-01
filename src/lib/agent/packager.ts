@@ -278,7 +278,7 @@ function buildSlackBrief(
     : "";
 
   return [
-    `### SignalLoop V2 Executive Brief — ${constraints.companyName}`,
+    `### SignalLoop Executive Brief — ${constraints.companyName}`,
     `**Profile:** ${constraints.stage} | **Priority:** ${constraints.priority} (${constraints.primaryKpi}) | **Runway:** ${constraints.runwayMonths} mo | **Verdict:** \`${verdict.stance}\` (${verdict.confidenceScore}% conf)`,
     `**Compound Pattern:** \`${headlinePattern.name}\` (Threat **${headlinePattern.threatScore}/100** | Window: ${headlinePattern.urgencyWindowDays}d)`,
     "",
@@ -372,8 +372,487 @@ function buildBoardMemo(
     topTickets,
     "",
     `---`,
-    `*Prepared automatically by SignalLoop V2 Multi-Agent War-Gaming Engine. Next Day-14 kill-switch review scheduled in ${verdict.recommendedWindowDays} days.*`,
+    `*Prepared automatically by SignalLoop V3 Competitive Intelligence & Strategic War-Gaming Engine. Next Day-14 kill-switch review scheduled in ${verdict.recommendedWindowDays} days.*`,
   ].join("\n");
+}
+
+function escapeHtml(text: string): string {
+  return text
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
+}
+
+export function buildSlackBlockKitPayload(params: {
+  companyName: string;
+  constraints: CompanyConstraints;
+  headlinePattern: CompoundPattern;
+  verdict: JudgeVerdict;
+  materialSignals: ScoredSignal[];
+  filteredNoiseCount: number;
+  tickets: ExperimentTicket[];
+}): Record<string, unknown> {
+  const {
+    companyName,
+    constraints,
+    headlinePattern,
+    verdict,
+    materialSignals,
+    filteredNoiseCount,
+    tickets,
+  } = params;
+
+  const recScenario =
+    verdict.scenarios.find((s) => s.recommended) ?? verdict.scenarios[1];
+
+  const topSignalsText =
+    materialSignals.length > 0
+      ? materialSignals
+          .slice(0, 3)
+          .map(
+            (s) =>
+              `• *${s.competitor}* (${s.category.toUpperCase()} • ${s.materialityScore}/100): ${s.deltaSummary}`
+          )
+          .join("\n")
+      : "• Zero material shifts above 55/100 threshold.";
+
+  const topTicketsText = tickets
+    .slice(0, 3)
+    .map((t) => `• \`${t.id}\` [RICE ${t.riceScore}] ${t.title} _(${t.owner})_`)
+    .join("\n");
+
+  return {
+    text: `SignalLoop Brief — ${companyName}: ${verdict.stance} (${verdict.confidenceScore}% conf) — ${headlinePattern.name}`,
+    blocks: [
+      {
+        type: "header",
+        text: {
+          type: "plain_text",
+          text: `SignalLoop Brief — ${companyName}`,
+          emoji: false,
+        },
+      },
+      {
+        type: "context",
+        elements: [
+          {
+            type: "mrkdwn",
+            text: `*Stance:* ${verdict.stance} (${verdict.confidenceScore}% conf)  |  *Stage:* ${constraints.stage} (${constraints.runwayMonths}m runway)  |  *Threat:* ${headlinePattern.threatScore}/100`,
+          },
+        ],
+      },
+      { type: "divider" },
+      {
+        type: "section",
+        text: {
+          type: "mrkdwn",
+          text: `*Executive Decision*\n${verdict.headline}\n\n${verdict.synthesis}`,
+        },
+      },
+      {
+        type: "section",
+        fields: [
+          {
+            type: "mrkdwn",
+            text: `*Compound Pattern*\n${headlinePattern.name} (${headlinePattern.urgencyWindowDays}d window)`,
+          },
+          {
+            type: "mrkdwn",
+            text: `*Recommended 90d Scenario (${recScenario.label})*\n+${recScenario.arrImpactPct}% ARR • ${recScenario.cacDeltaPct > 0 ? "+" : ""}${recScenario.cacDeltaPct}% CAC • ${recScenario.engWeeks}w eng`,
+          },
+        ],
+      },
+      {
+        type: "section",
+        text: {
+          type: "mrkdwn",
+          text: `*Material Signals (${materialSignals.length} surfaced / ${filteredNoiseCount} noise blocked)*\n${topSignalsText}`,
+        },
+      },
+      {
+        type: "section",
+        text: {
+          type: "mrkdwn",
+          text: `*14-Day RICE Priorities*\n${topTicketsText}`,
+        },
+      },
+    ],
+  };
+}
+
+export function buildBoardDeckHtml(params: {
+  materialSignals: ScoredSignal[];
+  filteredNoise: ScoredSignal[];
+  patterns: CompoundPattern[];
+  headlinePattern: CompoundPattern;
+  verdict: JudgeVerdict;
+  tickets: ExperimentTicket[];
+  battlecard: BattlecardEntry[];
+  constraints: CompanyConstraints;
+}): string {
+  const {
+    materialSignals,
+    filteredNoise,
+    patterns,
+    headlinePattern,
+    verdict,
+    tickets,
+    battlecard,
+    constraints,
+  } = params;
+
+  const dateStr = new Date().toISOString().slice(0, 10);
+
+  const scenarioRowsHtml = verdict.scenarios
+    .map(
+      (s) => `
+      <tr class="${s.recommended ? "rec-row" : ""}">
+        <td><strong>${escapeHtml(s.label)}</strong>${s.recommended ? ' <span class="badge-rec">RECOMMENDED</span>' : ""}</td>
+        <td class="mono">+${s.arrImpactPct}%</td>
+        <td class="mono">${s.cacDeltaPct > 0 ? "+" : ""}${s.cacDeltaPct}%</td>
+        <td class="mono">+${s.winRateShiftPct}pp</td>
+        <td class="mono">${s.engWeeks} wks</td>
+        <td class="mono">${s.paybackMonths} mo</td>
+        <td class="mono">${s.riskScore}/100</td>
+      </tr>`
+    )
+    .join("");
+
+  const patternsHtml = (patterns.length > 0 ? patterns : [headlinePattern])
+    .map(
+      (p) => `
+      <div class="card">
+        <div class="card-head">
+          <span class="card-title">${escapeHtml(p.name)}</span>
+          <span class="mono pill-threat">Threat ${p.threatScore}/100 • ${p.urgencyWindowDays}d Window</span>
+        </div>
+        <p class="body-sm">${escapeHtml(p.strategicImplication)}</p>
+        <p class="counter-note"><strong>Counter Opportunity:</strong> ${escapeHtml(p.counterOpportunity)}</p>
+      </div>`
+    )
+    .join("");
+
+  const signalsHtml =
+    materialSignals.length > 0
+      ? materialSignals
+          .slice(0, 6)
+          .map(
+            (s) => `
+          <tr>
+            <td><strong>${escapeHtml(s.competitor)}</strong><br/><span class="muted">${escapeHtml(s.category.toUpperCase())}</span></td>
+            <td>${escapeHtml(s.field)}<br/><span class="muted">${escapeHtml(s.deltaSummary)}</span></td>
+            <td class="mono">${s.materialityScore}/100</td>
+            <td class="mono">${s.attribution.revenueImpact} / ${s.attribution.moatThreat} / ${s.attribution.executionVelocity} / ${s.attribution.evidenceStrength}</td>
+            <td>${escapeHtml(s.attribution.dominantDriver)}</td>
+          </tr>`
+          )
+          .join("")
+      : `<tr><td colspan="5" class="muted">No material shifts exceeded the 55/100 materiality threshold.</td></tr>`;
+
+  const riceRowsHtml = tickets
+    .map(
+      (t) => `
+      <tr>
+        <td class="mono"><strong>${escapeHtml(t.id)}</strong></td>
+        <td><strong>${escapeHtml(t.title)}</strong><br/><span class="muted">${escapeHtml(t.successMetric14d)}</span></td>
+        <td>${escapeHtml(t.owner)}</td>
+        <td class="mono">${escapeHtml(t.priority)} / ${escapeHtml(t.lane)}</td>
+        <td class="mono">${t.effortWeeks}w</td>
+        <td class="mono"><strong>${t.riceScore}</strong></td>
+      </tr>`
+    )
+    .join("");
+
+  const guardrailsHtml = verdict.constraintChecks
+    .map(
+      (c) => `
+      <div class="guardrail">
+        <div class="card-head">
+          <strong>${escapeHtml(c.constraint)}</strong>
+          <span class="mono ${c.status === "pass" ? "tag-pass" : "tag-warn"}">${c.status === "pass" ? "PASS" : "GUARDRAIL"}</span>
+        </div>
+        <p class="body-sm">${escapeHtml(c.note)}</p>
+      </div>`
+    )
+    .join("");
+
+  const battlecardHtml = battlecard
+    .slice(0, 3)
+    .map(
+      (b) => `
+      <div class="card">
+        <div class="card-head">
+          <span class="card-title">vs ${escapeHtml(b.competitor)} — ${escapeHtml(b.winTheme)}</span>
+          <span class="muted">${escapeHtml(b.buyerPersona)}</span>
+        </div>
+        <p class="body-sm"><strong>Objection:</strong> ${escapeHtml(b.objection)}</p>
+        <p class="body-sm"><strong>Counter:</strong> ${escapeHtml(b.counter)}</p>
+        <p class="body-sm"><strong>Trap Question:</strong> &ldquo;${escapeHtml(b.trapSettingQuestions[0] ?? "")}&rdquo;</p>
+      </div>`
+    )
+    .join("");
+
+  return `<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Board Strategy Brief — ${escapeHtml(constraints.companyName)} (${dateStr})</title>
+  <style>
+    :root {
+      --ink: #0f172a;
+      --slate: #334155;
+      --muted: #64748b;
+      --border: #e2e8f0;
+      --surface: #f8fafc;
+      --accent: #0ea5e9;
+      --dark-bar: #08090a;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      padding: 0;
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      color: var(--ink);
+      background: #f1f5f9;
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+    }
+    .sheet {
+      max-width: 960px;
+      margin: 28px auto;
+      background: #ffffff;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      overflow: hidden;
+      box-shadow: 0 12px 32px rgba(15, 23, 42, 0.08);
+    }
+    .topbar {
+      background: var(--dark-bar);
+      color: #f7f8f8;
+      padding: 28px 36px;
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 20px;
+    }
+    .brand {
+      font-size: 11px;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: #38bdf8;
+      font-weight: 600;
+    }
+    .topbar h1 {
+      margin: 6px 0 4px;
+      font-size: 24px;
+      font-weight: 600;
+      letter-spacing: -0.02em;
+    }
+    .topbar .meta {
+      font-size: 12px;
+      color: #8a8f98;
+    }
+    .print-btn {
+      background: #0ea5e9;
+      color: #ffffff;
+      border: none;
+      border-radius: 6px;
+      padding: 8px 14px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .content { padding: 30px 36px; }
+    .verdict-box {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-left: 4px solid var(--accent);
+      border-radius: 8px;
+      padding: 18px 20px;
+      margin-bottom: 24px;
+    }
+    .verdict-meta {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-bottom: 8px;
+      font-size: 12px;
+      font-weight: 600;
+    }
+    .stance-pill {
+      background: #e0f2fe;
+      color: #0369a1;
+      padding: 2px 8px;
+      border-radius: 4px;
+    }
+    .section { margin-bottom: 26px; page-break-inside: avoid; }
+    .section h2 {
+      font-size: 14px;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--slate);
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 6px;
+      margin: 0 0 12px;
+    }
+    .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+    .card, .guardrail {
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 12px 14px;
+      background: #ffffff;
+      margin-bottom: 10px;
+    }
+    .card-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 6px; }
+    .card-title { font-weight: 600; font-size: 13px; }
+    .body-sm { font-size: 12.5px; color: var(--slate); margin: 4px 0; }
+    .counter-note { font-size: 12px; color: #0369a1; margin: 6px 0 0; }
+    .muted { color: var(--muted); font-size: 11.5px; }
+    .mono { font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace; font-variant-numeric: tabular-nums; }
+    .pill-threat { font-size: 11px; background: #fee2e2; color: #b91c1c; padding: 2px 7px; border-radius: 4px; font-weight: 600; }
+    .tag-pass { font-size: 10.5px; color: #047857; background: #d1fae5; padding: 2px 6px; border-radius: 4px; font-weight: 600; }
+    .tag-warn { font-size: 10.5px; color: #b45309; background: #fef3c7; padding: 2px 6px; border-radius: 4px; font-weight: 600; }
+    .badge-rec { font-size: 10px; background: #0ea5e9; color: #ffffff; padding: 2px 6px; border-radius: 4px; margin-left: 6px; }
+    table { width: 100%; border-collapse: collapse; font-size: 12px; }
+    th { text-align: left; background: var(--surface); color: var(--muted); font-size: 11px; text-transform: uppercase; letter-spacing: 0.04em; padding: 8px 10px; border-bottom: 1px solid var(--border); }
+    td { padding: 9px 10px; border-bottom: 1px solid var(--border); vertical-align: top; }
+    .rec-row { background: #f0f9ff; }
+    ul { margin: 6px 0 0; padding-left: 16px; font-size: 12px; color: var(--slate); }
+    li { margin-bottom: 4px; }
+    .footer {
+      background: var(--surface);
+      border-top: 1px solid var(--border);
+      padding: 14px 36px;
+      display: flex;
+      justify-content: space-between;
+      font-size: 11px;
+      color: var(--muted);
+    }
+    @media print {
+      body { background: #ffffff; }
+      .sheet { margin: 0; border: none; border-radius: 0; box-shadow: none; max-width: 100%; }
+      .print-btn { display: none; }
+      .topbar { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+      .rec-row, .verdict-box, .stance-pill, .badge-rec { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+    }
+  </style>
+</head>
+<body>
+  <div class="sheet">
+    <div class="topbar">
+      <div>
+        <div class="brand">SignalLoop V3 • Executive Board Strategy Brief</div>
+        <h1>${escapeHtml(constraints.companyName)} — Competitive War-Game Verdict</h1>
+        <div class="meta">
+          Date: ${dateStr} • Stage: ${escapeHtml(constraints.stage)} (${constraints.teamSize} FTE) • Runway: ${constraints.runwayMonths} mo • Priority: ${escapeHtml(constraints.priority)} (${escapeHtml(constraints.primaryKpi)})
+        </div>
+      </div>
+      <button class="print-btn" onclick="window.print()">Print / Save PDF</button>
+    </div>
+
+    <div class="content">
+      <div class="verdict-box">
+        <div class="verdict-meta">
+          <span class="stance-pill">${escapeHtml(verdict.stance)}</span>
+          <span class="mono">Confidence: ${verdict.confidenceScore}% (${verdict.converged ? "3-Agent Converged" : "Gated"})</span>
+          <span class="mono">Action Window: ${verdict.recommendedWindowDays} Days</span>
+          <span class="mono">Signals: ${materialSignals.length} Material / ${filteredNoise.length} Noise Filtered</span>
+        </div>
+        <h3 style="margin: 4px 0 6px; font-size: 16px;">${escapeHtml(verdict.headline)}</h3>
+        <p class="body-sm" style="margin: 0;">${escapeHtml(verdict.synthesis)}</p>
+      </div>
+
+      <div class="section">
+        <h2>1. Correlated Compound Threats</h2>
+        ${patternsHtml}
+      </div>
+
+      <div class="section">
+        <h2>2. 3-Agent War-Game Synthesis (Offense / Defense / Field Reality)</h2>
+        <div class="grid-3">
+          <div class="card">
+            <div class="card-title">Adopted from Offense</div>
+            <ul>${verdict.winningPoints.offense.map((x) => `<li>${escapeHtml(x)}</li>`).join("")}</ul>
+          </div>
+          <div class="card">
+            <div class="card-title">Enforced from Defense</div>
+            <ul>${verdict.winningPoints.defense.map((x) => `<li>${escapeHtml(x)}</li>`).join("")}</ul>
+          </div>
+          <div class="card">
+            <div class="card-title">Validated by Field Reality</div>
+            <ul>${verdict.winningPoints.fieldReality.map((x) => `<li>${escapeHtml(x)}</li>`).join("")}</ul>
+          </div>
+        </div>
+        <div class="grid-3" style="margin-top: 8px;">${guardrailsHtml}</div>
+      </div>
+
+      <div class="section">
+        <h2>3. 90-Day Financial &amp; Operational Scenario Table</h2>
+        <table>
+          <thead>
+            <tr>
+              <th>Scenario</th>
+              <th>90d ARR</th>
+              <th>CAC Delta</th>
+              <th>Win-Rate</th>
+              <th>Eng Cost</th>
+              <th>Payback</th>
+              <th>Risk</th>
+            </tr>
+          </thead>
+          <tbody>${scenarioRowsHtml}</tbody>
+        </table>
+      </div>
+
+      <div class="section">
+        <h2>4. RICE-Prioritized 14-Day Operating Roadmap</h2>
+        <table>
+          <thead>
+            <tr>
+              <th>ID</th>
+              <th>Initiative &amp; 14-Day Success Metric</th>
+              <th>Owner</th>
+              <th>Priority</th>
+              <th>Effort</th>
+              <th>RICE</th>
+            </tr>
+          </thead>
+          <tbody>${riceRowsHtml}</tbody>
+        </table>
+      </div>
+
+      <div class="section">
+        <h2>5. Material Signal Audit (4-Factor Attribution: Rev / Moat / Vel / Evid)</h2>
+        <table>
+          <thead>
+            <tr>
+              <th>Competitor</th>
+              <th>Detected Shift</th>
+              <th>Score</th>
+              <th>R / M / V / E</th>
+              <th>Dominant Driver</th>
+            </tr>
+          </thead>
+          <tbody>${signalsHtml}</tbody>
+        </table>
+      </div>
+
+      <div class="section">
+        <h2>6. Field Enablement Battlecard Highlights</h2>
+        ${battlecardHtml}
+      </div>
+    </div>
+
+    <div class="footer">
+      <span>Generated by SignalLoop V3 Competitive Intelligence Platform</span>
+      <span class="mono">Next Day-14 Kill-Switch Audit: +${verdict.recommendedWindowDays} days</span>
+    </div>
+  </div>
+</body>
+</html>`;
 }
 
 export function packageExecutionArtifacts(
@@ -419,13 +898,34 @@ export function packageExecutionArtifacts(
     constraints
   );
 
+  const boardDeckHtml = buildBoardDeckHtml({
+    materialSignals,
+    filteredNoise,
+    patterns: patterns.length > 0 ? patterns : [effectiveHeadline],
+    headlinePattern: effectiveHeadline,
+    verdict,
+    tickets,
+    battlecard,
+    constraints,
+  });
+
+  const slackBlockKit = buildSlackBlockKitPayload({
+    companyName: constraints.companyName,
+    constraints,
+    headlinePattern: effectiveHeadline,
+    verdict,
+    materialSignals,
+    filteredNoiseCount: filteredNoise.length,
+    tickets,
+  });
+
   const projectKey = constraints.companyName
     .replace(/[^A-Za-z]/g, "")
     .slice(0, 4)
     .toUpperCase() || "SLOP";
 
   const jiraLinearExport = {
-    schema: "signalloop-backlog-v2" as const,
+    schema: "signalloop-backlog-v3" as const,
     projectKey,
     generatedAt: new Date().toISOString(),
     issues: tickets.map((t) => ({
@@ -443,9 +943,11 @@ export function packageExecutionArtifacts(
 
   return {
     slackBriefMarkdown,
+    slackBlockKit,
     battlecard,
     tickets,
     boardMemoMarkdown,
+    boardDeckHtml,
     jiraLinearExport,
   };
 }

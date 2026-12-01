@@ -1,25 +1,42 @@
-# SignalLoop V2 Evaluation Report
+# SignalLoop V3 Evaluation & Ablation Report
 
-- **Generated:** 2026-12-01T05:21:46.312Z
-- **Engine:** SignalLoop V2 War-Gaming Engine (7-Node / 3-Agent)
+- **Generated:** 2026-12-01T06:11:39.921Z
+- **Engine:** SignalLoop V3 War-Gaming Engine (7-Node / 3-Agent)
 - **Benchmark Suite:** 24 labeled signal-vs-noise diffs (with 4-factor attribution) + 8 end-to-end 3-agent war-gaming, compound pattern & 90-day scenario cases
 
-## Executive Metrics
+## Reproducible 3-Variant Ablation Study
+
+| Architecture Variant | Signal F1 | FP Noise Rate | Pattern Detection | Field Reality | Constraint Alignment | Deepening Acc. | Mean Latency |
+| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
+| **Naive Keyword Diff** | 73.7% | 100% | 0% | 0% | 25% | 87.5% | 0.07ms |
+| **2-Agent Debate (No Field Reality)** | 100% | 0% | 25% | 0% | 87.5% | 87.5% | 0.31ms |
+| **SignalLoop V3 Full** | 100% | 0% | 100% | 100% | 100% | 100% | 3.77ms |
+
+## 4-Factor Attribution Separation (Signal vs Noise Means)
+
+| Factor | Default Weight | True Signals Mean | Filtered Noise Mean | Separation Delta |
+| :--- | :---: | :---: | :---: | :---: |
+| Revenue Impact | 32% | 92.7/100 | 10.2/100 | +82.5 pts |
+| Moat Threat | 26% | 91.2/100 | 10.4/100 | +80.8 pts |
+| Execution Velocity | 22% | 96.4/100 | 10.9/100 | +85.5 pts |
+| Evidence Strength | 20% | 95.5/100 | 82.2/100 | +13.3 pts |
+
+## Executive Metrics (SignalLoop V3 Full)
 
 | Metric | Score | Target | Status |
 | :--- | :---: | :---: | :---: |
 | Signal-vs-Noise Precision (24 cases) | **100%** | >= 90% | PASS |
 | Signal-vs-Noise Recall (24 cases) | **100%** | >= 90% | PASS |
 | Signal-vs-Noise F1 Score | **100%** | >= 90% | PASS |
-| Overall Classification Accuracy | **100%** | >= 90% | PASS |
+| False-Positive Noise Rate | **0%** | <= 5% | PASS |
 | 3-Agent Debate Convergence (2-Round) | **100%** | >= 95% | PASS |
 | Field Reality Integration Rate | **100%** | 100% | PASS |
 | Cross-Signal Pattern Correlation | **100%** | 100% | PASS |
 | 90-Day Scenario Monotonicity | **100%** | 100% | PASS |
 | Constraint Compliance Rate | **100%** | 100% | PASS |
 | Deepening Loop Trigger Accuracy | **100%** | 100% | PASS |
-| 4-Artifact & 7-Node Completeness | **100%** | 100% | PASS |
-| Mean / p95 Pipeline Latency | **1.92ms / 7.5ms** | < 100ms | PASS |
+| 4-Artifact + Board Deck HTML & 7-Node Completeness | **100%** | 100% | PASS |
+| Mean / p95 Pipeline Latency | **3.77ms / 14.04ms** | < 100ms | PASS |
 
 ## 24-Case Signal-vs-Noise & Attribution Matrix
 
@@ -54,11 +71,11 @@
 
 | Scenario | Profile | Compound Pattern | Expected Stance | Actual Stance | Conf | Monotonic | Deepening | Latency | Result |
 | :--- | :--- | :--- | :--- | :--- | :---: | :---: | :---: | :---: | :---: |
-| DB-01 | Indian Q-Commerce (Series A / Balanced / 16mo) | Coordinated Upmarket Pivot Detected (98) | Balanced Counter-Play | Balanced Counter-Play | 95% | YES | No | 7.5ms | PASS |
-| DB-02 | B2B DevTools (Seed / Growth / 14mo) | Coordinated Upmarket Pivot Detected (98) | Targeted Offense | Targeted Offense | 93% | YES | No | 2.19ms | PASS |
-| DB-03 | Indian Fintech (Series A / Margin / 18mo) | Predatory Promo Blitz & Category Bifurcation (98) | Disciplined Defense | Disciplined Defense | 95% | YES | No | 1.6ms | PASS |
-| DB-04 | AI Voice Startups (Growth / Growth / 22mo) | Coordinated Upmarket Pivot Detected (98) | Targeted Offense | Targeted Offense | 95% | YES | No | 1.08ms | PASS |
-| DB-05 | Low-Runway Override Guardrail (Seed / Growth / 7mo runway) | Coordinated Upmarket Pivot Detected (98) | Disciplined Defense | Disciplined Defense | 93% | YES | No | 0.97ms | PASS |
-| DB-06 | Low-Confidence Single Rumor Deepening Loop Trigger | Single-Channel Tactical Shift (Zepto) (77) | Balanced Counter-Play | Balanced Counter-Play | 80% | YES | Triggered | 0.88ms | PASS |
-| DB-07 | Coordinated Upmarket Pivot Pattern + 3-Agent Field Reality | Coordinated Upmarket Pivot Detected (98) | Balanced Counter-Play | Balanced Counter-Play | 94% | YES | No | 0.73ms | PASS |
-| DB-08 | Pure Noise Baseline Defense + Scenario Monotonicity | Quiet Competitive Baseline (Zero Material Threats) (12) | Disciplined Defense | Disciplined Defense | 88% | YES | No | 0.44ms | PASS |
+| DB-01 | Indian Q-Commerce (Series A / Balanced / 16mo) | Coordinated Upmarket Pivot Detected (98) | Balanced Counter-Play | Balanced Counter-Play | 95% | YES | No | 14.04ms | PASS |
+| DB-02 | B2B DevTools (Seed / Growth / 14mo) | Coordinated Upmarket Pivot Detected (98) | Targeted Offense | Targeted Offense | 93% | YES | No | 2.52ms | PASS |
+| DB-03 | Indian Fintech (Series A / Margin / 18mo) | Predatory Promo Blitz & Category Bifurcation (98) | Disciplined Defense | Disciplined Defense | 95% | YES | No | 3.16ms | PASS |
+| DB-04 | AI Voice Startups (Growth / Growth / 22mo) | Coordinated Upmarket Pivot Detected (98) | Targeted Offense | Targeted Offense | 95% | YES | No | 2.75ms | PASS |
+| DB-05 | Low-Runway Override Guardrail (Seed / Growth / 7mo runway) | Coordinated Upmarket Pivot Detected (98) | Disciplined Defense | Disciplined Defense | 93% | YES | No | 2.03ms | PASS |
+| DB-06 | Low-Confidence Single Rumor Deepening Loop Trigger | Single-Channel Tactical Shift (Zepto) (77) | Balanced Counter-Play | Balanced Counter-Play | 80% | YES | Triggered | 1.42ms | PASS |
+| DB-07 | Coordinated Upmarket Pivot Pattern + 3-Agent Field Reality | Coordinated Upmarket Pivot Detected (98) | Balanced Counter-Play | Balanced Counter-Play | 94% | YES | No | 2.68ms | PASS |
+| DB-08 | Pure Noise Baseline Defense + Scenario Monotonicity | Quiet Competitive Baseline (Zero Material Threats) (12) | Disciplined Defense | Disciplined Defense | 88% | YES | No | 1.6ms | PASS |

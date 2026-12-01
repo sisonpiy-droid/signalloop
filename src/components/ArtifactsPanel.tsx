@@ -9,15 +9,22 @@ import {
   HelpCircle,
   KanbanSquare,
   MessageSquareText,
+  Send,
   Swords,
 } from "lucide-react";
 import type { AnalysisResult } from "@/lib/agent/types";
 
 interface ArtifactsPanelProps {
   result: AnalysisResult;
+  onExportBoardDeck?: () => void;
+  onOpenIntegrations?: () => void;
 }
 
-export function ArtifactsPanel({ result }: ArtifactsPanelProps) {
+export function ArtifactsPanel({
+  result,
+  onExportBoardDeck,
+  onOpenIntegrations,
+}: ArtifactsPanelProps) {
   const [tab, setTab] = useState<"slack" | "battlecard" | "tickets" | "memo">("slack");
   const [copied, setCopied] = useState<string | null>(null);
 
@@ -45,12 +52,6 @@ export function ArtifactsPanel({ result }: ArtifactsPanelProps) {
     URL.revokeObjectURL(url);
   };
 
-  const effortStyle: Record<string, string> = {
-    S: "border-emerald-500/30 bg-emerald-500/15 text-emerald-300",
-    M: "border-amber-500/30 bg-amber-500/15 text-amber-300",
-    L: "border-rose-500/30 bg-rose-500/15 text-rose-300",
-  };
-
   const currentCopyPayload =
     tab === "slack"
       ? artifacts.slackBriefMarkdown
@@ -64,21 +65,20 @@ export function ArtifactsPanel({ result }: ArtifactsPanelProps) {
     tab === "slack"
       ? "Copy Slack MD"
       : tab === "memo"
-        ? "Copy Board Memo MD"
+        ? "Copy Memo MD"
         : tab === "battlecard"
-          ? "Copy Battlecard JSON"
-          : "Copy Jira/Linear JSON";
+          ? "Copy Battlecard"
+          : "Copy Linear/Jira JSON";
 
   return (
-    <section className="rounded-xl border border-slate-800 bg-[#0F172A] overflow-hidden">
-      <div className="border-b border-slate-800 px-5 py-3.5 flex flex-wrap items-center justify-between gap-3">
+    <section className="rounded-lg border border-white/[0.07] bg-[#0f1011] overflow-hidden">
+      <div className="border-b border-white/[0.06] px-5 py-3.5 flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h2 className="text-base font-semibold text-white">
-            4 Board-Ready Execution Artifacts
+          <h2 className="text-sm font-semibold text-[#f7f8f8]">
+            Board-Ready Execution Artifacts
           </h2>
-          <p className="text-xs text-slate-400">
-            Compiled directly from 3-Agent War-Game Verdict &amp; 90-Day Scenarios — ship to Slack,
-            Sales, Jira/Linear, and Board Decks.
+          <p className="text-xs text-[#8a8f98]">
+            Compiled directly from 3-Agent Verdict &amp; 90-Day Scenarios — ship to Slack, Sales, Linear/Jira, or print Board Deck.
           </p>
         </div>
 
@@ -86,12 +86,12 @@ export function ArtifactsPanel({ result }: ArtifactsPanelProps) {
           <button
             type="button"
             onClick={() => copyText("current", currentCopyPayload)}
-            className="inline-flex items-center gap-1.5 rounded-lg border border-slate-700 bg-[#070B14] px-3 py-1.5 font-mono text-xs text-slate-200 hover:border-cyan-500/50 hover:text-cyan-200 transition"
+            className="inline-flex items-center gap-1.5 rounded-md border border-white/[0.08] bg-[#191a1b] px-2.5 py-1.5 font-mono text-[11px] text-[#d0d6e0] hover:bg-[#222428] transition"
           >
             {copied === "current" ? (
               <>
-                <Check className="h-3.5 w-3.5 text-emerald-400" />
-                Copied!
+                <Check className="h-3.5 w-3.5 text-[#10b981]" />
+                Copied
               </>
             ) : (
               <>
@@ -101,112 +101,107 @@ export function ArtifactsPanel({ result }: ArtifactsPanelProps) {
             )}
           </button>
 
+          {onOpenIntegrations && (
+            <button
+              type="button"
+              onClick={onOpenIntegrations}
+              className="inline-flex items-center gap-1.5 rounded-md border border-white/[0.08] bg-[#191a1b] px-2.5 py-1.5 font-mono text-[11px] text-[#d0d6e0] hover:bg-[#222428] transition"
+            >
+              <Send className="h-3.5 w-3.5 text-[#38bdf8]" />
+              Slack Webhook
+            </button>
+          )}
+
           {tab === "tickets" ? (
             <button
               type="button"
               onClick={() =>
                 downloadFile(
-                  `signalloop-jira-linear-${result.runId.toLowerCase()}.json`,
+                  `signalloop-backlog-${result.runId.toLowerCase()}.json`,
                   artifacts.jiraLinearExport
                 )
               }
-              className="inline-flex items-center gap-1.5 rounded-lg border border-emerald-500/45 bg-emerald-500/15 px-3 py-1.5 font-mono text-xs text-emerald-200 hover:bg-emerald-500/25 transition"
+              className="inline-flex items-center gap-1.5 rounded-md bg-[#0ea5e9] px-3 py-1.5 font-mono text-[11px] font-medium text-[#08090a] hover:bg-[#38bdf8] transition"
             >
               <Download className="h-3.5 w-3.5" />
-              Export Jira/Linear JSON
+              Export Linear/Jira JSON
             </button>
-          ) : (
+          ) : onExportBoardDeck ? (
             <button
               type="button"
-              onClick={() =>
-                downloadFile(`signalloop-${result.runId.toLowerCase()}.json`, result)
-              }
-              className="inline-flex items-center gap-1.5 rounded-lg border border-cyan-500/40 bg-cyan-500/15 px-3 py-1.5 font-mono text-xs text-cyan-200 hover:bg-cyan-500/25 transition"
+              onClick={onExportBoardDeck}
+              className="inline-flex items-center gap-1.5 rounded-md bg-[#0ea5e9] px-3 py-1.5 font-mono text-[11px] font-medium text-[#08090a] hover:bg-[#38bdf8] transition"
             >
               <Download className="h-3.5 w-3.5" />
-              Export Full JSON
+              Export Board Deck (.html)
             </button>
-          )}
+          ) : null}
         </div>
       </div>
 
-      {/* 4 Sub-tabs */}
-      <div className="border-b border-slate-800 bg-[#070B14]/60 px-5 flex flex-wrap gap-1">
-        <button
-          type="button"
-          onClick={() => setTab("slack")}
-          className={`inline-flex items-center gap-2 border-b-2 px-4 py-3 text-xs font-medium transition ${
-            tab === "slack"
-              ? "border-cyan-400 text-cyan-300"
-              : "border-transparent text-slate-400 hover:text-slate-200"
-          }`}
-        >
-          <MessageSquareText className="h-3.5 w-3.5" />
-          Executive Slack Brief
-        </button>
-        <button
-          type="button"
-          onClick={() => setTab("battlecard")}
-          className={`inline-flex items-center gap-2 border-b-2 px-4 py-3 text-xs font-medium transition ${
-            tab === "battlecard"
-              ? "border-cyan-400 text-cyan-300"
-              : "border-transparent text-slate-400 hover:text-slate-200"
-          }`}
-        >
-          <Swords className="h-3.5 w-3.5" />
-          Sales Battlecard ({artifacts.battlecard.length})
-        </button>
-        <button
-          type="button"
-          onClick={() => setTab("tickets")}
-          className={`inline-flex items-center gap-2 border-b-2 px-4 py-3 text-xs font-medium transition ${
-            tab === "tickets"
-              ? "border-cyan-400 text-cyan-300"
-              : "border-transparent text-slate-400 hover:text-slate-200"
-          }`}
-        >
-          <KanbanSquare className="h-3.5 w-3.5" />
-          RICE 14-Day Backlog ({artifacts.tickets.length})
-        </button>
-        <button
-          type="button"
-          onClick={() => setTab("memo")}
-          className={`inline-flex items-center gap-2 border-b-2 px-4 py-3 text-xs font-medium transition ${
-            tab === "memo"
-              ? "border-cyan-400 text-cyan-300"
-              : "border-transparent text-slate-400 hover:text-slate-200"
-          }`}
-        >
-          <FileText className="h-3.5 w-3.5" />
-          Founder Board Memo
-        </button>
+      {/* Sub-tabs */}
+      <div className="border-b border-white/[0.06] bg-[#08090a]/50 px-5 flex flex-wrap gap-1">
+        {(
+          [
+            { id: "slack", label: "Executive Slack Brief", icon: MessageSquareText },
+            {
+              id: "battlecard",
+              label: `Sales Battlecard (${artifacts.battlecard.length})`,
+              icon: Swords,
+            },
+            {
+              id: "tickets",
+              label: `RICE 14-Day Backlog (${artifacts.tickets.length})`,
+              icon: KanbanSquare,
+            },
+            { id: "memo", label: "Founder Board Memo", icon: FileText },
+          ] as const
+        ).map((t) => {
+          const Icon = t.icon;
+          const active = tab === t.id;
+          return (
+            <button
+              key={t.id}
+              type="button"
+              onClick={() => setTab(t.id)}
+              className={`inline-flex items-center gap-1.5 border-b-2 px-3.5 py-2.5 text-xs font-medium transition ${
+                active
+                  ? "border-[#0ea5e9] text-[#f7f8f8]"
+                  : "border-transparent text-[#8a8f98] hover:text-[#d0d6e0]"
+              }`}
+            >
+              <Icon className="h-3.5 w-3.5" />
+              {t.label}
+            </button>
+          );
+        })}
       </div>
 
       {/* Tab Content */}
       <div className="p-5">
         {tab === "slack" && (
-          <pre className="rounded-xl border border-slate-800 bg-[#070B14] p-4 font-mono text-xs text-slate-200 whitespace-pre-wrap leading-relaxed overflow-x-auto">
+          <pre className="rounded-md border border-white/[0.06] bg-[#08090a] p-4 font-mono text-xs text-[#d0d6e0] whitespace-pre-wrap leading-relaxed overflow-x-auto">
             {artifacts.slackBriefMarkdown}
           </pre>
         )}
 
         {tab === "battlecard" && (
-          <div className="space-y-4">
+          <div className="space-y-3.5">
             {artifacts.battlecard.map((row, idx) => (
               <div
                 key={idx}
-                className="rounded-xl border border-slate-800 bg-[#070B14] p-4 space-y-3.5"
+                className="rounded-lg border border-white/[0.06] bg-[#191a1b] p-4 space-y-3.5"
               >
-                <div className="flex flex-wrap items-center justify-between gap-2 pb-2.5 border-b border-slate-800/80">
+                <div className="flex flex-wrap items-center justify-between gap-2 pb-2.5 border-b border-white/[0.06]">
                   <div className="flex flex-wrap items-center gap-2">
-                    <span className="inline-block rounded-md border border-rose-500/30 bg-rose-500/10 px-2 py-0.5 font-mono text-[11px] font-semibold text-rose-300">
+                    <span className="rounded border border-white/[0.08] bg-[#08090a] px-2 py-0.5 font-mono text-[11px] font-medium text-[#f7f8f8]">
                       vs {row.competitor}
                     </span>
-                    <span className="rounded-md border border-cyan-500/30 bg-cyan-500/10 px-2 py-0.5 font-mono text-[10px] text-cyan-300">
-                      Theme: {row.winTheme}
+                    <span className="font-mono text-[10px] text-[#38bdf8]">
+                      {row.winTheme}
                     </span>
-                    <span className="font-mono text-[10px] text-slate-400">
-                      Persona: {row.buyerPersona}
+                    <span className="font-mono text-[10px] text-[#62666d]">
+                      · {row.buyerPersona}
                     </span>
                   </div>
                   <button
@@ -217,12 +212,12 @@ export function ArtifactsPanel({ result }: ArtifactsPanelProps) {
                         `vs ${row.competitor} (${row.winTheme})\nObjection: ${row.objection}\nCounter: ${row.counter}\nProof: ${row.proofPoint}\nTrap Questions:\n- ${row.trapSettingQuestions.join("\n- ")}`
                       )
                     }
-                    className="inline-flex items-center gap-1 rounded border border-slate-700 px-2 py-1 font-mono text-[10px] text-slate-300 hover:border-cyan-500/50 hover:text-cyan-200 transition"
+                    className="inline-flex items-center gap-1 rounded border border-white/[0.08] bg-[#0f1011] px-2 py-1 font-mono text-[10px] text-[#d0d6e0] hover:bg-[#222428] transition"
                   >
                     {copied === `bc-${idx}` ? (
                       <>
-                        <Check className="h-3 w-3 text-emerald-400" />
-                        Copied Card
+                        <Check className="h-3 w-3 text-[#10b981]" />
+                        Copied
                       </>
                     ) : (
                       <>
@@ -235,37 +230,36 @@ export function ArtifactsPanel({ result }: ArtifactsPanelProps) {
 
                 <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
                   <div className="lg:col-span-3">
-                    <div className="font-mono text-[10px] uppercase text-slate-500 mb-1">
+                    <div className="font-mono text-[10px] uppercase text-[#62666d] mb-1">
                       Buyer Objection
                     </div>
-                    <p className="text-xs text-amber-200/90 leading-relaxed">{row.objection}</p>
+                    <p className="text-xs text-[#d0d6e0] leading-relaxed">{row.objection}</p>
                   </div>
                   <div className="lg:col-span-5">
-                    <div className="font-mono text-[10px] uppercase text-slate-500 mb-1">
+                    <div className="font-mono text-[10px] uppercase text-[#62666d] mb-1">
                       Counter-Positioning Script
                     </div>
-                    <p className="text-xs text-slate-100 leading-relaxed">{row.counter}</p>
+                    <p className="text-xs text-[#f7f8f8] leading-relaxed">{row.counter}</p>
                   </div>
                   <div className="lg:col-span-4">
-                    <div className="font-mono text-[10px] uppercase text-slate-500 mb-1">
+                    <div className="font-mono text-[10px] uppercase text-[#62666d] mb-1">
                       Verified Proof Point
                     </div>
-                    <p className="font-mono text-[11px] text-emerald-300 leading-relaxed">
+                    <p className="font-mono text-[11px] text-[#10b981] leading-relaxed">
                       {row.proofPoint}
                     </p>
                   </div>
                 </div>
 
-                {/* Trap-Setting Discovery Questions */}
-                <div className="rounded-lg border border-violet-500/25 bg-violet-500/[0.06] p-3 space-y-1.5">
-                  <div className="flex items-center gap-1.5 font-mono text-[10px] font-semibold uppercase text-violet-300">
-                    <HelpCircle className="h-3.5 w-3.5" />
-                    Trap-Setting Discovery Questions (Ask Prospect Directly)
+                <div className="rounded border border-white/[0.06] bg-[#08090a] p-3 space-y-1.5">
+                  <div className="flex items-center gap-1.5 font-mono text-[10px] uppercase text-[#8a8f98]">
+                    <HelpCircle className="h-3 w-3 text-[#38bdf8]" />
+                    Trap-Setting Discovery Questions
                   </div>
-                  <ul className="space-y-1 text-xs text-slate-200">
+                  <ul className="space-y-1 text-xs text-[#d0d6e0]">
                     {row.trapSettingQuestions.map((q, qIdx) => (
                       <li key={qIdx} className="leading-relaxed">
-                        <span className="font-mono text-violet-300 mr-1.5">Q{qIdx + 1}.</span>
+                        <span className="font-mono text-[#62666d] mr-1.5">Q{qIdx + 1}.</span>
                         &ldquo;{q}&rdquo;
                       </li>
                     ))}
@@ -281,57 +275,55 @@ export function ArtifactsPanel({ result }: ArtifactsPanelProps) {
             {artifacts.tickets.map((t) => (
               <div
                 key={t.id}
-                className="rounded-xl border border-slate-800 bg-[#070B14] p-4 flex flex-col justify-between space-y-3"
+                className="rounded-lg border border-white/[0.06] bg-[#191a1b] p-4 flex flex-col justify-between space-y-3"
               >
-                <div className="space-y-2">
+                <div className="space-y-2.5">
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <div className="flex items-center gap-2">
-                      <span className="font-mono text-xs font-bold text-cyan-300">{t.id}</span>
-                      <span className="rounded border border-rose-500/35 bg-rose-500/15 px-1.5 py-0.5 font-mono text-[10px] font-semibold text-rose-300">
+                      <span className="font-mono text-xs font-semibold text-[#38bdf8]">{t.id}</span>
+                      <span className="rounded border border-white/[0.08] bg-[#08090a] px-1.5 py-0.5 font-mono text-[10px] text-[#f7f8f8]">
                         {t.priority}
                       </span>
-                      <span className="rounded border border-slate-700 bg-slate-800/80 px-2 py-0.5 font-mono text-[10px] text-slate-300">
-                        {t.lane}
-                      </span>
+                      <span className="font-mono text-[10px] text-[#8a8f98]">{t.lane}</span>
                     </div>
-                    <div className="flex items-center gap-1.5 font-mono text-[10px]">
-                      <span className="rounded border border-cyan-500/40 bg-cyan-500/15 px-2 py-0.5 font-bold text-cyan-200">
+                    <div className="flex items-center gap-1.5 font-mono text-[10px] tabular-nums">
+                      <span className="rounded border border-[#0ea5e9]/30 bg-[#0ea5e9]/10 px-2 py-0.5 font-medium text-[#38bdf8]">
                         RICE {t.riceScore}
                       </span>
-                      <span className={`rounded border px-1.5 py-0.5 ${effortStyle[t.effort] ?? ""}`}>
+                      <span className="rounded border border-white/[0.08] bg-[#08090a] px-1.5 py-0.5 text-[#8a8f98]">
                         {t.effort} ({t.effortWeeks}w)
                       </span>
                     </div>
                   </div>
 
-                  <h4 className="text-sm font-semibold text-white">{t.title}</h4>
+                  <h4 className="text-[13px] font-semibold text-[#f7f8f8]">{t.title}</h4>
 
-                  <div className="grid grid-cols-4 gap-1.5 rounded-lg border border-slate-800/80 bg-[#0F172A]/70 p-2 font-mono text-[10px]">
+                  <div className="grid grid-cols-4 gap-1.5 rounded border border-white/[0.05] bg-[#08090a] p-2 font-mono text-[10px] tabular-nums">
                     <div>
-                      <span className="text-slate-500 block">Reach</span>
-                      <span className="text-slate-200">{t.reach} accts</span>
+                      <span className="text-[#62666d] block">Reach</span>
+                      <span className="text-[#d0d6e0]">{t.reach}</span>
                     </div>
                     <div>
-                      <span className="text-slate-500 block">Impact</span>
-                      <span className="text-emerald-300">{t.impactScore}x</span>
+                      <span className="text-[#62666d] block">Impact</span>
+                      <span className="text-[#10b981]">{t.impactScore}x</span>
                     </div>
                     <div>
-                      <span className="text-slate-500 block">Conf</span>
-                      <span className="text-cyan-300">{t.confidencePct}%</span>
+                      <span className="text-[#62666d] block">Conf</span>
+                      <span className="text-[#f7f8f8]">{t.confidencePct}%</span>
                     </div>
                     <div>
-                      <span className="text-slate-500 block">Effort</span>
-                      <span className="text-amber-300">{t.effortWeeks}w</span>
+                      <span className="text-[#62666d] block">Effort</span>
+                      <span className="text-[#8a8f98]">{t.effortWeeks}w</span>
                     </div>
                   </div>
                 </div>
 
-                <div className="space-y-1.5 pt-2 border-t border-slate-800/80 text-xs">
-                  <div className="flex items-center justify-between text-slate-400">
-                    <span>Owner:</span>
-                    <span className="font-mono text-slate-200">{t.owner}</span>
+                <div className="space-y-1.5 pt-2 border-t border-white/[0.06] text-xs">
+                  <div className="flex items-center justify-between text-[#8a8f98]">
+                    <span>Owner</span>
+                    <span className="font-mono text-[#d0d6e0]">{t.owner}</span>
                   </div>
-                  <div className="rounded-md bg-emerald-500/10 border border-emerald-500/20 px-2.5 py-1.5 font-mono text-[11px] text-emerald-300">
+                  <div className="rounded border border-white/[0.06] bg-[#08090a] px-2.5 py-1.5 font-mono text-[11px] text-[#10b981]">
                     14d KPI: {t.successMetric14d}
                   </div>
                 </div>
@@ -341,34 +333,9 @@ export function ArtifactsPanel({ result }: ArtifactsPanelProps) {
         )}
 
         {tab === "memo" && (
-          <div className="space-y-3">
-            <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-violet-500/30 bg-violet-500/10 px-3.5 py-2 text-xs text-violet-200">
-              <span>
-                Board-ready competitive memo formatted in clean Markdown — ready for Notion, Linear
-                Docs, or investor updates.
-              </span>
-              <button
-                type="button"
-                onClick={() => copyText("memo-inline", artifacts.boardMemoMarkdown)}
-                className="inline-flex items-center gap-1 rounded border border-violet-400/50 bg-violet-500/20 px-2.5 py-1 font-mono text-[11px] text-white hover:bg-violet-500/30 transition"
-              >
-                {copied === "memo-inline" ? (
-                  <>
-                    <Check className="h-3 w-3 text-emerald-300" />
-                    Copied Markdown!
-                  </>
-                ) : (
-                  <>
-                    <Copy className="h-3 w-3" />
-                    1-Click Copy Markdown
-                  </>
-                )}
-              </button>
-            </div>
-            <pre className="rounded-xl border border-slate-800 bg-[#070B14] p-4 sm:p-5 font-mono text-xs text-slate-200 whitespace-pre-wrap leading-relaxed overflow-x-auto">
-              {artifacts.boardMemoMarkdown}
-            </pre>
-          </div>
+          <pre className="rounded-md border border-white/[0.06] bg-[#08090a] p-4 sm:p-5 font-mono text-xs text-[#d0d6e0] whitespace-pre-wrap leading-relaxed overflow-x-auto">
+            {artifacts.boardMemoMarkdown}
+          </pre>
         )}
       </div>
     </section>

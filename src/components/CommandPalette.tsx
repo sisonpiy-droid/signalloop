@@ -1,0 +1,333 @@
+"use client";
+
+import { useEffect, useMemo, useRef, useState } from "react";
+import {
+  Activity,
+  BarChart3,
+  CornerDownLeft,
+  Download,
+  FileInput,
+  Globe,
+  Network,
+  Radar,
+  Search,
+  Settings,
+  Sliders,
+  Webhook,
+  Bookmark,
+} from "lucide-react";
+import { MARKET_PRESETS } from "@/lib/agent/presets";
+
+export type AppViewId =
+  | "war-room"
+  | "watchlist"
+  | "ingest"
+  | "calibration"
+  | "integrations"
+  | "evals"
+  | "architecture"
+  | "settings";
+
+interface CommandItem {
+  id: string;
+  group: "Navigation" | "Market Workspaces" | "Quick Actions";
+  label: string;
+  hint: string;
+  keywords: string;
+  icon: React.ComponentType<{ className?: string }>;
+  onSelect: () => void;
+}
+
+interface CommandPaletteProps {
+  open: boolean;
+  onClose: () => void;
+  onNavigate: (view: AppViewId) => void;
+  onSelectPreset: (presetId: string) => void;
+  onExportBoardDeck: () => void;
+  onSaveReport: () => void;
+  onOpenModels: () => void;
+  onCaptureFirstWatchlist: () => void;
+}
+
+export function CommandPalette({
+  open,
+  onClose,
+  onNavigate,
+  onSelectPreset,
+  onExportBoardDeck,
+  onSaveReport,
+  onOpenModels,
+  onCaptureFirstWatchlist,
+}: CommandPaletteProps) {
+  const [query, setQuery] = useState("");
+  const [activeIndex, setActiveIndex] = useState(0);
+  const inputRef = useRef<HTMLInputElement | null>(null);
+
+  const items: CommandItem[] = useMemo(
+    () => [
+      {
+        id: "nav-war-room",
+        group: "Navigation",
+        label: "War Room",
+        hint: "Executive verdict, 90d simulation & debate",
+        keywords: "war room executive verdict scenarios debate",
+        icon: Activity,
+        onSelect: () => onNavigate("war-room"),
+      },
+      {
+        id: "nav-watchlist",
+        group: "Navigation",
+        label: "Live Watchlist",
+        hint: "Capture live competitor HTML snapshots & diffs",
+        keywords: "watchlist url monitor snapshot html diff",
+        icon: Globe,
+        onSelect: () => onNavigate("watchlist"),
+      },
+      {
+        id: "nav-ingest",
+        group: "Navigation",
+        label: "Ingest Intel",
+        hint: "Paste pricing text, release notes, G2 or Slack notes",
+        keywords: "ingest paste raw intel release notes g2 slack",
+        icon: FileInput,
+        onSelect: () => onNavigate("ingest"),
+      },
+      {
+        id: "nav-calibration",
+        group: "Navigation",
+        label: "Calibration & Prompts",
+        hint: "Tune 4-factor weights & inspect agent prompts",
+        keywords: "calibration weights scoring prompts offense defense",
+        icon: Sliders,
+        onSelect: () => onNavigate("calibration"),
+      },
+      {
+        id: "nav-integrations",
+        group: "Navigation",
+        label: "Integrations",
+        hint: "Board Deck HTML export & Slack webhook dispatch",
+        keywords: "integrations slack webhook block kit board deck html pdf",
+        icon: Webhook,
+        onSelect: () => onNavigate("integrations"),
+      },
+      {
+        id: "nav-evals",
+        group: "Navigation",
+        label: "Research & Evals",
+        hint: "3-variant ablation study & 24-signal benchmark",
+        keywords: "research evals benchmark ablation f1 metrics",
+        icon: BarChart3,
+        onSelect: () => onNavigate("evals"),
+      },
+      {
+        id: "nav-architecture",
+        group: "Navigation",
+        label: "Architecture",
+        hint: "7-node pipeline & security topology",
+        keywords: "architecture dag diagram pipeline ssrf",
+        icon: Network,
+        onSelect: () => onNavigate("architecture"),
+      },
+      {
+        id: "nav-settings",
+        group: "Navigation",
+        label: "Settings & Models",
+        hint: "Model providers, API keys & company profile",
+        keywords: "settings models gemini openai anthropic local profile",
+        icon: Settings,
+        onSelect: () => onOpenModels(),
+      },
+      ...MARKET_PRESETS.map((p) => ({
+        id: `preset-${p.id}`,
+        group: "Market Workspaces" as const,
+        label: p.name,
+        hint: p.competitors.join(" · "),
+        keywords: `${p.name} ${p.sector} ${p.competitors.join(" ")}`,
+        icon: Radar,
+        onSelect: () => {
+          onSelectPreset(p.id);
+          onNavigate("war-room");
+        },
+      })),
+      {
+        id: "act-export-deck",
+        group: "Quick Actions",
+        label: "Export Board Strategy Brief (.html)",
+        hint: "Download print-to-PDF executive deck",
+        keywords: "export download board deck html pdf report",
+        icon: Download,
+        onSelect: onExportBoardDeck,
+      },
+      {
+        id: "act-capture-snap",
+        group: "Quick Actions",
+        label: "Capture Live Watchlist Snapshot",
+        hint: "Run live HTTP capture on primary watched URL",
+        keywords: "capture snapshot live scan fetch url",
+        icon: Globe,
+        onSelect: onCaptureFirstWatchlist,
+      },
+      {
+        id: "act-save-report",
+        group: "Quick Actions",
+        label: "Save Current War-Game Report",
+        hint: "Persist snapshot in workspace report history",
+        keywords: "save bookmark archive report history",
+        icon: Bookmark,
+        onSelect: onSaveReport,
+      },
+    ],
+    [
+      onNavigate,
+      onOpenModels,
+      onSelectPreset,
+      onExportBoardDeck,
+      onCaptureFirstWatchlist,
+      onSaveReport,
+    ]
+  );
+
+  const filtered = useMemo(() => {
+    const q = query.trim().toLowerCase();
+    if (!q) return items;
+    return items.filter(
+      (i) =>
+        i.label.toLowerCase().includes(q) ||
+        i.hint.toLowerCase().includes(q) ||
+        i.keywords.toLowerCase().includes(q)
+    );
+  }, [items, query]);
+
+  useEffect(() => {
+    if (open) {
+      setQuery("");
+      setActiveIndex(0);
+      setTimeout(() => inputRef.current?.focus(), 10);
+    }
+  }, [open]);
+
+  useEffect(() => {
+    setActiveIndex(0);
+  }, [query]);
+
+  useEffect(() => {
+    if (!open) return;
+    const handleKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        e.preventDefault();
+        onClose();
+      } else if (e.key === "ArrowDown") {
+        e.preventDefault();
+        setActiveIndex((prev) => (filtered.length > 0 ? (prev + 1) % filtered.length : 0));
+      } else if (e.key === "ArrowUp") {
+        e.preventDefault();
+        setActiveIndex((prev) =>
+          filtered.length > 0 ? (prev - 1 + filtered.length) % filtered.length : 0
+        );
+      } else if (e.key === "Enter" && filtered[activeIndex]) {
+        e.preventDefault();
+        filtered[activeIndex].onSelect();
+        onClose();
+      }
+    };
+    window.addEventListener("keydown", handleKey);
+    return () => window.removeEventListener("keydown", handleKey);
+  }, [open, filtered, activeIndex, onClose]);
+
+  if (!open) return null;
+
+  const groups: Array<CommandItem["group"]> = [
+    "Quick Actions",
+    "Navigation",
+    "Market Workspaces",
+  ];
+
+  return (
+    <div
+      className="fixed inset-0 z-50 flex items-start justify-center bg-black/75 pt-[12vh] px-4 backdrop-blur-[2px]"
+      onClick={onClose}
+    >
+      <div
+        className="w-full max-w-[580px] rounded-xl border border-white/[0.08] bg-[#191a1b] shadow-2xl overflow-hidden"
+        onClick={(e) => e.stopPropagation()}
+      >
+        <div className="flex items-center gap-2.5 border-b border-white/[0.07] px-4 py-3">
+          <Search className="h-4 w-4 text-[#8a8f98] shrink-0" />
+          <input
+            ref={inputRef}
+            type="text"
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            placeholder="Type a command, view, or market workspace..."
+            className="w-full bg-transparent text-[14px] text-[#f7f8f8] placeholder-[#62666d] focus:outline-none"
+          />
+          <kbd className="rounded border border-white/[0.07] bg-white/[0.03] px-1.5 py-0.5 font-mono text-[10px] text-[#62666d]">
+            ESC
+          </kbd>
+        </div>
+
+        <div className="max-h-[380px] overflow-y-auto py-2">
+          {filtered.length === 0 ? (
+            <div className="px-4 py-8 text-center text-xs text-[#62666d]">
+              No matching commands for &ldquo;{query}&rdquo;
+            </div>
+          ) : (
+            groups.map((groupName) => {
+              const groupItems = filtered.filter((i) => i.group === groupName);
+              if (groupItems.length === 0) return null;
+              return (
+                <div key={groupName} className="mb-1.5">
+                  <div className="px-4 py-1 text-[10px] font-medium uppercase tracking-wider text-[#62666d]">
+                    {groupName}
+                  </div>
+                  {groupItems.map((item) => {
+                    const globalIdx = filtered.indexOf(item);
+                    const isSelected = globalIdx === activeIndex;
+                    const Icon = item.icon;
+                    return (
+                      <button
+                        key={item.id}
+                        type="button"
+                        onMouseEnter={() => setActiveIndex(globalIdx)}
+                        onClick={() => {
+                          item.onSelect();
+                          onClose();
+                        }}
+                        className={`w-full flex items-center justify-between gap-3 px-4 py-2 text-left transition ${
+                          isSelected ? "bg-[#222428] text-[#f7f8f8]" : "text-[#d0d6e0] hover:bg-[#222428]/60"
+                        }`}
+                      >
+                        <div className="flex items-center gap-2.5 min-w-0">
+                          <Icon
+                            className={`h-3.5 w-3.5 shrink-0 ${
+                              isSelected ? "text-[#38bdf8]" : "text-[#8a8f98]"
+                            }`}
+                          />
+                          <div className="min-w-0">
+                            <div className="text-[13px] font-medium truncate">{item.label}</div>
+                            <div className="text-[11px] text-[#8a8f98] truncate">{item.hint}</div>
+                          </div>
+                        </div>
+                        {isSelected && (
+                          <CornerDownLeft className="h-3.5 w-3.5 text-[#62666d] shrink-0" />
+                        )}
+                      </button>
+                    );
+                  })}
+                </div>
+              );
+            })
+          )}
+        </div>
+
+        <div className="flex items-center justify-between border-t border-white/[0.06] bg-[#0f1011] px-4 py-2 text-[11px] text-[#62666d]">
+          <div className="flex items-center gap-3">
+            <span>↑↓ Navigate</span>
+            <span>↵ Execute</span>
+          </div>
+          <span className="font-mono text-[10px]">SignalLoop Command</span>
+        </div>
+      </div>
+    </div>
+  );
+}

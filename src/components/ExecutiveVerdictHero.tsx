@@ -1,14 +1,8 @@
 "use client";
 
 import {
-  AlertTriangle,
   CheckCircle2,
-  Flame,
-  Layers,
   RefreshCw,
-  Shield,
-  Sparkles,
-  TrendingUp,
 } from "lucide-react";
 import type { AnalysisResult, ScenarioProjection } from "@/lib/agent/types";
 
@@ -26,33 +20,33 @@ function ConfidenceGauge({
   deepeningTriggered: boolean;
   initialConfidence: number;
 }) {
-  const radius = 36;
+  const radius = 34;
   const circumference = 2 * Math.PI * radius;
   const clamped = Math.max(0, Math.min(100, score));
   const strokeDashoffset = circumference - (clamped / 100) * circumference;
 
   const strokeColor =
-    clamped >= 84 ? "#34d399" : clamped >= 75 ? "#22d3ee" : "#fbbf24";
+    clamped >= 84 ? "#10b981" : clamped >= 75 ? "#38bdf8" : "#f59e0b";
 
   return (
     <div className="flex flex-col items-center justify-center shrink-0">
-      <div className="relative h-24 w-24 flex items-center justify-center">
-        <svg className="h-24 w-24 -rotate-90" viewBox="0 0 88 88">
+      <div className="relative h-22 w-22 flex items-center justify-center">
+        <svg className="h-[84px] w-[84px] -rotate-90" viewBox="0 0 84 84">
           <circle
-            cx="44"
-            cy="44"
+            cx="42"
+            cy="42"
             r={radius}
             fill="none"
-            stroke="#1e293b"
-            strokeWidth="7"
+            stroke="rgba(255,255,255,0.08)"
+            strokeWidth="5"
           />
           <circle
-            cx="44"
-            cy="44"
+            cx="42"
+            cy="42"
             r={radius}
             fill="none"
             stroke={strokeColor}
-            strokeWidth="7"
+            strokeWidth="5"
             strokeLinecap="round"
             strokeDasharray={circumference}
             strokeDashoffset={strokeDashoffset}
@@ -60,21 +54,21 @@ function ConfidenceGauge({
           />
         </svg>
         <div className="absolute inset-0 flex flex-col items-center justify-center">
-          <span className="font-mono text-xl font-bold text-white leading-none">
+          <span className="font-mono text-lg font-semibold text-[#f7f8f8] leading-none tabular-nums">
             {clamped}%
           </span>
-          <span className="font-mono text-[9px] uppercase tracking-wider text-slate-400 mt-1">
-            Confidence
+          <span className="font-mono text-[9px] uppercase tracking-wider text-[#62666d] mt-1">
+            Conf.
           </span>
         </div>
       </div>
       {deepeningTriggered ? (
-        <span className="mt-1 inline-flex items-center gap-1 rounded-full border border-amber-500/40 bg-amber-500/15 px-2 py-0.5 font-mono text-[10px] text-amber-300">
+        <span className="mt-1.5 inline-flex items-center gap-1 rounded border border-white/[0.08] bg-[#191a1b] px-2 py-0.5 font-mono text-[10px] text-[#f59e0b]">
           <RefreshCw className="h-2.5 w-2.5" />
-          Loop {initialConfidence}%-&gt;{score}%
+          Loop {initialConfidence}%→{score}%
         </span>
       ) : (
-        <span className="mt-1 font-mono text-[10px] text-emerald-400">
+        <span className="mt-1.5 font-mono text-[10px] text-[#8a8f98]">
           3-Agent Converged
         </span>
       )}
@@ -83,85 +77,89 @@ function ConfidenceGauge({
 }
 
 function ScenarioCard({ scenario }: { scenario: ScenarioProjection }) {
-  const riskColor =
+  const riskDot =
     scenario.riskScore >= 65
-      ? "bg-rose-500"
+      ? "bg-[#ef4444]"
       : scenario.riskScore >= 40
-        ? "bg-amber-400"
-        : "bg-emerald-400";
-  const riskText =
+        ? "bg-[#f59e0b]"
+        : "bg-[#10b981]";
+
+  const riskBar =
     scenario.riskScore >= 65
-      ? "text-rose-300"
+      ? "bg-[#ef4444]"
       : scenario.riskScore >= 40
-        ? "text-amber-300"
-        : "text-emerald-300";
+        ? "bg-[#f59e0b]"
+        : "bg-[#10b981]";
 
   return (
     <div
-      className={`rounded-xl border p-3.5 transition-all duration-300 ${
+      className={`rounded-lg border p-3.5 transition-all ${
         scenario.recommended
-          ? "border-cyan-400/70 bg-cyan-500/[0.08] shadow-lg shadow-cyan-500/10 ring-1 ring-cyan-400/30"
-          : "border-slate-800/90 bg-[#070B14]/90 hover:border-slate-700"
+          ? "border-[#0ea5e9]/45 bg-[#191a1b]"
+          : "border-white/[0.07] bg-[#08090a] hover:bg-[#191a1b]/50"
       }`}
     >
-      <div className="flex items-center justify-between gap-2 mb-2.5">
-        <span className="text-xs font-semibold text-white">{scenario.label}</span>
+      <div className="flex items-center justify-between gap-2 mb-3">
+        <span className="text-[13px] font-medium text-[#f7f8f8]">{scenario.label}</span>
         {scenario.recommended ? (
-          <span className="inline-flex items-center gap-1 rounded-full border border-cyan-400/50 bg-cyan-400/15 px-2 py-0.5 font-mono text-[9px] font-semibold uppercase tracking-wide text-cyan-200">
+          <span className="inline-flex items-center gap-1 rounded border border-[#0ea5e9]/35 bg-[#0ea5e9]/10 px-2 py-0.5 font-mono text-[10px] font-medium text-[#38bdf8]">
             <CheckCircle2 className="h-2.5 w-2.5" />
             Recommended
           </span>
         ) : (
-          <span className="font-mono text-[10px] text-slate-500">90d Sim</span>
+          <span className="font-mono text-[10px] text-[#62666d]">90d Model</span>
         )}
       </div>
 
-      <div className="grid grid-cols-2 gap-2 font-mono text-[11px]">
-        <div className="rounded-lg border border-slate-800/80 bg-[#0F172A]/80 px-2.5 py-1.5">
-          <div className="text-[9px] uppercase text-slate-400">ARR Impact</div>
-          <div className="text-sm font-bold text-emerald-300">
+      <div className="grid grid-cols-2 gap-2 font-mono text-[11px] tabular-nums">
+        <div className="rounded border border-white/[0.05] bg-[#0f1011] px-2.5 py-1.5">
+          <div className="text-[9px] uppercase text-[#62666d]">ARR Impact</div>
+          <div className="text-[13px] font-semibold text-[#10b981]">
             +{scenario.arrImpactPct}%
           </div>
         </div>
-        <div className="rounded-lg border border-slate-800/80 bg-[#0F172A]/80 px-2.5 py-1.5">
-          <div className="text-[9px] uppercase text-slate-400">Win-Rate</div>
-          <div className="text-sm font-bold text-cyan-300">
+        <div className="rounded border border-white/[0.05] bg-[#0f1011] px-2.5 py-1.5">
+          <div className="text-[9px] uppercase text-[#62666d]">Win-Rate</div>
+          <div className="text-[13px] font-semibold text-[#f7f8f8]">
             +{scenario.winRateShiftPct}pp
           </div>
         </div>
-        <div className="rounded-lg border border-slate-800/80 bg-[#0F172A]/80 px-2.5 py-1.5">
-          <div className="text-[9px] uppercase text-slate-400">CAC Delta</div>
+        <div className="rounded border border-white/[0.05] bg-[#0f1011] px-2.5 py-1.5">
+          <div className="text-[9px] uppercase text-[#62666d]">CAC Delta</div>
           <div
-            className={`text-xs font-semibold ${
+            className={`text-xs font-medium ${
               scenario.cacDeltaPct > 10
-                ? "text-rose-300"
+                ? "text-[#ef4444]"
                 : scenario.cacDeltaPct > 0
-                  ? "text-amber-300"
-                  : "text-emerald-300"
+                  ? "text-[#f59e0b]"
+                  : "text-[#10b981]"
             }`}
           >
             {scenario.cacDeltaPct > 0 ? "+" : ""}
             {scenario.cacDeltaPct}%
           </div>
         </div>
-        <div className="rounded-lg border border-slate-800/80 bg-[#0F172A]/80 px-2.5 py-1.5">
-          <div className="text-[9px] uppercase text-slate-400">Eng Effort</div>
-          <div className="text-xs font-semibold text-slate-200">
+        <div className="rounded border border-white/[0.05] bg-[#0f1011] px-2.5 py-1.5">
+          <div className="text-[9px] uppercase text-[#62666d]">Eng Effort</div>
+          <div className="text-xs font-medium text-[#d0d6e0]">
             {scenario.engWeeks} wks
           </div>
         </div>
       </div>
 
-      <div className="mt-2.5 space-y-1">
+      <div className="mt-3 space-y-1.5">
         <div className="flex items-center justify-between font-mono text-[10px]">
-          <span className="text-slate-400">
-            Risk Score • Payback {scenario.paybackMonths}m
+          <span className="inline-flex items-center gap-1.5 text-[#8a8f98]">
+            <span className={`h-1.5 w-1.5 rounded-full ${riskDot}`} />
+            Risk · Payback {scenario.paybackMonths}m
           </span>
-          <span className={`font-semibold ${riskText}`}>{scenario.riskScore}/100</span>
+          <span className="font-medium text-[#d0d6e0] tabular-nums">
+            {scenario.riskScore}/100
+          </span>
         </div>
-        <div className="h-1.5 w-full rounded-full bg-slate-800 overflow-hidden">
+        <div className="h-1 w-full rounded-full bg-white/[0.07] overflow-hidden">
           <div
-            className={`h-full rounded-full transition-all duration-500 ${riskColor}`}
+            className={`h-full rounded-full transition-all duration-500 ${riskBar}`}
             style={{ width: `${scenario.riskScore}%` }}
           />
         </div>
@@ -177,94 +175,80 @@ export function ExecutiveVerdictHero({
   const { headlinePattern, debate, constraints, telemetry } = result;
   const { verdict } = debate;
 
-  const stanceMeta =
-    verdict.stance === "Targeted Offense"
-      ? {
-          badge: "border-amber-500/45 bg-amber-500/15 text-amber-300",
-          glow: "from-amber-500/[0.09] via-[#0F172A] to-[#0F172A]",
-          Icon: Flame,
-        }
-      : verdict.stance === "Disciplined Defense"
-        ? {
-            badge: "border-emerald-500/45 bg-emerald-500/15 text-emerald-300",
-            glow: "from-emerald-500/[0.09] via-[#0F172A] to-[#0F172A]",
-            Icon: Shield,
-          }
-        : {
-            badge: "border-cyan-500/45 bg-cyan-500/15 text-cyan-300",
-            glow: "from-cyan-500/[0.09] via-[#0F172A] to-[#0F172A]",
-            Icon: TrendingUp,
-          };
-
-  const StanceIcon = stanceMeta.Icon;
-
-  const threatBadge =
+  const threatDot =
     headlinePattern.threatScore >= 80
-      ? "border-rose-500/45 bg-rose-500/15 text-rose-300"
+      ? "bg-[#ef4444]"
       : headlinePattern.threatScore >= 55
-        ? "border-amber-500/45 bg-amber-500/15 text-amber-300"
-        : "border-emerald-500/40 bg-emerald-500/15 text-emerald-300";
+        ? "bg-[#f59e0b]"
+        : "bg-[#10b981]";
+
+  const stanceDot =
+    verdict.stance === "Targeted Offense"
+      ? "bg-[#f59e0b]"
+      : verdict.stance === "Disciplined Defense"
+        ? "bg-[#10b981]"
+        : "bg-[#38bdf8]";
 
   return (
-    <section
-      className={`relative rounded-2xl border border-slate-800 bg-gradient-to-br ${stanceMeta.glow} p-5 sm:p-6 shadow-2xl overflow-hidden transition-all`}
-    >
+    <section className="relative rounded-lg border border-white/[0.07] bg-[#0f1011] overflow-hidden">
       {isUpdating && (
-        <div className="absolute inset-x-0 top-0 h-0.5 bg-gradient-to-r from-transparent via-cyan-400 to-transparent animate-pulse" />
+        <div className="absolute inset-x-0 top-0 h-[2px] bg-[#0ea5e9] animate-pulse" />
       )}
 
-      {/* Top Metadata & Detected Compound Pattern Bar */}
-      <div className="flex flex-wrap items-center justify-between gap-2 pb-4 border-b border-slate-800/80">
-        <div className="flex flex-wrap items-center gap-2">
-          <span
-            className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 font-mono text-[11px] font-semibold ${threatBadge}`}
-          >
-            <AlertTriangle className="h-3 w-3" />
+      {/* Top Metadata Strip */}
+      <div className="flex flex-wrap items-center justify-between gap-2 px-5 py-3 border-b border-white/[0.06] bg-[#08090a]/40">
+        <div className="flex flex-wrap items-center gap-2.5 text-xs">
+          <span className="inline-flex items-center gap-1.5 font-medium text-[#f7f8f8]">
+            <span className={`h-2 w-2 rounded-full ${threatDot}`} />
             {headlinePattern.name}
-            <span className="opacity-80">• Threat {headlinePattern.threatScore}/100</span>
+          </span>
+          <span className="font-mono text-[11px] text-[#8a8f98] tabular-nums">
+            Threat {headlinePattern.threatScore}/100
           </span>
           {headlinePattern.channelsCorrelated.length > 0 && (
-            <span className="inline-flex items-center gap-1 rounded-full border border-slate-700/90 bg-[#070B14] px-2.5 py-1 font-mono text-[10px] text-slate-300">
-              <Layers className="h-3 w-3 text-cyan-400" />
-              {headlinePattern.channelsCorrelated.join(" + ")}
-            </span>
+            <>
+              <span className="text-[#62666d]">·</span>
+              <span className="font-mono text-[11px] text-[#8a8f98]">
+                {headlinePattern.channelsCorrelated.join(" + ")}
+              </span>
+            </>
           )}
         </div>
 
-        <div className="flex items-center gap-2 font-mono text-[11px] text-slate-400">
+        <div className="flex items-center gap-2.5 font-mono text-[11px] text-[#8a8f98] tabular-nums">
           <span>
-            <strong className="text-cyan-300">{telemetry.materialCount}</strong> signals /{" "}
-            <strong className="text-rose-300">{telemetry.noiseCount}</strong> noise blocked
+            <strong className="text-[#f7f8f8] font-medium">{telemetry.materialCount}</strong> signals
           </span>
-          <span>•</span>
+          <span className="text-[#62666d]">/</span>
+          <span>
+            <strong className="text-[#8a8f98] font-medium">{telemetry.noiseCount}</strong> noise blocked
+          </span>
+          <span className="text-[#62666d]">·</span>
           <span>{result.latencyMs}ms</span>
         </div>
       </div>
 
-      {/* Main Executive Verdict + Radial Confidence Gauge */}
-      <div className="py-4 flex flex-col md:flex-row md:items-center justify-between gap-5">
+      {/* Executive Verdict + Confidence Gauge */}
+      <div className="px-5 py-5 flex flex-col md:flex-row md:items-center justify-between gap-6">
         <div className="space-y-2.5 max-w-4xl">
           <div className="flex flex-wrap items-center gap-2">
-            <span
-              className={`inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1 font-mono text-xs font-bold uppercase tracking-wide ${stanceMeta.badge}`}
-            >
-              <StanceIcon className="h-3.5 w-3.5" />
+            <span className="inline-flex items-center gap-1.5 rounded border border-white/[0.08] bg-[#191a1b] px-2.5 py-0.5 font-mono text-[11px] font-medium text-[#f7f8f8]">
+              <span className={`h-1.5 w-1.5 rounded-full ${stanceDot}`} />
               {verdict.stance}
             </span>
-            <span className="rounded-lg border border-slate-700 bg-[#070B14] px-2.5 py-1 font-mono text-[11px] text-slate-300">
-              {constraints.companyName} • {constraints.stage} • {constraints.runwayMonths}m Runway
+            <span className="rounded border border-white/[0.06] bg-[#08090a] px-2 py-0.5 font-mono text-[11px] text-[#8a8f98]">
+              {constraints.companyName} · {constraints.stage} · {constraints.runwayMonths}m runway
             </span>
-            <span className="rounded-lg border border-slate-700 bg-[#070B14] px-2.5 py-1 font-mono text-[11px] text-violet-300 inline-flex items-center gap-1">
-              <Sparkles className="h-3 w-3" />
-              {verdict.recommendedWindowDays}-Day Action Window
+            <span className="rounded border border-white/[0.06] bg-[#08090a] px-2 py-0.5 font-mono text-[11px] text-[#8a8f98]">
+              {verdict.recommendedWindowDays}d execution window
             </span>
           </div>
 
-          <h1 className="text-lg sm:text-xl font-bold text-white leading-snug">
+          <h1 className="text-[19px] sm:text-[21px] font-semibold tracking-[-0.02em] text-[#f7f8f8] leading-snug">
             {verdict.headline}
           </h1>
 
-          <p className="text-xs sm:text-sm text-slate-300 leading-relaxed">
+          <p className="text-[13px] text-[#d0d6e0] leading-relaxed">
             {verdict.synthesis}
           </p>
         </div>
@@ -276,14 +260,14 @@ export function ExecutiveVerdictHero({
         />
       </div>
 
-      {/* 3-Column 90-Day Scenario Comparison Strip */}
-      <div className="pt-4 border-t border-slate-800/80 space-y-2.5">
+      {/* 3-Scenario 90-Day Comparison */}
+      <div className="px-5 pb-5 pt-4 border-t border-white/[0.06] space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <span className="font-mono text-[11px] font-semibold uppercase tracking-wider text-slate-400">
-            90-Day Strategic Scenario Simulation (Live What-If Responsive)
+          <span className="text-[11px] font-medium uppercase tracking-wider text-[#8a8f98]">
+            90-Day Scenario Simulation
           </span>
-          <span className="font-mono text-[10px] text-slate-500">
-            Drag Runway or flip Priority below to watch verdict &amp; projections shift live
+          <span className="font-mono text-[10px] text-[#62666d]">
+            Adjust Stage, Priority, or Runway below to re-simulate live
           </span>
         </div>
         <div className="grid grid-cols-1 md:grid-cols-3 gap-3">

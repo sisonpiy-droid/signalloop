@@ -1,6 +1,6 @@
 {
-  "generatedAt": "2026-12-01T05:21:46.312Z",
-  "engineVersion": "SignalLoop V2 War-Gaming Engine (7-Node / 3-Agent)",
+  "generatedAt": "2026-12-01T06:11:39.921Z",
+  "engineVersion": "SignalLoop V3 War-Gaming Engine (7-Node / 3-Agent)",
   "datasetSize": 24,
   "debateScenariosCount": 8,
   "summary": {
@@ -12,7 +12,8 @@
       "precision": 100,
       "recall": 100,
       "f1": 100,
-      "accuracy": 100
+      "accuracy": 100,
+      "falsePositiveNoiseRate": 0
     },
     "debateEngine": {
       "convergenceRate": 100,
@@ -22,10 +23,80 @@
       "scenarioMonotonicityRate": 100,
       "deepeningAccuracyRate": 100,
       "artifactCompletenessRate": 100,
-      "avgLatencyMs": 1.92,
-      "p95LatencyMs": 7.5
+      "avgLatencyMs": 3.77,
+      "p95LatencyMs": 14.04
     }
   },
+  "ablationStudy": [
+    {
+      "id": "naive-keyword-diff",
+      "label": "Naive Keyword Diff",
+      "subtitle": "No 4-Factor Attribution • No Pattern Correlator • Single-Pass Response",
+      "signalF1": 73.7,
+      "signalPrecision": 60.9,
+      "signalRecall": 93.3,
+      "falsePositiveNoiseRate": 100,
+      "patternDetectionRate": 0,
+      "fieldRealityRate": 0,
+      "constraintAlignmentRate": 25,
+      "deepeningAccuracyRate": 87.5,
+      "avgLatencyMs": 0.07
+    },
+    {
+      "id": "two-agent-no-deepening",
+      "label": "2-Agent Debate (No Field Reality)",
+      "subtitle": "4-Factor Filter • Offense vs Defense Only • No Correlator / No Deepening",
+      "signalF1": 100,
+      "signalPrecision": 100,
+      "signalRecall": 100,
+      "falsePositiveNoiseRate": 0,
+      "patternDetectionRate": 25,
+      "fieldRealityRate": 0,
+      "constraintAlignmentRate": 87.5,
+      "deepeningAccuracyRate": 87.5,
+      "avgLatencyMs": 0.31
+    },
+    {
+      "id": "signalloop-v3-full",
+      "label": "SignalLoop V3 Full",
+      "subtitle": "7-Node Correlator • 4-Factor Attribution • 3-Agent Debate + Deepening",
+      "signalF1": 100,
+      "signalPrecision": 100,
+      "signalRecall": 100,
+      "falsePositiveNoiseRate": 0,
+      "patternDetectionRate": 100,
+      "fieldRealityRate": 100,
+      "constraintAlignmentRate": 100,
+      "deepeningAccuracyRate": 100,
+      "avgLatencyMs": 3.77
+    }
+  ],
+  "attributionDistribution": [
+    {
+      "factor": "Revenue Impact",
+      "weightPct": 32,
+      "signalMean": 92.7,
+      "noiseMean": 10.2
+    },
+    {
+      "factor": "Moat Threat",
+      "weightPct": 26,
+      "signalMean": 91.2,
+      "noiseMean": 10.4
+    },
+    {
+      "factor": "Execution Velocity",
+      "weightPct": 22,
+      "signalMean": 96.4,
+      "noiseMean": 10.9
+    },
+    {
+      "factor": "Evidence Strength",
+      "weightPct": 20,
+      "signalMean": 95.5,
+      "noiseMean": 82.2
+    }
+  ],
   "signalCases": [
     {
       "id": "EV-01",
@@ -38,6 +109,12 @@
       "confidence": 97,
       "urgency": "High",
       "dominantDriver": "Revenue Impact (99/100)",
+      "factors": {
+        "revenueImpact": 99,
+        "moatThreat": 76,
+        "executionVelocity": 99,
+        "evidenceStrength": 97
+      },
       "passed": true
     },
     {
@@ -51,6 +128,12 @@
       "confidence": 97,
       "urgency": "High",
       "dominantDriver": "Revenue Impact (99/100)",
+      "factors": {
+        "revenueImpact": 99,
+        "moatThreat": 94,
+        "executionVelocity": 99,
+        "evidenceStrength": 97
+      },
       "passed": true
     },
     {
@@ -64,6 +147,12 @@
       "confidence": 97,
       "urgency": "High",
       "dominantDriver": "Revenue Impact (99/100)",
+      "factors": {
+        "revenueImpact": 99,
+        "moatThreat": 98,
+        "executionVelocity": 99,
+        "evidenceStrength": 97
+      },
       "passed": true
     },
     {
@@ -77,6 +166,12 @@
       "confidence": 97,
       "urgency": "High",
       "dominantDriver": "Revenue Impact (99/100)",
+      "factors": {
+        "revenueImpact": 99,
+        "moatThreat": 76,
+        "executionVelocity": 99,
+        "evidenceStrength": 97
+      },
       "passed": true
     },
     {
@@ -90,6 +185,12 @@
       "confidence": 97,
       "urgency": "High",
       "dominantDriver": "Revenue Impact (99/100)",
+      "factors": {
+        "revenueImpact": 99,
+        "moatThreat": 86,
+        "executionVelocity": 99,
+        "evidenceStrength": 97
+      },
       "passed": true
     },
     {
@@ -103,6 +204,12 @@
       "confidence": 97,
       "urgency": "High",
       "dominantDriver": "Moat Threat (99/100)",
+      "factors": {
+        "revenueImpact": 80,
+        "moatThreat": 99,
+        "executionVelocity": 94,
+        "evidenceStrength": 97
+      },
       "passed": true
     },
     {
@@ -116,6 +223,12 @@
       "confidence": 97,
       "urgency": "High",
       "dominantDriver": "Revenue Impact (99/100)",
+      "factors": {
+        "revenueImpact": 99,
+        "moatThreat": 84,
+        "executionVelocity": 99,
+        "evidenceStrength": 97
+      },
       "passed": true
     },
     {
@@ -129,6 +242,12 @@
       "confidence": 97,
       "urgency": "High",
       "dominantDriver": "Moat Threat (99/100)",
+      "factors": {
+        "revenueImpact": 86,
+        "moatThreat": 99,
+        "executionVelocity": 92,
+        "evidenceStrength": 97
+      },
       "passed": true
     },
     {
@@ -142,6 +261,12 @@
       "confidence": 97,
       "urgency": "High",
       "dominantDriver": "Revenue Impact (99/100)",
+      "factors": {
+        "revenueImpact": 99,
+        "moatThreat": 80,
+        "executionVelocity": 99,
+        "evidenceStrength": 97
+      },
       "passed": true
     },
     {
@@ -155,6 +280,12 @@
       "confidence": 84,
       "urgency": "High",
       "dominantDriver": "Moat Threat (96/100)",
+      "factors": {
+        "revenueImpact": 68,
+        "moatThreat": 96,
+        "executionVelocity": 82,
+        "evidenceStrength": 84
+      },
       "passed": true
     },
     {
@@ -168,6 +299,12 @@
       "confidence": 97,
       "urgency": "High",
       "dominantDriver": "Moat Threat (99/100)",
+      "factors": {
+        "revenueImpact": 92,
+        "moatThreat": 99,
+        "executionVelocity": 99,
+        "evidenceStrength": 97
+      },
       "passed": true
     },
     {
@@ -181,6 +318,12 @@
       "confidence": 97,
       "urgency": "High",
       "dominantDriver": "Revenue Impact (99/100)",
+      "factors": {
+        "revenueImpact": 99,
+        "moatThreat": 99,
+        "executionVelocity": 99,
+        "evidenceStrength": 97
+      },
       "passed": true
     },
     {
@@ -194,6 +337,12 @@
       "confidence": 84,
       "urgency": "Low",
       "dominantDriver": "Cosmetic Noise Penalty (-45 pts)",
+      "factors": {
+        "revenueImpact": 8,
+        "moatThreat": 8,
+        "executionVelocity": 8,
+        "evidenceStrength": 84
+      },
       "passed": true
     },
     {
@@ -207,6 +356,12 @@
       "confidence": 84,
       "urgency": "Low",
       "dominantDriver": "Cosmetic Noise Penalty (-45 pts)",
+      "factors": {
+        "revenueImpact": 8,
+        "moatThreat": 8,
+        "executionVelocity": 8,
+        "evidenceStrength": 84
+      },
       "passed": true
     },
     {
@@ -220,6 +375,12 @@
       "confidence": 84,
       "urgency": "Low",
       "dominantDriver": "Cosmetic Noise Penalty (-45 pts)",
+      "factors": {
+        "revenueImpact": 8,
+        "moatThreat": 8,
+        "executionVelocity": 8,
+        "evidenceStrength": 84
+      },
       "passed": true
     },
     {
@@ -233,6 +394,12 @@
       "confidence": 84,
       "urgency": "Low",
       "dominantDriver": "Cosmetic Noise Penalty (-28 pts)",
+      "factors": {
+        "revenueImpact": 8,
+        "moatThreat": 8,
+        "executionVelocity": 8,
+        "evidenceStrength": 84
+      },
       "passed": true
     },
     {
@@ -246,6 +413,12 @@
       "confidence": 76,
       "urgency": "Low",
       "dominantDriver": "Cosmetic Noise Penalty (-45 pts)",
+      "factors": {
+        "revenueImpact": 8,
+        "moatThreat": 8,
+        "executionVelocity": 8,
+        "evidenceStrength": 76
+      },
       "passed": true
     },
     {
@@ -259,6 +432,12 @@
       "confidence": 76,
       "urgency": "Low",
       "dominantDriver": "Cosmetic Noise Penalty (-28 pts)",
+      "factors": {
+        "revenueImpact": 8,
+        "moatThreat": 8,
+        "executionVelocity": 8,
+        "evidenceStrength": 76
+      },
       "passed": true
     },
     {
@@ -272,6 +451,12 @@
       "confidence": 84,
       "urgency": "Low",
       "dominantDriver": "Cosmetic Noise Penalty (-45 pts)",
+      "factors": {
+        "revenueImpact": 8,
+        "moatThreat": 8,
+        "executionVelocity": 8,
+        "evidenceStrength": 84
+      },
       "passed": true
     },
     {
@@ -285,6 +470,12 @@
       "confidence": 84,
       "urgency": "Low",
       "dominantDriver": "Cosmetic Noise Penalty (-24 pts)",
+      "factors": {
+        "revenueImpact": 28,
+        "moatThreat": 30,
+        "executionVelocity": 34,
+        "evidenceStrength": 84
+      },
       "passed": true
     },
     {
@@ -298,6 +489,12 @@
       "confidence": 88,
       "urgency": "High",
       "dominantDriver": "Moat Threat (99/100)",
+      "factors": {
+        "revenueImpact": 88,
+        "moatThreat": 99,
+        "executionVelocity": 96,
+        "evidenceStrength": 88
+      },
       "passed": true
     },
     {
@@ -311,6 +508,12 @@
       "confidence": 97,
       "urgency": "High",
       "dominantDriver": "Moat Threat (99/100)",
+      "factors": {
+        "revenueImpact": 86,
+        "moatThreat": 99,
+        "executionVelocity": 92,
+        "evidenceStrength": 97
+      },
       "passed": true
     },
     {
@@ -324,6 +527,12 @@
       "confidence": 97,
       "urgency": "High",
       "dominantDriver": "Revenue Impact (99/100)",
+      "factors": {
+        "revenueImpact": 99,
+        "moatThreat": 84,
+        "executionVelocity": 99,
+        "evidenceStrength": 97
+      },
       "passed": true
     },
     {
@@ -337,6 +546,12 @@
       "confidence": 84,
       "urgency": "Low",
       "dominantDriver": "Cosmetic Noise Penalty (-45 pts)",
+      "factors": {
+        "revenueImpact": 8,
+        "moatThreat": 8,
+        "executionVelocity": 8,
+        "evidenceStrength": 84
+      },
       "passed": true
     }
   ],
@@ -354,7 +569,7 @@
       "scenarioMonotonic": true,
       "deepeningTriggered": false,
       "expectDeepening": false,
-      "latencyMs": 7.5,
+      "latencyMs": 14.04,
       "passed": true
     },
     {
@@ -370,7 +585,7 @@
       "scenarioMonotonic": true,
       "deepeningTriggered": false,
       "expectDeepening": false,
-      "latencyMs": 2.19,
+      "latencyMs": 2.52,
       "passed": true
     },
     {
@@ -386,7 +601,7 @@
       "scenarioMonotonic": true,
       "deepeningTriggered": false,
       "expectDeepening": false,
-      "latencyMs": 1.6,
+      "latencyMs": 3.16,
       "passed": true
     },
     {
@@ -402,7 +617,7 @@
       "scenarioMonotonic": true,
       "deepeningTriggered": false,
       "expectDeepening": false,
-      "latencyMs": 1.08,
+      "latencyMs": 2.75,
       "passed": true
     },
     {
@@ -418,7 +633,7 @@
       "scenarioMonotonic": true,
       "deepeningTriggered": false,
       "expectDeepening": false,
-      "latencyMs": 0.97,
+      "latencyMs": 2.03,
       "passed": true
     },
     {
@@ -434,7 +649,7 @@
       "scenarioMonotonic": true,
       "deepeningTriggered": true,
       "expectDeepening": true,
-      "latencyMs": 0.88,
+      "latencyMs": 1.42,
       "passed": true
     },
     {
@@ -450,7 +665,7 @@
       "scenarioMonotonic": true,
       "deepeningTriggered": false,
       "expectDeepening": false,
-      "latencyMs": 0.73,
+      "latencyMs": 2.68,
       "passed": true
     },
     {
@@ -466,7 +681,7 @@
       "scenarioMonotonic": true,
       "deepeningTriggered": false,
       "expectDeepening": false,
-      "latencyMs": 0.44,
+      "latencyMs": 1.6,
       "passed": true
     }
   ]

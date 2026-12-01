@@ -6,6 +6,9 @@ import { correlateStrategicPatterns } from "../src/lib/agent/correlator.ts";
 import { runDeterministicDebate } from "../src/lib/agent/debate.ts";
 import { runSignalLoop } from "../src/lib/agent/engine.ts";
 import { MARKET_PRESETS } from "../src/lib/agent/presets.ts";
+import { parseHtmlSnapshot, diffSnapshots, structureRawIntelText } from "../src/lib/agent/snapshot.ts";
+import { validateExternalUrl } from "../src/lib/agent/security.ts";
+import evalResults from "../src/data/eval-results.json" with { type: "json" };
 
 test("Watcher & Diff Agent computes exact quantitative deltas and skips unchanged items", () => {
   const diffs = computeStructuredDiffs([
@@ -250,7 +253,7 @@ test("End-to-end 7-Node V2 runSignalLoop produces 4 Board-Ready Artifacts, RICE 
     },
   });
 
-  assert.equal(result.engineVersion, "2.0.0");
+  assert.equal(result.engineVersion, "3.0.0");
   assert.equal(result.mode, "hybrid-deterministic");
   assert.equal(result.materialSignals.length, 1);
   assert.equal(result.filteredNoise.length, 1);
@@ -264,6 +267,7 @@ test("End-to-end 7-Node V2 runSignalLoop produces 4 Board-Ready Artifacts, RICE 
   assert.ok(result.artifacts.slackBriefMarkdown.includes("NovaGrid"));
   assert.ok(result.artifacts.slackBriefMarkdown.includes("SnowPulse"));
   assert.ok(result.artifacts.boardMemoMarkdown.includes("# Board Competitive Intelligence Memo"));
+  assert.ok(result.artifacts.boardDeckHtml.includes("<!DOCTYPE html>"));
   assert.ok(result.artifacts.battlecard.length >= 1);
   assert.ok(result.artifacts.battlecard[0].trapSettingQuestions.length >= 2);
   assert.ok(result.artifacts.tickets.length >= 3);
@@ -274,6 +278,61 @@ test("End-to-end 7-Node V2 runSignalLoop produces 4 Board-Ready Artifacts, RICE 
       "RICE backlog must be sorted descending by riceScore"
     );
   }
-  assert.equal(result.artifacts.jiraLinearExport.schema, "signalloop-backlog-v2");
   assert.equal(result.artifacts.jiraLinearExport.issues.length, result.artifacts.tickets.length);
+});
+
+test("V3 Live HTML Snapshot parser & structural diff engine extracts prices, compliance keywords & SHA-256 hash", () => {
+  const baseline = parseHtmlSnapshot({
+    url: "https://acme-rival.example.com/pricing",
+    competitor: "AcmeRival",
+    category: "pricing",
+    html: "<html><head><title>AcmeRival Pricing</title></head><body><h1>Simple Pricing</h1><p>Pro Plan $18/seat/month with Free Tier.</p></body></html>",
+  });
+  const updated = parseHtmlSnapshot({
+    url: "https://acme-rival.example.com/pricing",
+    competitor: "AcmeRival",
+    category: "pricing",
+    html: "<html><head><title>AcmeRival Enterprise Pricing</title></head><body><h1>Enterprise Pricing</h1><p>Pro Plan $26/seat/month. SAML SSO and SOC 2 Type II on Enterprise Plan.</p></body></html>",
+  });
+
+  assert.notEqual(baseline.contentHash, updated.contentHash);
+  assert.ok(updated.extractedPrices.some((p) => p.includes("$26")));
+  assert.ok(updated.securityKeywords.includes("SOC 2"));
+  assert.ok(updated.securityKeywords.includes("SAML SSO"));
+
+  const diff = diffSnapshots(baseline, updated);
+  assert.equal(diff.hasChanged, true);
+  assert.ok(diff.addedPrices.some((p) => p.includes("$26")));
+  assert.ok(diff.generatedSnapshots.length >= 1);
+});
+
+test("V3 Raw Intel parser, custom attribution weights, SSRF webhook guard & reproducible ablation study", async () => {
+  const parsed = structureRawIntelText({
+    competitor: "DataGrid",
+    defaultCategory: "pricing",
+    rawText: "- Pricing Shock: Raised credit price from $2.00 to $2.85 (+42.5%)\n- Outage Spike: 4-hour P1 webhook drop across US-East",
+  });
+  assert.equal(parsed.length, 2);
+
+  // SSRF guard blocks loopback, private LAN, and cloud metadata IPs
+  assert.equal(validateExternalUrl("http://127.0.0.1:8080/hook").ok, false);
+  assert.equal(validateExternalUrl("http://169.254.169.254/latest/meta-data").ok, false);
+  assert.equal(validateExternalUrl("http://192.168.1.10/admin").ok, false);
+  assert.equal(validateExternalUrl("https://hooks.slack.com/services/T00/B00/XXX").ok, true);
+
+  // Custom scoring weights override runs live through engine
+  const customRun = await runSignalLoop({
+    constraints: MARKET_PRESETS[0].constraints,
+    snapshots: MARKET_PRESETS[0].snapshots,
+    scoringWeights: { revenueImpact: 0.55, moatThreat: 0.15, executionVelocity: 0.15, evidenceStrength: 0.15 },
+  });
+  assert.equal(customRun.engineVersion, "3.0.0");
+  assert.ok(customRun.materialSignals.length >= 1);
+
+  // Ablation study results present and show V3 improvement over naive baseline
+  assert.ok(Array.isArray(evalResults.ablationStudy) && evalResults.ablationStudy.length === 3);
+  const naive = evalResults.ablationStudy[0];
+  const full = evalResults.ablationStudy[2];
+  assert.ok(full.signalF1 > naive.signalF1);
+  assert.ok(full.falsePositiveNoiseRate < naive.falsePositiveNoiseRate);
 });

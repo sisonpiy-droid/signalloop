@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { BusinessImpactCard } from "./BusinessImpactCard";
 import {
   Activity,
   AlertCircle,
@@ -654,6 +655,8 @@ export function HowToUseView({
           </div>
         </div>
       </section>
+
+      <BusinessImpactCard />
     </div>
   );
 }

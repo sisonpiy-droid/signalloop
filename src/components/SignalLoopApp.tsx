@@ -83,7 +83,7 @@ const NAV_TABS: Array<{
   label: string;
   icon: React.ComponentType<{ className?: string }>;
 }> = [
-  { id: "guide", label: "Home", icon: BookOpen },
+  { id: "guide", label: "How to Use", icon: BookOpen },
   { id: "war-room", label: "War Room", icon: Activity },
   { id: "watchlist", label: "Watchlist", icon: Globe },
   { id: "ingest", label: "Ingest Intel", icon: FileInput },

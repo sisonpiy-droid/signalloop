@@ -74,6 +74,7 @@ import { SettingsView } from "./SettingsView";
 import { StrategyOpsStudio } from "./StrategyOpsStudio";
 import {
   AscensionPlatformDock,
+  openEvidenceInspector,
   type PlatformTheme,
 } from "./platform/AscensionPlatformDock";
 import type { UxLayer } from "@/lib/platform/types";
@@ -1441,8 +1442,15 @@ export function SignalLoopApp({
                                     style={{ width: `${sig.materialityScore}%` }}
                                   />
                                 </div>
-                                <div className="flex items-center justify-between font-mono text-[10px] text-[#7C8DB5]">
-                                  <span>Conf {sig.evidenceConfidence}%</span>
+                                <div className="flex items-center justify-between gap-2 font-mono text-[10px] text-[#7C8DB5]">
+                                  <button
+                                    type="button"
+                                    onClick={() => openEvidenceInspector(sig.competitor)}
+                                    title={`Inspect ${sig.competitor} evidence provenance`}
+                                    className="text-[#34D399] hover:text-[#6EE7B7] hover:underline transition cursor-pointer"
+                                  >
+                                    Conf {sig.evidenceConfidence}% · Provenance
+                                  </button>
                                   <button
                                     type="button"
                                     onClick={() =>

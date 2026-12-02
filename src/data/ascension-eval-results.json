@@ -1,13 +1,13 @@
 {
-  "generatedAt": "2026-12-02T10:17:15.764Z",
+  "generatedAt": "2026-12-02T11:31:31.328Z",
   "suite": "SignalLoop Project Ascension Unseen Adversarial Evaluation",
   "version": "ascension-1.0",
   "totalCases": 12,
   "passedCases": 12,
   "failedCases": 0,
   "passRatePct": 100,
-  "avgLatencyMs": 51.69,
-  "p95LatencyMs": 346.78,
+  "avgLatencyMs": 140.94,
+  "p95LatencyMs": 1122.65,
   "categorySummary": {
     "noise_rejection": {
       "total": 2,
@@ -46,7 +46,7 @@
       "category": "noise_rejection",
       "title": "Reject disguised pricing-page CSS, card shadow & holiday banner trap",
       "passed": true,
-      "latencyMs": 5.2,
+      "latencyMs": 4.14,
       "metrics": {
         "classification": "noise",
         "materialityScore": 12,
@@ -59,7 +59,7 @@
       "category": "noise_rejection",
       "title": "Reject routine changelog dependency bump & conference PR booth trap",
       "passed": true,
-      "latencyMs": 1.53,
+      "latencyMs": 1.39,
       "metrics": {
         "classification": "noise",
         "materialityScore": 12
@@ -71,7 +71,7 @@
       "category": "multi_source_detection",
       "title": "Detect unseen Supply-Chain SaaS coordinated upmarket pivot (Pricing + Hiring + SOC2 Gate)",
       "passed": true,
-      "latencyMs": 2.5,
+      "latencyMs": 2.52,
       "metrics": {
         "materialCount": 3,
         "headlineArchetype": "upmarket-pivot",
@@ -89,7 +89,7 @@
       "category": "multi_source_detection",
       "title": "Detect unseen MedTech Infra price-hike + P0 HIPAA outage incumbent fragility",
       "passed": true,
-      "latencyMs": 1,
+      "latencyMs": 0.81,
       "metrics": {
         "materialCount": 2,
         "headlineArchetype": "incumbent-fragility",
@@ -103,7 +103,7 @@
       "category": "sha256_deduplication",
       "title": "Suppress exact duplicate webpage capture with identical SHA-256 content hash",
       "passed": true,
-      "latencyMs": 21.46,
+      "latencyMs": 21.81,
       "metrics": {
         "firstDeduplicated": false,
         "secondDeduplicated": true,
@@ -118,7 +118,7 @@
       "category": "sha256_deduplication",
       "title": "Suppress republished duplicate announcement with volatile timestamp, then detect genuine price/compliance delta",
       "passed": true,
-      "latencyMs": 21.85,
+      "latencyMs": 26.62,
       "metrics": {
         "mirrorSuppressed": true,
         "mirrorReason": "duplicate_announcement_hash",
@@ -139,7 +139,7 @@
       "category": "unsupported_inference_rejection",
       "title": "Reject reactive 20% price-cut inference backed by thin win-loss evidence (1 loss + 1 anecdote)",
       "passed": true,
-      "latencyMs": 60.99,
+      "latencyMs": 1122.65,
       "metrics": {
         "supported": false,
         "status": "unsupported_thin_evidence",
@@ -153,7 +153,7 @@
       "category": "unsupported_inference_rejection",
       "title": "Reject pricing panic inference actively contradicted by 4 enterprise reliability wins & 0 pricing losses",
       "passed": true,
-      "latencyMs": 59.12,
+      "latencyMs": 72.34,
       "metrics": {
         "status": "contradicted_by_winloss",
         "supportingDealCount": 0,
@@ -167,7 +167,7 @@
       "category": "unsupported_inference_rejection",
       "title": "Positive control: accept pricing counter-experiment when backed by >=3 verified pricing losses + rival signal",
       "passed": true,
-      "latencyMs": 49.7,
+      "latencyMs": 59.78,
       "metrics": {
         "supported": true,
         "status": "supported",
@@ -182,9 +182,9 @@
       "category": "outcome_attribution",
       "title": "Validated experiment closes Loop E with measured epistemic separation & procedural memory",
       "passed": true,
-      "latencyMs": 27.8,
+      "latencyMs": 40.71,
       "metrics": {
-        "linkedOutcomeId": "out_b9054060e4",
+        "linkedOutcomeId": "out_d7b4481217",
         "measuredCount": 1,
         "estimatedCount": 0,
         "measuredMinutesRecovered": 210,
@@ -197,7 +197,7 @@
       "category": "outcome_attribution",
       "title": "Invalidated experiment logs rework & episodic correction without mutating core policies",
       "passed": true,
-      "latencyMs": 22.38,
+      "latencyMs": 34.28,
       "metrics": {
         "reworkRequired": true,
         "recommendationAccepted": false,
@@ -211,7 +211,7 @@
       "category": "cross_tenant_isolation",
       "title": "Enforce strict multi-tenant data isolation (Orion vs Zephyr) + RBAC experiment approval & restricted room ACL",
       "passed": true,
-      "latencyMs": 346.78,
+      "latencyMs": 304.18,
       "metrics": {
         "zeroTenantLeak": true,
         "analystApprovalBlocked": true,

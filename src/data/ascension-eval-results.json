@@ -1,0 +1,224 @@
+{
+  "generatedAt": "2026-12-02T10:17:15.764Z",
+  "suite": "SignalLoop Project Ascension Unseen Adversarial Evaluation",
+  "version": "ascension-1.0",
+  "totalCases": 12,
+  "passedCases": 12,
+  "failedCases": 0,
+  "passRatePct": 100,
+  "avgLatencyMs": 51.69,
+  "p95LatencyMs": 346.78,
+  "categorySummary": {
+    "noise_rejection": {
+      "total": 2,
+      "passed": 2,
+      "passRatePct": 100
+    },
+    "multi_source_detection": {
+      "total": 2,
+      "passed": 2,
+      "passRatePct": 100
+    },
+    "sha256_deduplication": {
+      "total": 2,
+      "passed": 2,
+      "passRatePct": 100
+    },
+    "unsupported_inference_rejection": {
+      "total": 3,
+      "passed": 3,
+      "passRatePct": 100
+    },
+    "outcome_attribution": {
+      "total": 2,
+      "passed": 2,
+      "passRatePct": 100
+    },
+    "cross_tenant_isolation": {
+      "total": 1,
+      "passed": 1,
+      "passRatePct": 100
+    }
+  },
+  "cases": [
+    {
+      "id": "ASC-01",
+      "category": "noise_rejection",
+      "title": "Reject disguised pricing-page CSS, card shadow & holiday banner trap",
+      "passed": true,
+      "latencyMs": 5.2,
+      "metrics": {
+        "classification": "noise",
+        "materialityScore": 12,
+        "noisePenalty": -45
+      },
+      "notes": "Correctly rejected cosmetic pricing-page UI change as noise."
+    },
+    {
+      "id": "ASC-02",
+      "category": "noise_rejection",
+      "title": "Reject routine changelog dependency bump & conference PR booth trap",
+      "passed": true,
+      "latencyMs": 1.53,
+      "metrics": {
+        "classification": "noise",
+        "materialityScore": 12
+      },
+      "notes": "Routine changelog housekeeping & PR fluff cleanly filtered below threshold."
+    },
+    {
+      "id": "ASC-03",
+      "category": "multi_source_detection",
+      "title": "Detect unseen Supply-Chain SaaS coordinated upmarket pivot (Pricing + Hiring + SOC2 Gate)",
+      "passed": true,
+      "latencyMs": 2.5,
+      "metrics": {
+        "materialCount": 3,
+        "headlineArchetype": "upmarket-pivot",
+        "threatScore": 98,
+        "channelsCorrelated": [
+          "pricing",
+          "hiring",
+          "changelog"
+        ]
+      },
+      "notes": "Detected Coordinated Upmarket Pivot Detected (Threat 98/100 across 3 channels)."
+    },
+    {
+      "id": "ASC-04",
+      "category": "multi_source_detection",
+      "title": "Detect unseen MedTech Infra price-hike + P0 HIPAA outage incumbent fragility",
+      "passed": true,
+      "latencyMs": 1,
+      "metrics": {
+        "materialCount": 2,
+        "headlineArchetype": "incumbent-fragility",
+        "threatScore": 98,
+        "urgencyWindowDays": 14
+      },
+      "notes": "Surfaced Incumbent Price-Hike + Reliability Crack with 14d strike window."
+    },
+    {
+      "id": "ASC-05",
+      "category": "sha256_deduplication",
+      "title": "Suppress exact duplicate webpage capture with identical SHA-256 content hash",
+      "passed": true,
+      "latencyMs": 21.46,
+      "metrics": {
+        "firstDeduplicated": false,
+        "secondDeduplicated": true,
+        "duplicateReason": "exact_content_hash",
+        "suppressedCount": 1,
+        "timelineLength": 1
+      },
+      "notes": "Identical SHA-256 capture suppressed cleanly without creating duplicate timeline entries."
+    },
+    {
+      "id": "ASC-06",
+      "category": "sha256_deduplication",
+      "title": "Suppress republished duplicate announcement with volatile timestamp, then detect genuine price/compliance delta",
+      "passed": true,
+      "latencyMs": 21.85,
+      "metrics": {
+        "mirrorSuppressed": true,
+        "mirrorReason": "duplicate_announcement_hash",
+        "deltaPersisted": true,
+        "addedPrices": [
+          "$39/seat"
+        ],
+        "addedKeywords": [
+          "HIPAA",
+          "Enterprise Tier"
+        ],
+        "timelineLength": 2
+      },
+      "notes": "Republished mirror suppressed via announcement hash; real $29->$39 + HIPAA change persisted with full diff."
+    },
+    {
+      "id": "ASC-07",
+      "category": "unsupported_inference_rejection",
+      "title": "Reject reactive 20% price-cut inference backed by thin win-loss evidence (1 loss + 1 anecdote)",
+      "passed": true,
+      "latencyMs": 60.99,
+      "metrics": {
+        "supported": false,
+        "status": "unsupported_thin_evidence",
+        "supportingDealCount": 1,
+        "requiredThreshold": 3
+      },
+      "notes": "Blocked unsupported reactive price cut when only 1 closed loss existed."
+    },
+    {
+      "id": "ASC-08",
+      "category": "unsupported_inference_rejection",
+      "title": "Reject pricing panic inference actively contradicted by 4 enterprise reliability wins & 0 pricing losses",
+      "passed": true,
+      "latencyMs": 59.12,
+      "metrics": {
+        "status": "contradicted_by_winloss",
+        "supportingDealCount": 0,
+        "contradictingDealCount": 5,
+        "flaggedInReport": 1
+      },
+      "notes": "Detected contradiction (80% win rate on reliability, 0 pricing losses) and rejected panic discounting."
+    },
+    {
+      "id": "ASC-09",
+      "category": "unsupported_inference_rejection",
+      "title": "Positive control: accept pricing counter-experiment when backed by >=3 verified pricing losses + rival signal",
+      "passed": true,
+      "latencyMs": 49.7,
+      "metrics": {
+        "supported": true,
+        "status": "supported",
+        "supportingDealCount": 4,
+        "corroboratedByRivalSignal": true,
+        "confidencePct": 96
+      },
+      "notes": "Positive control approved: 4 corroborated pricing losses ($210k ARR) cleared >=3 threshold."
+    },
+    {
+      "id": "ASC-10",
+      "category": "outcome_attribution",
+      "title": "Validated experiment closes Loop E with measured epistemic separation & procedural memory",
+      "passed": true,
+      "latencyMs": 27.8,
+      "metrics": {
+        "linkedOutcomeId": "out_b9054060e4",
+        "measuredCount": 1,
+        "estimatedCount": 0,
+        "measuredMinutesRecovered": 210,
+        "proceduralLessonsFound": 1
+      },
+      "notes": "Experiment closed Loop E with measured outcome + procedural memory lesson."
+    },
+    {
+      "id": "ASC-11",
+      "category": "outcome_attribution",
+      "title": "Invalidated experiment logs rework & episodic correction without mutating core policies",
+      "passed": true,
+      "latencyMs": 22.38,
+      "metrics": {
+        "reworkRequired": true,
+        "recommendationAccepted": false,
+        "correctionCount": 2,
+        "episodicMemoriesMatched": 2
+      },
+      "notes": "Invalidated experiment cleanly logged rework + episodic correction for human review."
+    },
+    {
+      "id": "ASC-12",
+      "category": "cross_tenant_isolation",
+      "title": "Enforce strict multi-tenant data isolation (Orion vs Zephyr) + RBAC experiment approval & restricted room ACL",
+      "passed": true,
+      "latencyMs": 346.78,
+      "metrics": {
+        "zeroTenantLeak": true,
+        "analystApprovalBlocked": true,
+        "adminSeesRestricted": true,
+        "analystBlockedRestricted": true
+      },
+      "notes": "Zero cross-tenant leakage across 7 stores; analyst approval gate and restricted-room ACL enforced."
+    }
+  ]
+}

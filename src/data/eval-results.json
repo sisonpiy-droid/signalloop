@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-01T06:11:39.921Z",
+  "generatedAt": "2026-12-02T10:17:13.185Z",
   "engineVersion": "SignalLoop V3 War-Gaming Engine (7-Node / 3-Agent)",
   "datasetSize": 24,
   "debateScenariosCount": 8,
@@ -23,8 +23,8 @@
       "scenarioMonotonicityRate": 100,
       "deepeningAccuracyRate": 100,
       "artifactCompletenessRate": 100,
-      "avgLatencyMs": 3.77,
-      "p95LatencyMs": 14.04
+      "avgLatencyMs": 3.74,
+      "p95LatencyMs": 14.27
     }
   },
   "ablationStudy": [
@@ -40,7 +40,7 @@
       "fieldRealityRate": 0,
       "constraintAlignmentRate": 25,
       "deepeningAccuracyRate": 87.5,
-      "avgLatencyMs": 0.07
+      "avgLatencyMs": 0.04
     },
     {
       "id": "two-agent-no-deepening",
@@ -54,7 +54,7 @@
       "fieldRealityRate": 0,
       "constraintAlignmentRate": 87.5,
       "deepeningAccuracyRate": 87.5,
-      "avgLatencyMs": 0.31
+      "avgLatencyMs": 0.21
     },
     {
       "id": "signalloop-v3-full",
@@ -68,7 +68,7 @@
       "fieldRealityRate": 100,
       "constraintAlignmentRate": 100,
       "deepeningAccuracyRate": 100,
-      "avgLatencyMs": 3.77
+      "avgLatencyMs": 3.74
     }
   ],
   "attributionDistribution": [
@@ -569,7 +569,7 @@
       "scenarioMonotonic": true,
       "deepeningTriggered": false,
       "expectDeepening": false,
-      "latencyMs": 14.04,
+      "latencyMs": 14.27,
       "passed": true
     },
     {
@@ -585,7 +585,7 @@
       "scenarioMonotonic": true,
       "deepeningTriggered": false,
       "expectDeepening": false,
-      "latencyMs": 2.52,
+      "latencyMs": 2.95,
       "passed": true
     },
     {
@@ -601,7 +601,7 @@
       "scenarioMonotonic": true,
       "deepeningTriggered": false,
       "expectDeepening": false,
-      "latencyMs": 3.16,
+      "latencyMs": 2.99,
       "passed": true
     },
     {
@@ -617,7 +617,7 @@
       "scenarioMonotonic": true,
       "deepeningTriggered": false,
       "expectDeepening": false,
-      "latencyMs": 2.75,
+      "latencyMs": 2.23,
       "passed": true
     },
     {
@@ -633,7 +633,7 @@
       "scenarioMonotonic": true,
       "deepeningTriggered": false,
       "expectDeepening": false,
-      "latencyMs": 2.03,
+      "latencyMs": 2,
       "passed": true
     },
     {
@@ -649,7 +649,7 @@
       "scenarioMonotonic": true,
       "deepeningTriggered": true,
       "expectDeepening": true,
-      "latencyMs": 1.42,
+      "latencyMs": 1.69,
       "passed": true
     },
     {
@@ -665,7 +665,7 @@
       "scenarioMonotonic": true,
       "deepeningTriggered": false,
       "expectDeepening": false,
-      "latencyMs": 2.68,
+      "latencyMs": 2.76,
       "passed": true
     },
     {
@@ -681,7 +681,7 @@
       "scenarioMonotonic": true,
       "deepeningTriggered": false,
       "expectDeepening": false,
-      "latencyMs": 1.6,
+      "latencyMs": 1.01,
       "passed": true
     }
   ]

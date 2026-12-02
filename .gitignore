@@ -9,3 +9,6 @@ out
 next-env.d.ts
 
 .vercel
+
+# Project Ascension local server store
+.ascension-data/

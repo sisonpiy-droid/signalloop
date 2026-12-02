@@ -35,11 +35,13 @@ function computeThreatRadarAxes(result: AnalysisResult): RadarAxis[] {
   const pricingScore =
     pricingItems.length > 0
       ? clamp(
-          Math.max(...pricingItems.map((s) => s.materialityScore * 0.65 + s.attribution.revenueImpact * 0.42)),
-          28,
-          98
+          (avgOf(pricingItems, (s) => s.materialityScore) ?? 60) * 0.45 +
+            (avgOf(pricingItems, (s) => s.attribution.revenueImpact) ?? 65) * 0.43 +
+            Math.min(12, pricingItems.length * 5),
+          32,
+          96
         )
-      : clamp((avgOf(material, (s) => s.attribution.revenueImpact) ?? 32) * 0.72, 22, 85);
+      : clamp((avgOf(material, (s) => s.attribution.revenueImpact) ?? 32) * 0.62, 22, 68);
 
   const productItems = material.filter(
     (s) => s.category === "changelog" || s.category === "packaging"
@@ -47,44 +49,39 @@ function computeThreatRadarAxes(result: AnalysisResult): RadarAxis[] {
   const productScore =
     productItems.length > 0
       ? clamp(
-          Math.max(
-            ...productItems.map(
-              (s) => s.materialityScore * 0.62 + s.attribution.executionVelocity * 0.44
-            )
-          ),
-          28,
-          98
+          (avgOf(productItems, (s) => s.materialityScore) ?? 55) * 0.42 +
+            (avgOf(productItems, (s) => s.attribution.executionVelocity) ?? 58) * 0.42 +
+            Math.min(10, productItems.length * 4),
+          30,
+          92
         )
-      : clamp((avgOf(material, (s) => s.attribution.executionVelocity) ?? 30) * 0.74, 22, 82);
+      : clamp((avgOf(material, (s) => s.attribution.executionVelocity) ?? 34) * 0.68, 26, 72);
 
   const moatItems = material.filter(
-    (s) =>
-      s.category === "packaging" ||
-      s.category === "changelog" ||
-      s.attribution.moatThreat >= 60
+    (s) => s.category === "packaging" || s.attribution.moatThreat >= 70
   );
   const moatScore =
     moatItems.length > 0
       ? clamp(
-          Math.max(...moatItems.map((s) => s.attribution.moatThreat * 0.75 + s.materialityScore * 0.28)),
-          26,
-          98
+          (avgOf(moatItems, (s) => s.attribution.moatThreat) ?? 55) * 0.56 +
+            (avgOf(moatItems, (s) => s.materialityScore) ?? 55) * 0.28 +
+            Math.min(8, moatItems.length * 3),
+          28,
+          90
         )
-      : clamp((avgOf(all, (s) => s.attribution.moatThreat) ?? 30) + headlineBoost, 24, 80);
+      : clamp((avgOf(all, (s) => s.attribution.moatThreat) ?? 34) * 0.78 + headlineBoost, 24, 68);
 
   const hiringItems = material.filter((s) => s.category === "hiring");
   const hiringScore =
     hiringItems.length > 0
       ? clamp(
-          Math.max(
-            ...hiringItems.map(
-              (s) => s.materialityScore * 0.72 + s.attribution.moatThreat * 0.34
-            )
-          ),
-          30,
-          96
+          (avgOf(hiringItems, (s) => s.materialityScore) ?? 52) * 0.46 +
+            (avgOf(hiringItems, (s) => s.attribution.moatThreat) ?? 50) * 0.36 +
+            Math.min(10, hiringItems.length * 4),
+          32,
+          88
         )
-      : clamp(26 + Math.max(0, headlineBoost) + material.length * 4, 22, 68);
+      : clamp(28 + Math.max(0, headlineBoost) + material.length * 4, 24, 62);
 
   const reliabilityItems = material.filter(
     (s) => s.category === "outage" || s.category === "reviews"
@@ -92,15 +89,13 @@ function computeThreatRadarAxes(result: AnalysisResult): RadarAxis[] {
   const reliabilityScore =
     reliabilityItems.length > 0
       ? clamp(
-          Math.max(
-            ...reliabilityItems.map(
-              (s) => s.materialityScore * 0.68 + s.attribution.executionVelocity * 0.36
-            )
-          ),
-          32,
-          98
+          (avgOf(reliabilityItems, (s) => s.materialityScore) ?? 58) * 0.46 +
+            (avgOf(reliabilityItems, (s) => s.attribution.executionVelocity) ?? 54) * 0.38 +
+            Math.min(11, reliabilityItems.length * 5),
+          34,
+          94
         )
-      : clamp(24 + (result.headlinePattern.archetype === "incumbent-fragility" ? 48 : 8), 20, 74);
+      : clamp(24 + (result.headlinePattern.archetype === "incumbent-fragility" ? 44 : 10), 20, 66);
 
   return [
     { key: "pricing", label: "Pricing Pressure", shortLabel: "Pricing", score: pricingScore },

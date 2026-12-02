@@ -1,6 +1,11 @@
 import { NextRequest, NextResponse } from "next/server";
 import { captureLiveSnapshot } from "@/lib/agent/snapshot";
+import {
+  listLongitudinalSnapshots,
+  recordLongitudinalSnapshot,
+} from "@/lib/agent/experiments";
 import type { LiveSnapshotRecord, SignalCategory } from "@/lib/agent/types";
+import { resolvePrincipal } from "@/lib/platform/auth";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -15,8 +20,21 @@ const VALID_CATEGORIES = new Set<SignalCategory>([
   "marketing",
 ]);
 
+export async function GET(req: NextRequest) {
+  const principal = await resolvePrincipal(req);
+  const competitor = req.nextUrl.searchParams.get("competitor") || undefined;
+  const url = req.nextUrl.searchParams.get("url") || undefined;
+  const snapshots = await listLongitudinalSnapshots(principal, { competitor, url });
+  return NextResponse.json({
+    orgId: principal.orgId,
+    snapshots,
+    count: snapshots.length,
+  });
+}
+
 export async function POST(req: NextRequest) {
   try {
+    const principal = await resolvePrincipal(req);
     const body = (await req.json()) as {
       url?: string;
       competitor?: string;
@@ -57,11 +75,23 @@ export async function POST(req: NextRequest) {
       );
     }
 
+    const persisted = await recordLongitudinalSnapshot(
+      principal,
+      captured.snapshot,
+      captured.diff
+    );
+
     return NextResponse.json(
       {
         snapshot: captured.snapshot,
-        diff: captured.diff ?? null,
+        diff: captured.diff ?? persisted.computedDiff ?? null,
         latencyMs: captured.latencyMs,
+        persistedEntry: persisted.entry,
+        deduplicated: persisted.deduplicated,
+        duplicateReason: persisted.duplicateReason ?? null,
+        duplicateOfId: persisted.duplicateOfId ?? null,
+        suppressedCount: persisted.suppressedCount,
+        historyCount: persisted.historyCount,
       },
       { status: 200 }
     );

@@ -13,6 +13,7 @@ import {
   Download,
   FileInput,
   Filter,
+  FlaskConical,
   GitCompareArrows,
   Globe,
   Loader2,
@@ -70,6 +71,24 @@ import { IntegrationsView } from "./IntegrationsView";
 import { EvalsPanel } from "./EvalsPanel";
 import { ArchitectureSvg } from "./ArchitectureSvg";
 import { SettingsView } from "./SettingsView";
+import { StrategyOpsStudio } from "./StrategyOpsStudio";
+import {
+  AscensionPlatformDock,
+  type PlatformTheme,
+} from "./platform/AscensionPlatformDock";
+import type { UxLayer } from "@/lib/platform/types";
+
+const SIGNALLOOP_PLATFORM_THEME: PlatformTheme = {
+  mode: "dark",
+  accentBg: "bg-gradient-to-r from-[#F59E0B] to-[#FBBF24]",
+  accentText: "text-[#060A18]",
+  accentBorder: "border-[#F59E0B]/50",
+  panelBg: "bg-[#080D1F]/95",
+  cardBg: "bg-[#0C1226]",
+  borderColor: "border-[#1E2B4D]",
+  primaryText: "text-[#F8FAFC]",
+  mutedText: "text-[#7C8DB5]",
+};
 
 interface SignalLoopAppProps {
   initialResult: AnalysisResult;
@@ -85,6 +104,7 @@ const NAV_TABS: Array<{
 }> = [
   { id: "guide", label: "How to Use", icon: BookOpen },
   { id: "war-room", label: "War Room", icon: Activity },
+  { id: "strategy-ops", label: "Win-Loss & Experiments", icon: FlaskConical },
   { id: "watchlist", label: "Watchlist", icon: Globe },
   { id: "ingest", label: "Ingest Intel", icon: FileInput },
   { id: "calibration", label: "Calibration", icon: Sliders },
@@ -100,6 +120,8 @@ export function SignalLoopApp({
 }: SignalLoopAppProps) {
   // Default to "guide" on first visit; returning activated users open directly into "war-room"
   const [activeView, setActiveView] = useState<AppViewId>("guide");
+  const [uxLayer, setUxLayer] = useState<UxLayer>("executive");
+  const [tenantRefreshKey, setTenantRefreshKey] = useState(0);
   const [settingsTab, setSettingsTab] = useState<"models" | "workspace" | "reports">("models");
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [cmdOpen, setCmdOpen] = useState(false);
@@ -1038,7 +1060,7 @@ export function SignalLoopApp({
       {/* Main Scrollable Canvas */}
       <main
         ref={mainCanvasRef}
-        className="flex-1 w-full max-w-[1380px] mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-5"
+        className="flex-1 w-full max-w-[1380px] mx-auto px-4 sm:px-6 lg:px-8 pt-6 pb-24 space-y-5"
       >
         {result.fallbackReason && activeView === "war-room" && (
           <div className="rounded-xl border border-[#F59E0B]/35 bg-[#F59E0B]/10 px-4 py-2.5 text-xs text-[#F8FAFC] flex items-center gap-2">
@@ -1509,6 +1531,14 @@ export function SignalLoopApp({
           </>
         )}
 
+        {activeView === "strategy-ops" && (
+          <StrategyOpsStudio
+            result={result}
+            uxLayer={uxLayer}
+            tenantRefreshKey={tenantRefreshKey}
+          />
+        )}
+
         {activeView === "watchlist" && (
           <WatchlistView
             watchlist={workspace.watchlist}
@@ -1584,6 +1614,22 @@ export function SignalLoopApp({
         onCaptureFirstWatchlist={() => {
           setActiveView("watchlist");
         }}
+      />
+
+      {/* Project Ascension Autonomous Platform Dock (AI Workspace · Evidence · Control & Memory · Org RBAC) */}
+      <AscensionPlatformDock
+        appName="SignalLoop"
+        theme={SIGNALLOOP_PLATFORM_THEME}
+        activeEntityName={
+          result.headlinePattern.competitorsInvolved[0] ||
+          result.materialSignals[0]?.competitor ||
+          constraints.companyName
+        }
+        activeView={activeView}
+        contextSummary={`${constraints.companyName} (${constraints.stage}, ${constraints.runwayMonths}m runway, ${constraints.priority}) · Verdict: ${result.debate.verdict.stance} · Threat ${result.headlinePattern.threatScore}/100 (${result.headlinePattern.name}) · ${result.materialSignals.length} material signal(s)`}
+        uxLayer={uxLayer}
+        onUxLayerChange={setUxLayer}
+        onPrincipalChange={() => setTenantRefreshKey((n) => n + 1)}
       />
     </div>
   );

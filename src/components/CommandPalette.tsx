@@ -9,6 +9,7 @@ import {
   CornerDownLeft,
   Download,
   FileInput,
+  FlaskConical,
   Globe,
   Network,
   Radar,
@@ -23,6 +24,7 @@ import { MARKET_PRESETS } from "@/lib/agent/presets";
 export type AppViewId =
   | "guide"
   | "war-room"
+  | "strategy-ops"
   | "watchlist"
   | "ingest"
   | "calibration"
@@ -87,6 +89,15 @@ export function CommandPalette({
         keywords: "war room executive verdict scenarios debate",
         icon: Activity,
         onSelect: () => onNavigate("war-room"),
+      },
+      {
+        id: "nav-strategy-ops",
+        group: "Navigation",
+        label: "Win-Loss & Experiments",
+        hint: "Win-loss attribution, tracked experiments, decision journal & SHA-256 timeline",
+        keywords: "win loss experiments decision journal longitudinal snapshot outcomes loop e",
+        icon: FlaskConical,
+        onSelect: () => onNavigate("strategy-ops"),
       },
       {
         id: "nav-watchlist",

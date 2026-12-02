@@ -1,5 +1,9 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import crypto from "node:crypto";
+import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
 import { computeStructuredDiffs } from "../src/lib/agent/diff.ts";
 import { scoreAndFilterSignals } from "../src/lib/agent/filter.ts";
 import { correlateStrategicPatterns } from "../src/lib/agent/correlator.ts";
@@ -8,6 +12,45 @@ import { runSignalLoop } from "../src/lib/agent/engine.ts";
 import { MARKET_PRESETS } from "../src/lib/agent/presets.ts";
 import { parseHtmlSnapshot, diffSnapshots, structureRawIntelText } from "../src/lib/agent/snapshot.ts";
 import { validateExternalUrl } from "../src/lib/agent/security.ts";
+import {
+  correlateWinLossWithSignals,
+  evaluateStrategicInference,
+  ingestRawWinLossBatch,
+  ingestWinLossRecord,
+  listWinLossForOrg,
+  parseWinLossRawNotes,
+} from "../src/lib/agent/winLossEngine.ts";
+import {
+  createDecisionJournalEntry,
+  createStrategicExperiment,
+  listLongitudinalSnapshots,
+  listStrategyOpsForOrg,
+  recordLongitudinalSnapshot,
+  updateStrategicExperiment,
+} from "../src/lib/agent/experiments.ts";
+import {
+  getSessionCookieName,
+  inviteOrgMember,
+  loginWithPassword,
+  registerUserAndOrg,
+  resolvePrincipal,
+} from "../src/lib/platform/auth.ts";
+import {
+  controlRunLifecycle,
+  createControlPlaneRun,
+  listControlPlaneRuns,
+} from "../src/lib/platform/controlPlane.ts";
+import {
+  auditEvidenceIntegrity,
+  listEvidenceForPrincipal,
+  recordEvidence,
+} from "../src/lib/platform/evidence.ts";
+import { searchOrgMemory } from "../src/lib/platform/memory.ts";
+import { listOutcomesForOrg } from "../src/lib/platform/outcomes.ts";
+import {
+  hasRoleAtLeast,
+  resetPlatformStoreCacheForTests,
+} from "../src/lib/platform/store.ts";
 import evalResults from "../src/data/eval-results.json" with { type: "json" };
 
 test("Watcher & Diff Agent computes exact quantitative deltas and skips unchanged items", () => {
@@ -384,4 +427,446 @@ test("Custom company productPositioning and debateFocusNote flow into Judge verd
   assert.ok(result.artifacts.boardDeckHtml.includes(focusNote));
   assert.ok(result.artifacts.slackBriefMarkdown.includes(positioning));
   assert.ok(result.artifacts.slackBriefMarkdown.includes(focusNote));
+});
+
+async function withIsolatedPlatformStore(fn) {
+  const dir = path.join(
+    os.tmpdir(),
+    `signalloop-test-${crypto.randomBytes(5).toString("hex")}`
+  );
+  fs.mkdirSync(dir, { recursive: true });
+  const prev = process.env.ASCENSION_DATA_DIR;
+  process.env.ASCENSION_DATA_DIR = dir;
+  resetPlatformStoreCacheForTests();
+  try {
+    return await fn();
+  } finally {
+    resetPlatformStoreCacheForTests();
+    if (prev === undefined) delete process.env.ASCENSION_DATA_DIR;
+    else process.env.ASCENSION_DATA_DIR = prev;
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+}
+
+test("Ascension Auth, RBAC & Cross-Tenant Isolation enforce org boundaries and restricted room ACLs", async () => {
+  await withIsolatedPlatformStore(async () => {
+    const regA = await registerUserAndOrg({
+      email: "admin@alpha-tenant.test",
+      password: "AlphaPassword#2026",
+      displayName: "Alpha Admin",
+      orgName: "Alpha Strategy Corp",
+    });
+    const regB = await registerUserAndOrg({
+      email: "admin@beta-tenant.test",
+      password: "BetaPassword#2026",
+      displayName: "Beta Admin",
+      orgName: "Beta Ventures Corp",
+    });
+
+    assert.notEqual(regA.principal.orgId, regB.principal.orgId);
+    assert.equal(regA.principal.role, "admin");
+    assert.equal(hasRoleAtLeast("partner", "analyst"), true);
+    assert.equal(hasRoleAtLeast("analyst", "partner"), false);
+
+    // Invalid password must reject
+    await assert.rejects(
+      () => loginWithPassword({ email: "admin@alpha-tenant.test", password: "WrongPassword#1" }),
+      /Invalid email or password/
+    );
+
+    // Signed session cookie resolves exact authenticated principal
+    const cookieHeader = `${getSessionCookieName()}=${encodeURIComponent(regA.signedToken)}`;
+    const resolved = await resolvePrincipal(
+      new Request("http://localhost/api/auth/me", { headers: { cookie: cookieHeader } })
+    );
+    assert.equal(resolved.authenticated, true);
+    assert.equal(resolved.orgId, regA.principal.orgId);
+
+    // Invite analyst without restricted room ACL into Org A
+    await inviteOrgMember(regA.principal, {
+      email: "analyst@alpha-tenant.test",
+      displayName: "Alpha Analyst",
+      role: "analyst",
+      restrictedRoomIds: [],
+      temporaryPassword: "AnalystPass#2026",
+    });
+    const analystLogin = await loginWithPassword({
+      email: "analyst@alpha-tenant.test",
+      password: "AnalystPass#2026",
+      orgId: regA.principal.orgId,
+    });
+
+    // Write public + restricted evidence in Org A
+    await recordEvidence(regA.principal, {
+      claim: "Alpha standard evidence claim",
+      classification: "verified_fact",
+      documentRef: "Alpha Doc 1",
+      excerpt: "Visible across Org A.",
+      sourceType: "crm_record",
+      sourceReliability: 90,
+      extractionMethod: "test",
+    });
+    await recordEvidence(regA.principal, {
+      claim: "Alpha board-only confidential claim",
+      classification: "verified_fact",
+      documentRef: "Alpha Board Doc",
+      excerpt: "Restricted to room_board_sensitive.",
+      sourceType: "uploaded_document",
+      sourceReliability: 95,
+      extractionMethod: "test",
+      restrictedRoomId: "room_board_sensitive",
+    });
+
+    const alphaAdminEv = await listEvidenceForPrincipal(regA.principal);
+    const alphaAnalystEv = await listEvidenceForPrincipal(analystLogin.principal);
+    const betaAdminEv = await listEvidenceForPrincipal(regB.principal);
+
+    assert.equal(alphaAdminEv.items.length, 2);
+    assert.equal(alphaAnalystEv.items.length, 1);
+    assert.equal(alphaAnalystEv.items[0].claim, "Alpha standard evidence claim");
+    assert.equal(betaAdminEv.items.length, 0);
+  });
+});
+
+test("Ascension Control Plane enforces idempotency, partner/admin approval gates & dead-letter retry recovery", async () => {
+  await withIsolatedPlatformStore(async () => {
+    const { principal: admin } = await registerUserAndOrg({
+      email: "cp.admin@tenant.test",
+      password: "ControlPass#2026",
+      displayName: "CP Admin",
+      orgName: "ControlPlane Org",
+    });
+    await inviteOrgMember(admin, {
+      email: "cp.analyst@tenant.test",
+      displayName: "CP Analyst",
+      role: "analyst",
+      temporaryPassword: "AnalystPass#2026",
+    });
+    const { principal: analyst } = await loginWithPassword({
+      email: "cp.analyst@tenant.test",
+      password: "AnalystPass#2026",
+      orgId: admin.orgId,
+    });
+
+    // 1. Idempotent creation + approval gate
+    const first = await createControlPlaneRun(admin, {
+      workflowType: "pricing_response_decision",
+      loopType: "C_decision",
+      objective: "Evaluate competitive SLA counter-campaign",
+      idempotencyKey: "idem-key-001",
+      approvalRequired: true,
+    });
+    assert.equal(first.deduplicated, false);
+    assert.equal(first.run.state, "awaiting_approval");
+
+    const dup = await createControlPlaneRun(admin, {
+      workflowType: "pricing_response_decision",
+      loopType: "C_decision",
+      objective: "Evaluate competitive SLA counter-campaign",
+      idempotencyKey: "idem-key-001",
+      approvalRequired: true,
+    });
+    assert.equal(dup.deduplicated, true);
+    assert.equal(dup.run.id, first.run.id);
+
+    // Analyst blocked from approving gated run
+    await assert.rejects(
+      () => controlRunLifecycle(analyst, first.run.id, "approve"),
+      /FORBIDDEN/
+    );
+
+    // Admin approves & completes bounded loop
+    const approved = await controlRunLifecycle(admin, first.run.id, "approve", "Approved for Q4");
+    assert.equal(approved.state, "completed");
+    assert.equal(approved.approvedBy, admin.email);
+
+    // 2. Dead-letter failure simulation & retry_dlq recovery
+    const dlq = await createControlPlaneRun(admin, {
+      workflowType: "adversarial_check",
+      loopType: "B_adversarial",
+      objective: "Challenge rival bundle assumption",
+      approvalRequired: false,
+      simulateFailureOnce: true,
+    });
+    assert.equal(dlq.run.state, "dead_letter");
+    assert.ok(dlq.run.errorHistory.length >= 1);
+
+    const recovered = await controlRunLifecycle(admin, dlq.run.id, "retry_dlq");
+    assert.equal(recovered.state, "completed");
+
+    const listed = await listControlPlaneRuns(admin);
+    assert.equal(listed.summary.completed, 2);
+  });
+});
+
+test("Ascension Evidence Integrity Auditor flags stale, circular, duplicate, unsupported & contradictory claims", () => {
+  const staleDate = new Date(Date.now() - 120 * 86_400_000).toISOString();
+  const freshDate = new Date().toISOString();
+
+  const audit = auditEvidenceIntegrity([
+    {
+      id: "EV-A",
+      orgId: "org_1",
+      claim: "Old pricing claim",
+      classification: "verified_fact",
+      documentRef: "Doc A",
+      excerpt: "Same excerpt",
+      sourceType: "live_web",
+      sourceReliability: 90,
+      extractionMethod: "test",
+      evidenceVersion: 1,
+      publishedAt: staleDate,
+      retrievedAt: staleDate,
+      citedEvidenceIds: ["EV-B"],
+      contradictsEvidenceIds: ["EV-C"],
+      contentHash: "dup_hash_1",
+    },
+    {
+      id: "EV-B",
+      orgId: "org_1",
+      claim: "Duplicate & circular citation",
+      classification: "model_inference",
+      documentRef: "Doc B",
+      excerpt: "Same excerpt",
+      sourceType: "user_input",
+      sourceReliability: 60,
+      extractionMethod: "test",
+      evidenceVersion: 1,
+      retrievedAt: freshDate,
+      citedEvidenceIds: ["EV-A"],
+      contradictsEvidenceIds: [],
+      contentHash: "dup_hash_1",
+    },
+    {
+      id: "EV-C",
+      orgId: "org_1",
+      claim: "Unsupported forecast with zero citations",
+      classification: "forecast",
+      documentRef: "Doc C",
+      excerpt: "Projected 40% share loss without citations",
+      sourceType: "user_input",
+      sourceReliability: 50,
+      extractionMethod: "test",
+      evidenceVersion: 1,
+      retrievedAt: freshDate,
+      citedEvidenceIds: [],
+      contradictsEvidenceIds: [],
+      contentHash: "unique_hash_3",
+    },
+  ]);
+
+  assert.deepEqual(audit.staleIds, ["EV-A"]);
+  assert.ok(audit.circularCitationChains.length >= 1);
+  assert.equal(audit.duplicateGroups.length, 1);
+  assert.deepEqual(audit.unsupportedIds, ["EV-C"]);
+  assert.equal(audit.contradictionPairs.length, 1);
+});
+
+test("Win-Loss Correlation Engine parses raw notes, writes Evidence + Entity Memory & guards unsupported inferences", async () => {
+  await withIsolatedPlatformStore(async () => {
+    const { principal } = await registerUserAndOrg({
+      email: "vp@winloss-org.test",
+      password: "WinLossPass#2026",
+      displayName: "VP Strategy",
+      orgName: "WinLoss Test Org",
+    });
+
+    const parsedPreview = parseWinLossRawNotes(
+      "- Meridian Bio ($90k) — Won against RivalPulse on 99.95% SLA reliability\n- Apex Retail ($24k) — Lost to RivalPulse on cheaper bundle pricing",
+      "RivalPulse"
+    );
+    assert.equal(parsedPreview.length, 2);
+    assert.equal(parsedPreview[0].outcome, "won");
+    assert.equal(parsedPreview[0].dealValueUsd, 90000);
+    assert.equal(parsedPreview[1].outcome, "lost");
+    assert.equal(parsedPreview[1].driverCategory, "pricing");
+
+    const batch = await ingestRawWinLossBatch(
+      principal,
+      "- Meridian Bio ($90k) — Won against RivalPulse on 99.95% SLA reliability\n- Northwind Logistics ($110k) — Won against RivalPulse on SOC2 audit logs and uptime\n- Harbor Systems ($80k) — Won against RivalPulse on zero-downtime failover\n- Apex Retail ($24k) — Lost to RivalPulse on cheaper bundle pricing",
+      "RivalPulse"
+    );
+    assert.equal(batch.ingested.length, 4);
+    assert.equal(batch.evidenceIds.length, 4);
+
+    // Verify EvidenceRecords & Entity Memory were automatically written
+    const ev = await listEvidenceForPrincipal(principal);
+    assert.equal(ev.items.length, 4);
+    const mem = await searchOrgMemory(principal, { query: "RivalPulse" });
+    assert.ok(mem.entities.some((e) => e.name === "RivalPulse"));
+    assert.ok(mem.memories.length >= 4);
+
+    // Correlate against rival pricing drop signal
+    const { records } = await listWinLossForOrg(principal);
+    const report = correlateWinLossWithSignals(records, [
+      {
+        competitor: "RivalPulse",
+        category: "pricing",
+        field: "Pro Seat Price Drop",
+        summary: "RivalPulse cut Pro seat pricing by 25%.",
+        materialityScore: 84,
+      },
+    ]);
+
+    assert.equal(report.overallWinRatePct, 75);
+    assert.equal(report.totalWonArrUsd, 280000);
+    assert.equal(report.totalLostArrUsd, 24000);
+    assert.ok(report.unsupportedInferences.length >= 1);
+
+    // Contradictory inference rejected (75% win rate, only 1 pricing loss)
+    const check = evaluateStrategicInference(
+      {
+        competitor: "RivalPulse",
+        claimedDriver: "pricing",
+        proposedAction: "Cut list price 20% to match RivalPulse",
+      },
+      records
+    );
+    assert.equal(check.supported, false);
+    assert.equal(check.status, "contradicted_by_winloss");
+
+    // Ingest 2 more verified pricing losses for another rival -> thin check passes once >=3
+    for (let i = 1; i <= 3; i++) {
+      await ingestWinLossRecord(principal, {
+        accountName: `Lost Co ${i}`,
+        competitor: "PriceSlasher",
+        outcome: "lost",
+        dealValueUsd: 50000,
+        driverCategory: "pricing",
+        rawNote: `Lost $50k deal to PriceSlasher due to lower per-seat pricing.`,
+      });
+    }
+    const { records: psRecords } = await listWinLossForOrg(principal, {
+      competitor: "PriceSlasher",
+    });
+    const supportedCheck = evaluateStrategicInference(
+      {
+        competitor: "PriceSlasher",
+        claimedDriver: "pricing",
+        proposedAction: "Run controlled volume pricing experiment vs PriceSlasher",
+      },
+      psRecords
+    );
+    assert.equal(supportedCheck.supported, true);
+    assert.equal(supportedCheck.status, "supported");
+  });
+});
+
+test("Strategic Experiment Tracker closes Loop E, persists Decision Journal & deduplicates SHA-256 longitudinal snapshots", async () => {
+  await withIsolatedPlatformStore(async () => {
+    const { principal: admin } = await registerUserAndOrg({
+      email: "exp.admin@tenant.test",
+      password: "ExpPassword#2026",
+      displayName: "Strategy Lead",
+      orgName: "Experiments Test Org",
+    });
+    await inviteOrgMember(admin, {
+      email: "exp.analyst@tenant.test",
+      displayName: "CI Analyst",
+      role: "analyst",
+      temporaryPassword: "AnalystPass#2026",
+    });
+    const { principal: analyst } = await loginWithPassword({
+      email: "exp.analyst@tenant.test",
+      password: "AnalystPass#2026",
+      orgId: admin.orgId,
+    });
+
+    // 1. Strategic Experiment lifecycle + RBAC approval + Loop E outcome closure
+    const exp = await createStrategicExperiment(analyst, {
+      title: "SLA Migration Concierge vs VelocityGrid",
+      hypothesis: "Free migration concierge beats rival discount on enterprise accounts.",
+      rivalMoveRef: "VelocityGrid $18 Bundle",
+      competitor: "VelocityGrid",
+      targetMetric: "Win rate >= 70%",
+      baselineValue: "55% win rate",
+      metricBasis: "measured",
+      baselineMinutes: 200,
+      actualMinutes: 25,
+    });
+    assert.equal(exp.status, "proposed");
+
+    // Analyst cannot approve
+    await assert.rejects(
+      () => updateStrategicExperiment(analyst, { id: exp.id, status: "approved" }),
+      /FORBIDDEN/
+    );
+
+    // Admin approves -> running -> evaluated
+    const approved = await updateStrategicExperiment(admin, { id: exp.id, status: "approved" });
+    assert.equal(approved.experiment.status, "approved");
+    assert.equal(approved.experiment.approvedBy, admin.email);
+
+    await updateStrategicExperiment(admin, { id: exp.id, status: "running" });
+
+    const evaluated = await updateStrategicExperiment(admin, {
+      id: exp.id,
+      status: "evaluated",
+      actualValue: "76% win rate (19/25 won), 0% list discount",
+      outcomeVerdict: "validated",
+      metricBasis: "measured",
+      lessonsLearned: "Concierge migration removes switching friction without eroding ACV.",
+    });
+    assert.equal(evaluated.experiment.status, "evaluated");
+    assert.ok(evaluated.experiment.linkedOutcomeId);
+    assert.equal(evaluated.outcomeRecord?.metricBasis, "measured");
+
+    const { summary } = await listOutcomesForOrg(admin);
+    assert.equal(summary.measuredCount, 1);
+    assert.equal(summary.measuredMinutesRecovered, 175);
+
+    // 2. Decision Journal persistence
+    const dec = await createDecisionJournalEntry(admin, {
+      title: "Hold Pro List Price Flat",
+      competitor: "VelocityGrid",
+      decision: "Retained $29/seat list price across Q4.",
+      rationale: "Verified enterprise buyers choose reliability over $6 savings.",
+      alternativesConsidered: ["Match $18/seat"],
+      experimentId: exp.id,
+    });
+    assert.equal(dec.status, "active");
+
+    // 3. Longitudinal Snapshot SHA-256 deduplication + genuine delta detection
+    const snap1 = parseHtmlSnapshot({
+      url: "https://rival-test.example.com/pricing",
+      competitor: "RivalTest",
+      category: "pricing",
+      html: "<html><head><title>RivalTest Pricing</title></head><body><h1>Plans</h1><p>Pro $20/seat/mo.</p></body></html>",
+    });
+    const res1 = await recordLongitudinalSnapshot(admin, snap1);
+    assert.equal(res1.deduplicated, false);
+
+    // Identical capture suppressed
+    const snap1Dup = parseHtmlSnapshot({
+      url: "https://rival-test.example.com/pricing",
+      competitor: "RivalTest",
+      category: "pricing",
+      html: "<html><head><title>RivalTest Pricing</title></head><body><h1>Plans</h1><p>Pro $20/seat/mo.</p></body></html>",
+    });
+    const res2 = await recordLongitudinalSnapshot(admin, snap1Dup);
+    assert.equal(res2.deduplicated, true);
+    assert.equal(res2.duplicateReason, "exact_content_hash");
+    assert.equal(res2.suppressedCount, 1);
+
+    // Genuine pricing & security update persisted with auto-diff against snap1
+    const snap2 = parseHtmlSnapshot({
+      url: "https://rival-test.example.com/pricing",
+      competitor: "RivalTest",
+      category: "pricing",
+      html: "<html><head><title>RivalTest Enterprise Pricing</title></head><body><h1>Enterprise</h1><p>Pro $32/seat/mo. SOC 2 Type II and SAML SSO included.</p></body></html>",
+    });
+    const res3 = await recordLongitudinalSnapshot(admin, snap2);
+    assert.equal(res3.deduplicated, false);
+    assert.equal(res3.entry.isMaterialChange, true);
+    assert.ok(res3.computedDiff?.addedPrices.some((p) => p.includes("$32")));
+    assert.ok(res3.computedDiff?.addedKeywords.includes("SOC 2"));
+
+    const timeline = await listLongitudinalSnapshots(admin, { competitor: "RivalTest" });
+    assert.equal(timeline.length, 2);
+
+    const ops = await listStrategyOpsForOrg(admin);
+    assert.equal(ops.experiments.length, 1);
+    assert.equal(ops.decisionJournal.length, 1);
+    assert.equal(ops.snapshots.length, 2);
+  });
 });

@@ -1,71 +1,52 @@
-# SignalLoop V2 — 7-Node Multi-Agent War-Gaming & Competitor Intelligence Engine
+# SignalLoop — Project Ascension Autonomous B2B AI SaaS
 
-**SignalLoop V2** turns raw competitor changes into compound threat synthesis, 3-agent adversarial war-games, live 90-day financial scenario modeling, and 4 board-ready execution artifacts in milliseconds.
+**Live Production Deployment:** https://signalloop-five.vercel.app  
+**Repository:** https://github.com/sisonpiy-droid/signalloop  
+**Portfolio Priority Allocation:** 15% (Autonomous Competitive Intelligence & Strategic Execution)  
+**Last Verified:** 2026-12-02
 
-### 7-Node Strategic Intelligence Pipeline (`src/lib/agent/`)
+## Overview
+An autonomous competitive intelligence and strategic execution platform that monitors competitor websites via SHA-256 longitudinal snapshots, separates verified strategic moves from marketing noise, correlates market signals with internal win-loss & customer feedback, runs constrained 3-agent CEO debates, and tracks approved competitive experiments through measured outcome attribution.
 
-1. **Node 1 — Watcher & Diff Agent (`diff.ts`):** Ingests structured snapshots (pricing, packaging, changelogs, reviews, hiring) + optional live URL HTTP fetches, extracting exact quantitative `%` deltas and change classifications (`added`, `removed`, `modified`, `spike`).
-2. **Node 2 — Signal-vs-Noise Filter & Feature Attribution (`filter.ts`):** Scores every diff with transparent **4-Factor Feature Attribution** — **Revenue Impact (32%)**, **Moat Threat (26%)**, **Execution Velocity (22%)**, and **Evidence Strength (20%)** plus cosmetic/PR noise penalties — clearly explaining *why* each item is Signal vs Noise.
-3. **Node 3 — Cross-Signal Pattern Correlator (`correlator.ts`):** Synthesizes multi-channel compound strategic patterns across competitors and channels (e.g., Pricing Hike + Enterprise Hiring + SOC2 Changelog → **"Coordinated Upmarket Pivot Detected"**) with supporting signal IDs and Threat Score (`0–100`).
-4. **Nodes 4–5 — 3-Agent Adversarial Strategy War-Game (2 Rounds, `debate.ts` + `llm.ts`):**
-   - **Aggressive Growth Agent ("Offense")** — switcher campaigns, counter-positioning, rapid capture.
-   - **Margin & Moat Agent ("Defense")** — CAC/LTV discipline, engineering caps, gross margin protection.
-   - **Customer Voice / Win-Loss Agent ("Field Reality")** — injects buyer switching-cost, procurement/security friction, migration risk, and renewal churn reality challenging **BOTH** Offense and Defense.
-   - Round 2 forces explicit quantified cross-rebuttals across all 3 agents.
-5. **Node 6 — Chief-of-Staff Judge, Deepening Loop & 90-Day Simulator (`debate.ts` + `simulator.ts`):** Enforces company constraints (`Stage`, `Priority`, `Runway`, `Team Size`), auto-triggers a **Deepening Verification Loop** when initial confidence `< 80%`, and computes a live **3-Scenario 90-Day Impact Simulation** (`Aggressive Counter` vs `Balanced Precision` vs `Hold & Defend`: ARR Impact %, CAC Delta %, Eng Weeks, Win-Rate Shift, Payback, Risk Score).
-6. **Node 7 — Execution Packager (`packager.ts`):** Compiles **4 Board-Ready Artifacts**:
-   - **Executive Slack Brief** (1-click copyable Markdown)
-   - **Interactive Sales Battlecards** (Objection, Counter, Verified Proof Point + **Trap-Setting Discovery Questions**)
-   - **RICE-Scored 14-Day Experiment Backlog** (sorted by RICE score, exportable **Jira/Linear JSON**)
-   - **Founder Board Memo** (1-click copyable executive Markdown with 90-day scenario sensitivity table)
+## Verified Engineering Status (2026-12-02)
+- **Unit & Security Test Suite:** 14/14 PASS (test/signalloop.test.mjs)
+- **Core Ablation Benchmark (`npm run eval`):** 24+8 (100%) — Naive Diff 73.7% F1 (100% FP noise) -> 2-Agent 100% F1 (0% field reality) -> SignalLoop V3 Full 100% across all 6 metrics
+- **Unseen Adversarial Evaluation (`npm run eval:ascension`):** 12/12 (100%) | Avg case latency: 51.69ms
+- **Database Migrations (`npm run db:migrate`):** `db/migrations/0001_ascension_core.sql` verified (PostgreSQL 15+ when `DATABASE_URL` is set; atomic durable local JSON-WAL fallback otherwise).
+- **API Endpoints Implemented:** 19 server-side App Router endpoints.
 
-Plus **per-node execution telemetry** (latency ms, token estimates, estimated LLM cost, confidence progression) surfaced via an interactive **7-Node Live Animated DAG & Telemetry Waterfall** and an **Executive Summary vs Deep Telemetry** view toggle.
-
----
-
-## Effortless Interactive UX
-
-- **1-Click Market Preset Bar** (4 startup sectors: Indian Quick-Commerce, B2B DevTools & AI SaaS, Indian Fintech Payments, AI Voice Infrastructure).
-- **Executive Verdict Hero Card** with Detected Compound Pattern badge, SVG Radial Confidence Gauge, and a crisp **3-Column 90-Day Scenario Comparison Strip**.
-- **Live Interactive What-If Constraint Bar:** Dragging Runway (`3–36m`) or flipping Stage/Priority immediately re-runs `/api/analyze` and visibly shifts the Judge's stance, confidence, and 90-day scenario projections in real time.
-- **Collapsible Custom Signals & Live URL Drawer:** Keeps the default War Room ultra-clean while letting you inject custom diffs, test a 1-click **Upmarket Pivot Trio** or **Low-Conf Rumor**, or attach live URLs.
-- **Dual-Mode Engine (Zero-Config + BYOK):** Runs out of the box in deterministic V2 mode (`~5ms` mean latency, zero DB), or upgrades to live Gemini / OpenAI synthesis via `.env.local` or the UI **BYOK** modal with automatic fallback.
-
----
-
-## Verified V2 Benchmark Results (`npm run eval`)
-
-Full report: [`docs/EVALUATION_REPORT.md`](./docs/EVALUATION_REPORT.md) | JSON output: [`src/data/eval-results.json`](./src/data/eval-results.json)
-
-| Metric | Score |
-| :--- | :---: |
-| Signal-vs-Noise Precision / Recall / F1 (24-case dataset) | **100% / 100% / 100%** |
-| 3-Agent Debate Convergence Rate (8 war-game scenarios) | **100%** |
-| Field Reality Integration Rate (Challenges Both Sides) | **100%** |
-| Cross-Signal Compound Pattern Correlation | **100%** |
-| 90-Day Scenario Monotonicity Compliance | **100%** |
-| Constraint Compliance Rate (Runway/Stage/KPI) | **100%** |
-| Deepening Loop Trigger Accuracy (`conf < 80%`) | **100%** |
-| 4-Artifact & 7-Node Completeness | **100%** |
-| Mean Pipeline Latency (Deterministic V2) | **~5.1ms** |
-
----
-
-## Quick Start
-
+## Quickstart
 ```bash
 npm install
-npm run dev      # http://localhost:3000
-npm test         # Run V2 unit & 7-node pipeline tests (node --test)
-npm run eval     # Run 24-signal + 8-wargame benchmark & regenerate eval report
-npm run build    # Production Next.js build
+npm run db:migrate        # Applies PostgreSQL migrations if DATABASE_URL set
+npm test                  # Runs full unit, RBAC, tenant-isolation & domain tests
+npm run eval              # Runs reproducible 3-arm ablation benchmark
+npm run eval:ascension    # Runs independent unseen adversarial evaluation suite
+npm run build             # Production Next.js 15 build
+npm run dev               # Local development server on http://localhost:3000
 ```
 
-### API Endpoints
+## Architecture Snapshot
+```mermaid
+flowchart LR
+  UI["Next.js 15 Workspace + AscensionPlatformDock (Exec / Ops / Adv)"] --> API["App Router API Layer (19 Routes)"]
+  API --> Auth["HMAC HttpOnly Auth + RBAC + Restricted Rooms"]
+  API --> CP["Agent Control Plane (Bounded Loops A-G, Pause/Approve/DLQ)"]
+  API --> Domain["SignalLoop Domain Engines (Deterministic Math + Specialist Agents)"]
+  CP --> Mem["4-Layer Org Memory + Hybrid TF-IDF Entity Graph"]
+  Domain --> Ev["Evidence & Provenance Ledger (9 Epistemic Classes)"]
+  Mem --> Store["Dual-Mode Store: PostgreSQL (DATABASE_URL) / Atomic JSON-WAL"]
+  Ev --> Store
+```
 
-- `GET /api/health` — Service version (`2.0.0`), 7-node / 3-agent metadata, preset count, and active mode.
-- `POST /api/analyze` — Executes the full 7-node V2 war-gaming pipeline and returns diffs, 4-factor attributions, compound patterns, 3-agent 2-round debate, Judge verdict, 90-day scenarios, 4 artifacts, and per-node telemetry.
+## Capability Matrix
+| Feature | Business Problem | Impl Status | Backend | Frontend | Integration | Agent Workflow | Test Status | Dependencies | Known Limitations |
+|---|---|---|---|---|---|---|---|---|---|
+| Longitudinal SHA-256 Website Snapshot & Dedup Timeline | Detect real pricing/packaging/compliance changes while suppressing cosmetic/timestamp noise | Implemented | POST /api/snapshot | Watchlist & StrategyOpsStudio Snapshot Timeline | SSRF-safe live HTML fetch + org store persistence | Loop F (Monitoring) | Unit + ASC-01/02/05/06 PASS | None | JS-heavy SPA competitor sites behind bot WAFs require headless proxy credentials |
+| Win-Loss & Customer Feedback Correlation | Ground strategic responses in real won/lost deals instead of sales anecdotes | Implemented | GET/POST /api/winloss | StrategyOpsStudio (Win-Loss tab) | Structured & raw call-note ingestion -> Evidence + Memory | Loop A + Loop B | Unit + ASC-07/08/09 PASS | None | Direct Gong/Salesforce webhook sync requires customer OAuth credentials |
+| Strategic Experiment Tracker & Decision Journal | Close the loop from strategy debate to approved experiment and measured outcome | Implemented | GET/POST/PATCH /api/experiments | StrategyOpsStudio (Experiments tab) | Persisted per org + writes Loop E Outcomes & Memory | Loop C + Loop D + Loop E | Unit + ASC-10/11 PASS | None | External analytics warehouse attribution (Snowflake/GA4) requires customer credentials |
+| Multi-Tenant Auth, RBAC, Control Plane & Assistant | Secure org separation, approval-gated strategy runs, and evidence Q&A | Implemented | /api/{auth,org,control-plane,memory,evidence,assistant} | AscensionPlatformDock | HttpOnly HMAC cookies + PostgreSQL schema | Loops A–G | Unit + ASC-12 PASS | Set DATABASE_URL & AUTH_SECRET in prod | SSO/SAML not yet wired |
 
-### Architecture Diagram
 
-Open [`docs/architecture.html`](./docs/architecture.html) directly in any browser or view the **Architecture** tab inside the app.
+## Documentation Index (`docs/`)
+See [`docs/PRODUCT_VISION.md`](docs/PRODUCT_VISION.md), [`docs/COMPETITIVE_RESEARCH.md`](docs/COMPETITIVE_RESEARCH.md), [`docs/CURRENT_STATE_AUDIT.md`](docs/CURRENT_STATE_AUDIT.md), [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md), [`docs/AGENT_ARCHITECTURE.md`](docs/AGENT_ARCHITECTURE.md), [`docs/AGENTIC_LOOPS.md`](docs/AGENTIC_LOOPS.md), [`docs/MEMORY_ARCHITECTURE.md`](docs/MEMORY_ARCHITECTURE.md), [`docs/API_REFERENCE.md`](docs/API_REFERENCE.md), [`docs/SECURITY.md`](docs/SECURITY.md), [`docs/EVALUATION_REPORT.md`](docs/EVALUATION_REPORT.md), and [`docs/KNOWN_LIMITATIONS.md`](docs/KNOWN_LIMITATIONS.md).

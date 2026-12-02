@@ -2,6 +2,10 @@
 @tailwind components;
 @tailwind utilities;
 
+:root {
+  --font-jakarta: "Plus Jakarta Sans", var(--font-inter), system-ui, sans-serif;
+}
+
 @layer base {
   html {
     background-color: #060a18;

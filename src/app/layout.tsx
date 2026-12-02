@@ -1,6 +1,13 @@
 import type { Metadata } from "next";
-import { Inter, JetBrains_Mono } from "next/font/google";
+import { Inter, JetBrains_Mono, Plus_Jakarta_Sans } from "next/font/google";
 import "./globals.css";
+
+const plusJakartaSans = Plus_Jakarta_Sans({
+  subsets: ["latin"],
+  weight: ["500", "600", "700", "800"],
+  variable: "--font-jakarta",
+  display: "swap",
+});
 
 const inter = Inter({
   subsets: ["latin"],
@@ -17,9 +24,9 @@ const jetbrainsMono = JetBrains_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "SignalLoop — Competitive Intelligence & Strategic War-Gaming Platform",
+  title: "SignalLoop — Strategic Intelligence & Boardroom War-Gaming Terminal",
   description:
-    "Enterprise competitive intelligence platform with live competitor snapshot diffing, 4-factor signal attribution, 3-agent war-gaming, 90-day scenario modeling, and board-ready strategy briefs.",
+    "Executive competitive intelligence terminal with live competitor snapshot diffing, 4-factor signal attribution, 3-agent war-gaming, 90-day scenario modeling, and board-ready strategy briefs.",
 };
 
 export default function RootLayout({
@@ -28,8 +35,11 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en" className={`${inter.variable} ${jetbrainsMono.variable} dark`}>
-      <body className="min-h-screen bg-[#08090a] text-[#f7f8f8] antialiased selection:bg-[#0ea5e9]/25 selection:text-[#f7f8f8]">
+    <html
+      lang="en"
+      className={`${plusJakartaSans.variable} ${inter.variable} ${jetbrainsMono.variable} dark`}
+    >
+      <body className="min-h-screen bg-[#060A18] text-[#F8FAFC] antialiased selection:bg-[#F59E0B]/25 selection:text-[#F8FAFC]">
         {children}
       </body>
     </html>

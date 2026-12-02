@@ -10,6 +10,34 @@ import type {
 import { DEFAULT_ATTRIBUTION_WEIGHTS } from "./agent/filter";
 
 export const WORKSPACE_STORAGE_KEY = "signalloop.v3.workspace";
+export const HAS_WORKED_STORAGE_KEY = "signalloop_v3_has_worked";
+
+export function getHasWorked(): boolean {
+  if (typeof window === "undefined") return false;
+  try {
+    return window.localStorage.getItem(HAS_WORKED_STORAGE_KEY) === "true";
+  } catch {
+    return false;
+  }
+}
+
+export function markWorkspaceActivated(): void {
+  if (typeof window === "undefined") return;
+  try {
+    window.localStorage.setItem(HAS_WORKED_STORAGE_KEY, "true");
+  } catch {
+    // Ignore storage errors gracefully
+  }
+}
+
+export function resetOnboarding(): void {
+  if (typeof window === "undefined") return;
+  try {
+    window.localStorage.removeItem(HAS_WORKED_STORAGE_KEY);
+  } catch {
+    // Ignore storage errors gracefully
+  }
+}
 
 export interface ModelSettingsState {
   provider: LLMProvider;

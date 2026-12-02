@@ -9,7 +9,7 @@ import {
   Bookmark,
   Building2,
   Check,
-  ChevronRight,
+  Cpu,
   Download,
   FileInput,
   Filter,
@@ -18,8 +18,6 @@ import {
   Loader2,
   Menu,
   Network,
-  PanelLeftClose,
-  PanelLeftOpen,
   Radar,
   Search,
   Settings,
@@ -37,23 +35,31 @@ import type {
   CompanyStage,
   CompetitorSnapshotItem,
   CustomPromptDirectives,
+  LiveSnapshotRecord,
   PriorityKPI,
   SavedReport,
   ScoredSignal,
+  SignalCategory,
+  SnapshotDiffResult,
   WatchlistItem,
   WebhookDeliveryLog,
 } from "@/lib/agent/types";
 import {
   DEFAULT_WORKSPACE,
+  getHasWorked,
   loadWorkspaceState,
+  markWorkspaceActivated,
+  resetOnboarding,
   resetWorkspaceState,
   saveWorkspaceState,
   type ModelSettingsState,
   type WorkspaceState,
 } from "@/lib/workspace-storage";
+import { gsap, prefersReducedMotion } from "@/lib/gsap";
 import { CommandPalette, type AppViewId } from "./CommandPalette";
 import { HowToUseView } from "./HowToUseView";
 import { ExecutiveVerdictHero } from "./ExecutiveVerdictHero";
+import { StrategyCharts } from "./StrategyCharts";
 import { AgentDagWaterfall } from "./AgentDagWaterfall";
 import { DebateArena } from "./DebateArena";
 import { ArtifactsPanel } from "./ArtifactsPanel";
@@ -70,67 +76,31 @@ interface SignalLoopAppProps {
   initialPresetId: string;
 }
 
-type WarRoomDrilldown = "overview" | "telemetry" | "signals" | "debate" | "artifacts";
+type WarRoomDrilldown = "overview" | "charts" | "telemetry" | "signals" | "debate" | "artifacts";
 
-const NAV_GROUPS: Array<{
+const NAV_TABS: Array<{
+  id: AppViewId;
   label: string;
-  items: Array<{
-    id: AppViewId;
-    label: string;
-    icon: React.ComponentType<{ className?: string }>;
-  }>;
+  icon: React.ComponentType<{ className?: string }>;
 }> = [
-  {
-    label: "Get Started",
-    items: [{ id: "guide", label: "How to Use", icon: BookOpen }],
-  },
-  {
-    label: "Intelligence",
-    items: [
-      { id: "war-room", label: "War Room", icon: Activity },
-      { id: "watchlist", label: "Live Watchlist", icon: Globe },
-      { id: "ingest", label: "Ingest Intel", icon: FileInput },
-    ],
-  },
-  {
-    label: "Operations",
-    items: [
-      { id: "calibration", label: "Calibration & Prompts", icon: Sliders },
-      { id: "integrations", label: "Integrations", icon: Webhook },
-    ],
-  },
-  {
-    label: "Research",
-    items: [
-      { id: "evals", label: "Research & Evals", icon: BarChart3 },
-      { id: "architecture", label: "Architecture", icon: Network },
-    ],
-  },
-  {
-    label: "System",
-    items: [{ id: "settings", label: "Settings", icon: Settings }],
-  },
+  { id: "guide", label: "Home", icon: BookOpen },
+  { id: "war-room", label: "War Room", icon: Activity },
+  { id: "watchlist", label: "Watchlist", icon: Globe },
+  { id: "ingest", label: "Ingest Intel", icon: FileInput },
+  { id: "calibration", label: "Calibration", icon: Sliders },
+  { id: "integrations", label: "Integrations", icon: Webhook },
+  { id: "evals", label: "Research & Evals", icon: BarChart3 },
+  { id: "architecture", label: "Architecture", icon: Network },
+  { id: "settings", label: "Settings", icon: Settings },
 ];
-
-const VIEW_LABELS: Record<AppViewId, string> = {
-  guide: "How to Use",
-  "war-room": "War Room",
-  watchlist: "Live Watchlist",
-  ingest: "Ingest Intel",
-  calibration: "Calibration & Prompts",
-  integrations: "Integrations",
-  evals: "Research & Evals",
-  architecture: "Architecture",
-  settings: "Settings",
-};
 
 export function SignalLoopApp({
   initialResult,
   initialPresetId,
 }: SignalLoopAppProps) {
-  const [activeView, setActiveView] = useState<AppViewId>("war-room");
+  // Default to "guide" on first visit; returning activated users open directly into "war-room"
+  const [activeView, setActiveView] = useState<AppViewId>("guide");
   const [settingsTab, setSettingsTab] = useState<"models" | "workspace" | "reports">("models");
-  const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [cmdOpen, setCmdOpen] = useState(false);
 
@@ -152,6 +122,11 @@ export function SignalLoopApp({
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [reportSavedFlash, setReportSavedFlash] = useState(false);
 
+  // Quick-Scan from Home Guide state
+  const [isQuickScanning, setIsQuickScanning] = useState(false);
+  const [quickScanError, setQuickScanError] = useState<string | null>(null);
+  const [watchlistSelectedId, setWatchlistSelectedId] = useState<string | null>(null);
+
   // Persistent Workspace State (localStorage)
   const [workspace, setWorkspace] = useState<WorkspaceState>(DEFAULT_WORKSPACE);
   const [workspaceHydrated, setWorkspaceHydrated] = useState(false);
@@ -163,8 +138,9 @@ export function SignalLoopApp({
 
   const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const abortRef = useRef<AbortController | null>(null);
+  const mainCanvasRef = useRef<HTMLElement | null>(null);
 
-  // Hydrate persistent workspace from localStorage on client mount
+  // Hydrate persistent workspace & onboarding activation flag from localStorage on client mount
   useEffect(() => {
     const loaded = loadWorkspaceState();
     setWorkspace(loaded);
@@ -177,8 +153,30 @@ export function SignalLoopApp({
       setConstraints(loaded.companyProfile);
       setSelectedPresetId("custom");
     }
+    if (getHasWorked()) {
+      setActiveView("war-room");
+    }
     setWorkspaceHydrated(true);
   }, []);
+
+  // GSAP subtle editorial fade-in on view/tab transition
+  useEffect(() => {
+    if (prefersReducedMotion() || !mainCanvasRef.current) return;
+    const ctx = gsap.context(() => {
+      gsap.fromTo(
+        mainCanvasRef.current,
+        { opacity: 0.2, y: 10 },
+        {
+          opacity: 1,
+          y: 0,
+          duration: 0.36,
+          ease: "power2.out",
+          clearProps: "transform,opacity",
+        }
+      );
+    }, mainCanvasRef);
+    return () => ctx.revert();
+  }, [activeView]);
 
   // Persist workspace changes cleanly
   useEffect(() => {
@@ -275,6 +273,7 @@ export function SignalLoopApp({
 
   const handleSelectPreset = (presetId: string) => {
     if (debounceRef.current) clearTimeout(debounceRef.current);
+    markWorkspaceActivated();
     if (presetId === "custom") {
       setSelectedPresetId("custom");
       const customProfile = workspace.companyProfile ?? constraints;
@@ -309,10 +308,118 @@ export function SignalLoopApp({
     });
   };
 
+  const handleLaunchMarketWarGame = (presetId: string) => {
+    markWorkspaceActivated();
+    handleSelectPreset(presetId);
+    setActiveView("war-room");
+    setDrilldown("overview");
+  };
+
+  const handleQuickScanUrl = async (rawUrl: string) => {
+    setIsQuickScanning(true);
+    setQuickScanError(null);
+
+    const normalizedUrl = /^https?:\/\//i.test(rawUrl) ? rawUrl : `https://${rawUrl}`;
+    let competitorName = "Competitor";
+    let category: SignalCategory = "pricing";
+    try {
+      const parsed = new URL(normalizedUrl);
+      const hostParts = parsed.hostname.replace(/^www\./i, "").split(".");
+      const brand = hostParts[0] || "Competitor";
+      competitorName = brand.charAt(0).toUpperCase() + brand.slice(1);
+      const pathLower = parsed.pathname.toLowerCase();
+      if (pathLower.includes("changelog") || pathLower.includes("release")) {
+        category = "changelog";
+      } else if (pathLower.includes("career") || pathLower.includes("job")) {
+        category = "hiring";
+      } else if (pathLower.includes("status")) {
+        category = "outage";
+      } else if (pathLower.includes("security") || pathLower.includes("enterprise")) {
+        category = "packaging";
+      }
+    } catch {
+      setQuickScanError("Please enter a valid competitor URL (e.g. linear.app/pricing).");
+      setIsQuickScanning(false);
+      return;
+    }
+
+    const existing = workspace.watchlist.find(
+      (item) => item.url.replace(/\/+$/, "") === normalizedUrl.replace(/\/+$/, "")
+    );
+
+    try {
+      const res = await fetch("/api/snapshot", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          url: normalizedUrl,
+          competitor: existing?.competitor ?? competitorName,
+          category: existing?.category ?? category,
+          baseline: existing?.baselineSnapshot,
+        }),
+      });
+
+      const data = (await res.json()) as {
+        snapshot?: LiveSnapshotRecord;
+        diff?: SnapshotDiffResult | null;
+        error?: string;
+      };
+
+      if (!res.ok || !data.snapshot) {
+        setQuickScanError(data.error || "Live snapshot capture failed for that URL.");
+        return;
+      }
+
+      const snap = data.snapshot;
+      const targetId = existing?.id ?? `wl-${Date.now().toString(36)}`;
+
+      setWorkspace((prev) => {
+        const existsNow = prev.watchlist.some((w) => w.id === targetId);
+        const nextWatchlist: WatchlistItem[] = existsNow
+          ? prev.watchlist.map((w) =>
+              w.id === targetId
+                ? {
+                    ...w,
+                    baselineSnapshot: w.baselineSnapshot ?? snap,
+                    latestSnapshot: snap,
+                    history: [snap, ...w.history].slice(0, 8),
+                    lastDiff: data.diff ?? w.lastDiff,
+                  }
+                : w
+            )
+          : [
+              {
+                id: targetId,
+                competitor: competitorName,
+                url: normalizedUrl,
+                category,
+                label: `${category.charAt(0).toUpperCase() + category.slice(1)} Live Scan`,
+                createdAt: new Date().toISOString(),
+                baselineSnapshot: snap,
+                latestSnapshot: snap,
+                history: [snap],
+                lastDiff: data.diff ?? undefined,
+              },
+              ...prev.watchlist,
+            ];
+        return { ...prev, watchlist: nextWatchlist };
+      });
+
+      markWorkspaceActivated();
+      setWatchlistSelectedId(targetId);
+      setActiveView("watchlist");
+    } catch {
+      setQuickScanError("Network error reaching /api/snapshot.");
+    } finally {
+      setIsQuickScanning(false);
+    }
+  };
+
   const handleChangeConstraintsLive = (
     next: CompanyConstraints,
     options?: { debounce?: boolean }
   ) => {
+    markWorkspaceActivated();
     setConstraints(next);
     if (debounceRef.current) clearTimeout(debounceRef.current);
     if (options?.debounce) {
@@ -333,6 +440,7 @@ export function SignalLoopApp({
   };
 
   const handleSaveCompanyProfile = (nextProfile: CompanyConstraints) => {
+    markWorkspaceActivated();
     setConstraints(nextProfile);
     setSelectedPresetId("custom");
     setWorkspace((prev) => ({ ...prev, companyProfile: nextProfile }));
@@ -345,6 +453,7 @@ export function SignalLoopApp({
   };
 
   const handleImportWorkspace = (nextState: WorkspaceState) => {
+    markWorkspaceActivated();
     setWorkspace(nextState);
     setModelSettings({
       provider: nextState.modelPreference.provider,
@@ -387,10 +496,17 @@ export function SignalLoopApp({
     });
   };
 
+  const handleResetOnboarding = () => {
+    resetOnboarding();
+    setActiveView("guide");
+    setMobileMenuOpen(false);
+  };
+
   const handleApplyCalibration = (
     nextWeights: AttributionWeights,
     nextDirectives: CustomPromptDirectives
   ) => {
+    markWorkspaceActivated();
     setWorkspace((prev) => ({
       ...prev,
       attributionWeights: nextWeights,
@@ -420,6 +536,7 @@ export function SignalLoopApp({
   };
 
   const handlePipeDiffsToWarRoom = (newSnapshots: CompetitorSnapshotItem[]) => {
+    markWorkspaceActivated();
     const merged = [...newSnapshots, ...activeSnapshots];
     setActiveSnapshots(merged);
     setActiveView("war-room");
@@ -435,6 +552,7 @@ export function SignalLoopApp({
     ingested: CompetitorSnapshotItem[],
     replacePreset: boolean
   ) => {
+    markWorkspaceActivated();
     const nextSnapshots = replacePreset ? ingested : [...ingested, ...activeSnapshots];
     setActiveSnapshots(nextSnapshots);
     setActiveView("war-room");
@@ -520,74 +638,119 @@ export function SignalLoopApp({
   const highlightedSignalIds = new Set(activePattern?.supportingSignalIds ?? []);
 
   const urgencyDot = (u: ScoredSignal["urgency"]) => {
-    if (u === "High") return "bg-[#ef4444]";
-    if (u === "Med") return "bg-[#f59e0b]";
-    return "bg-[#62666d]";
+    if (u === "High") return "bg-[#FB7185]";
+    if (u === "Med") return "bg-[#F59E0B]";
+    return "bg-[#53648E]";
   };
 
-  const renderSidebarContent = (collapsed: boolean, isMobileDrawer = false) => (
-    <div className="flex h-full flex-col justify-between">
-      <div className="space-y-4 overflow-y-auto">
-        {/* Brand + Workspace Header */}
-        <div className="flex items-center justify-between px-3 py-2.5 min-h-[52px] border-b border-white/[0.06]">
-          <div className="flex items-center gap-2.5 min-w-0">
-            <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md bg-[#0ea5e9] text-[#08090a]">
-              <Radar className="h-3.5 w-3.5" />
-            </div>
-            {!collapsed && (
-              <div className="min-w-0">
-                <div className="flex items-center gap-1.5">
-                  <span className="text-[13px] font-semibold tracking-tight text-[#f7f8f8] truncate">
-                    SignalLoop
-                  </span>
-                  <span className="font-mono text-[9px] text-[#38bdf8]">3.0</span>
-                </div>
-                <button
-                  type="button"
-                  onClick={openCompanyProfile}
-                  title="Edit company profile"
-                  className="block max-w-[140px] truncate text-left font-mono text-[10px] text-[#8a8f98] hover:text-[#38bdf8] transition"
-                >
-                  {constraints.companyName}
-                </button>
-              </div>
-            )}
-          </div>
-          {isMobileDrawer ? (
-            <button
-              type="button"
-              onClick={() => setMobileMenuOpen(false)}
-              className="rounded p-1 text-[#8a8f98] hover:bg-[#222428] hover:text-[#f7f8f8] transition"
-              aria-label="Close navigation"
-            >
-              <X className="h-4 w-4" />
-            </button>
-          ) : (
-            <button
-              type="button"
-              onClick={() => setSidebarCollapsed((c) => !c)}
-              className="hidden lg:inline-flex rounded p-1 text-[#62666d] hover:bg-[#222428] hover:text-[#d0d6e0] transition"
-              aria-label="Toggle sidebar"
-            >
-              {collapsed ? (
-                <PanelLeftOpen className="h-3.5 w-3.5" />
-              ) : (
-                <PanelLeftClose className="h-3.5 w-3.5" />
-              )}
-            </button>
-          )}
-        </div>
+  const activeEngineLabel =
+    result.mode === "live-llm" ? result.providerUsed : "Local Engine V3";
 
-        {/* Navigation Groups */}
-        <nav className="px-2 space-y-4">
-          {NAV_GROUPS.map((group) => (
-            <div key={group.label} className="space-y-0.5">
-              {!collapsed && (
-                <div className="px-2.5 pb-1 text-[10px] font-medium uppercase tracking-wider text-[#62666d]">
-                  {group.label}
+  return (
+    <div className="min-h-screen text-[#F8FAFC] flex flex-col">
+      {/* Mobile Slide-Over Navigation Drawer (< lg) */}
+      <div
+        className={`fixed inset-0 z-50 lg:hidden transition-opacity duration-200 ${
+          mobileMenuOpen ? "opacity-100 pointer-events-auto" : "opacity-0 pointer-events-none"
+        }`}
+        aria-hidden={!mobileMenuOpen}
+      >
+        <div
+          className="absolute inset-0 bg-[#030612]/80 backdrop-blur-sm"
+          onClick={() => setMobileMenuOpen(false)}
+        />
+        <div
+          className={`relative w-[280px] max-w-[85vw] h-full bg-[#080D1F] border-r border-[#1E2B4D] shadow-2xl flex flex-col justify-between transition-transform duration-200 ease-out ${
+            mobileMenuOpen ? "translate-x-0" : "-translate-x-full"
+          }`}
+          onClick={(e) => e.stopPropagation()}
+        >
+          <div className="overflow-y-auto">
+            {/* Drawer Brand Header */}
+            <div className="flex items-center justify-between px-4 py-3.5 border-b border-[#1E2B4D]/80">
+              <button
+                type="button"
+                onClick={() => {
+                  setActiveView("guide");
+                  setMobileMenuOpen(false);
+                }}
+                className="flex items-center gap-2.5 text-left"
+              >
+                <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-gradient-to-br from-[#F59E0B] via-[#FBBF24] to-[#38BDF8] text-[#060A18] shadow-[0_0_20px_-4px_rgba(245,158,11,0.75)]">
+                  <Radar className="h-4 w-4" />
                 </div>
-              )}
-              {group.items.map((item) => {
+                <div>
+                  <div className="flex items-center gap-1.5">
+                    <span className="font-display text-sm font-bold tracking-tight text-[#F8FAFC]">
+                      SignalLoop
+                    </span>
+                    <span className="rounded border border-[#F59E0B]/40 bg-[#F59E0B]/12 px-1 py-0.2 font-mono text-[9px] font-semibold text-[#FBBF24]">
+                      3.0
+                    </span>
+                  </div>
+                  <div className="font-mono text-[9.5px] text-[#7C8DB5]">
+                    STRATEGY TERMINAL
+                  </div>
+                </div>
+              </button>
+              <button
+                type="button"
+                onClick={() => setMobileMenuOpen(false)}
+                className="rounded-lg p-1.5 text-[#7C8DB5] hover:bg-[#111A36] hover:text-[#F8FAFC] transition"
+                aria-label="Close navigation"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+
+            {/* Mobile Company Badge + Market Switcher */}
+            <div className="p-3 space-y-2.5 border-b border-[#1E2B4D]/70 bg-[#060A18]/50">
+              <button
+                type="button"
+                onClick={openCompanyProfile}
+                className="w-full flex items-center justify-between gap-2 rounded-lg border border-[#F59E0B]/35 bg-[#0C1226] px-3 py-2 text-left hover:border-[#F59E0B]/60 transition"
+              >
+                <div className="min-w-0">
+                  <div className="flex items-center gap-1.5 text-xs font-semibold text-[#F8FAFC] truncate">
+                    <Building2 className="h-3.5 w-3.5 text-[#FBBF24] shrink-0" />
+                    <span className="truncate">{constraints.companyName}</span>
+                  </div>
+                  <div className="mt-0.5 font-mono text-[10px] text-[#7C8DB5]">
+                    {constraints.stage} · {constraints.runwayMonths}m runway · Edit profile
+                  </div>
+                </div>
+              </button>
+
+              <div>
+                <label className="block font-mono text-[9.5px] uppercase tracking-wider text-[#53648E] mb-1">
+                  Active Market Workspace
+                </label>
+                <select
+                  value={selectedPresetId}
+                  onChange={(e) => {
+                    handleSelectPreset(e.target.value);
+                    setMobileMenuOpen(false);
+                  }}
+                  aria-label="Mobile Market Workspace"
+                  className="w-full rounded-lg border border-[#1E2B4D] bg-[#0C1226] px-2.5 py-1.5 text-xs text-[#F8FAFC] focus:border-[#38BDF8] focus:outline-none"
+                >
+                  <option value="custom">
+                    ★ My Custom Company ({workspace.companyProfile?.companyName ?? constraints.companyName})
+                  </option>
+                  <optgroup label="Industry Starter Presets">
+                    {MARKET_PRESETS.map((p) => (
+                      <option key={p.id} value={p.id}>
+                        {p.name}
+                      </option>
+                    ))}
+                  </optgroup>
+                </select>
+              </div>
+            </div>
+
+            {/* Mobile Navigation Links */}
+            <nav className="p-3 space-y-1">
+              {NAV_TABS.map((item) => {
                 const Icon = item.icon;
                 const active = activeView === item.id;
                 return (
@@ -598,42 +761,37 @@ export function SignalLoopApp({
                       setActiveView(item.id);
                       setMobileMenuOpen(false);
                     }}
-                    title={collapsed ? item.label : undefined}
-                    className={`relative w-full flex items-center gap-2.5 rounded-md px-2.5 py-1.5 text-[13px] font-medium transition ${
+                    className={`relative w-full flex items-center gap-2.5 rounded-lg px-3 py-2 text-[13px] font-medium transition ${
                       active
-                        ? "bg-[#222428] text-[#f7f8f8]"
-                        : "text-[#8a8f98] hover:bg-[#191a1b] hover:text-[#d0d6e0]"
+                        ? "bg-[#111A36] text-[#F8FAFC] border border-[#2A3B66]"
+                        : "text-[#7C8DB5] hover:bg-[#0C1226] hover:text-[#F8FAFC] border border-transparent"
                     }`}
                   >
                     {active && (
                       <span
                         aria-hidden="true"
-                        className="absolute left-0 top-1.5 bottom-1.5 w-[2.5px] rounded-r bg-[#38bdf8]"
+                        className="absolute left-0 top-2 bottom-2 w-[3px] rounded-r bg-gradient-to-b from-[#F59E0B] to-[#38BDF8]"
                       />
                     )}
                     <Icon
-                      className={`h-3.5 w-3.5 shrink-0 ${
-                        active ? "text-[#38bdf8]" : "text-[#62666d]"
+                      className={`h-4 w-4 shrink-0 ${
+                        active ? "text-[#FBBF24]" : "text-[#53648E]"
                       }`}
                     />
-                    {!collapsed && <span className="truncate">{item.label}</span>}
-                    {!collapsed && item.id === "watchlist" && (
-                      <span className="ml-auto font-mono text-[10px] text-[#62666d]">
+                    <span className="truncate">{item.label}</span>
+                    {item.id === "watchlist" && (
+                      <span className="ml-auto rounded border border-[#1E2B4D] bg-[#060A18] px-1.5 py-0.5 font-mono text-[10px] text-[#38BDF8]">
                         {workspace.watchlist.length}
                       </span>
                     )}
                   </button>
                 );
               })}
-            </div>
-          ))}
-        </nav>
-      </div>
+            </nav>
+          </div>
 
-      {/* Sidebar Footer: Active Engine + Workspace Company */}
-      <div className="border-t border-white/[0.06] p-3 space-y-2">
-        {!collapsed ? (
-          <>
+          {/* Drawer Footer: Model Engine + Save Run */}
+          <div className="border-t border-[#1E2B4D]/80 p-3 space-y-2 bg-[#060A18]/60">
             <button
               type="button"
               onClick={() => {
@@ -641,677 +799,774 @@ export function SignalLoopApp({
                 setActiveView("settings");
                 setMobileMenuOpen(false);
               }}
-              className="w-full rounded-md border border-white/[0.06] bg-[#191a1b] px-2.5 py-2 text-left hover:bg-[#222428] transition"
+              className="w-full rounded-lg border border-[#1E2B4D] bg-[#0C1226] px-3 py-2 text-left hover:border-[#38BDF8]/50 transition"
             >
-              <div className="flex items-center gap-1.5 text-[11px] font-medium text-[#f7f8f8] truncate">
-                <span className="h-1.5 w-1.5 rounded-full bg-[#10b981] shrink-0" />
-                <span className="truncate">
-                  {result.mode === "live-llm"
-                    ? result.providerUsed
-                    : "Local Quantitative Engine"}
-                </span>
+              <div className="flex items-center gap-2 text-[11px] font-medium text-[#F8FAFC] truncate">
+                <span className="h-2 w-2 rounded-full bg-[#34D399] shrink-0" />
+                <span className="truncate">{activeEngineLabel}</span>
               </div>
-              <div className="mt-0.5 font-mono text-[10px] text-[#62666d] truncate">
-                {constraints.companyName} · {workspace.savedReports.length} saved runs
+              <div className="mt-0.5 font-mono text-[10px] text-[#7C8DB5] truncate">
+                {workspace.savedReports.length} saved runs · Tap to configure
               </div>
             </button>
-          </>
-        ) : (
-          <button
-            type="button"
-            onClick={() => {
-              setSettingsTab("models");
-              setActiveView("settings");
-            }}
-            className="mx-auto flex h-7 w-7 items-center justify-center rounded-md border border-white/[0.07] bg-[#191a1b]"
-            title={result.providerUsed}
-          >
-            <span className="h-2 w-2 rounded-full bg-[#10b981]" />
-          </button>
-        )}
-      </div>
-    </div>
-  );
 
-  return (
-    <div className="min-h-screen bg-[#08090a] text-[#f7f8f8] flex">
-      {/* Desktop Left Sidebar */}
-      <aside
-        className={`hidden lg:block shrink-0 border-r border-white/[0.07] bg-[#0f1011] sticky top-0 h-screen transition-all duration-200 ${
-          sidebarCollapsed ? "w-[60px]" : "w-[236px]"
-        }`}
-      >
-        {renderSidebarContent(sidebarCollapsed)}
-      </aside>
-
-      {/* Mobile Slide-Over Drawer Sidebar */}
-      <div
-        className={`fixed inset-0 z-50 lg:hidden transition-opacity duration-200 ${
-          mobileMenuOpen ? "opacity-100 pointer-events-auto" : "opacity-0 pointer-events-none"
-        }`}
-        aria-hidden={!mobileMenuOpen}
-      >
-        <div
-          className="absolute inset-0 bg-black/75 backdrop-blur-xs"
-          onClick={() => setMobileMenuOpen(false)}
-        />
-        <div
-          className={`relative w-[264px] max-w-[82vw] h-full bg-[#0f1011] border-r border-white/[0.08] shadow-2xl transition-transform duration-200 ease-out ${
-            mobileMenuOpen ? "translate-x-0" : "-translate-x-full"
-          }`}
-          onClick={(e) => e.stopPropagation()}
-        >
-          {renderSidebarContent(false, true)}
+            <button
+              type="button"
+              onClick={() => {
+                handleSaveReport();
+                setMobileMenuOpen(false);
+              }}
+              className="w-full inline-flex items-center justify-center gap-1.5 rounded-lg border border-[#2A3B66] bg-[#0C1226] px-3 py-2 text-xs font-medium text-[#CBD5E1] hover:bg-[#111A36] transition"
+            >
+              {reportSavedFlash ? (
+                <>
+                  <Check className="h-3.5 w-3.5 text-[#34D399]" />
+                  Run Archived
+                </>
+              ) : (
+                <>
+                  <Bookmark className="h-3.5 w-3.5 text-[#FBBF24]" />
+                  Save Current Run
+                </>
+              )}
+            </button>
+          </div>
         </div>
       </div>
 
-      {/* Main Content Shell */}
-      <div className="flex-1 min-w-0 flex flex-col">
-        {/* Top Breadcrumb & Command Bar */}
-        <header className="sticky top-0 z-30 h-12 border-b border-white/[0.07] bg-[#0f1011]/90 backdrop-blur-md px-4 sm:px-6 flex items-center justify-between gap-3">
-          <div className="flex items-center gap-2 min-w-0">
+      {/* Two-Tier Executive Terminal Header (Desktop + Mobile) */}
+      <header className="sticky top-0 z-30 bg-[#080D1F]/90 backdrop-blur-md border-b border-[#1E2B4D]/80 shadow-[0_12px_36px_-22px_rgba(0,0,0,0.9)]">
+        {/* Tier 1: Brand Bar */}
+        <div className="w-full max-w-[1380px] mx-auto px-4 sm:px-6 lg:px-8 h-14 flex items-center justify-between gap-3">
+          {/* Left Cluster: Mobile Menu + Emblem + Company Badge + Market Switcher */}
+          <div className="flex items-center gap-2.5 sm:gap-3 min-w-0">
             <button
               type="button"
               onClick={() => setMobileMenuOpen(true)}
-              className="lg:hidden rounded p-1.5 text-[#8a8f98] hover:bg-[#222428] hover:text-[#f7f8f8]"
+              className="lg:hidden rounded-lg border border-[#1E2B4D] bg-[#0C1226] p-1.5 text-[#CBD5E1] hover:border-[#38BDF8]/50 hover:text-[#F8FAFC] transition"
               aria-label="Open menu"
             >
               <Menu className="h-4 w-4" />
             </button>
 
-            {/* Breadcrumbs */}
-            <div className="flex items-center gap-1.5 text-xs min-w-0">
-              <span className="text-[#62666d] hidden sm:inline">SignalLoop</span>
-              <ChevronRight className="h-3 w-3 text-[#62666d] hidden sm:inline shrink-0" />
-              <span className="font-medium text-[#f7f8f8] shrink-0">
-                {VIEW_LABELS[activeView]}
-              </span>
-              <ChevronRight className="h-3 w-3 text-[#62666d] shrink-0" />
-              <select
-                value={selectedPresetId}
-                onChange={(e) => handleSelectPreset(e.target.value)}
-                aria-label="Market Workspace"
-                className="rounded border border-white/[0.07] bg-[#191a1b] px-2 py-0.5 text-xs text-[#d0d6e0] focus:border-[#0ea5e9] focus:outline-none max-w-[215px] truncate"
-              >
-                <option value="custom">
-                  ★ My Custom Company ({workspace.companyProfile?.companyName ?? constraints.companyName})
-                </option>
-                <optgroup label="Industry Starter Presets">
-                  {MARKET_PRESETS.map((p) => (
-                    <option key={p.id} value={p.id}>
-                      {p.name}
-                    </option>
-                  ))}
-                </optgroup>
-              </select>
-            </div>
-          </div>
+            {/* SignalLoop Brand Emblem */}
+            <button
+              type="button"
+              onClick={() => setActiveView("guide")}
+              className="flex items-center gap-2.5 shrink-0 group focus:outline-none"
+              title="SignalLoop Home"
+            >
+              <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-gradient-to-br from-[#F59E0B] via-[#FBBF24] to-[#38BDF8] text-[#060A18] shadow-[0_0_22px_-4px_rgba(245,158,11,0.7)] group-hover:brightness-110 transition">
+                <Radar className="h-4 w-4" />
+              </div>
+              <div className="hidden sm:block text-left">
+                <div className="flex items-center gap-1.5 leading-none">
+                  <span className="font-display text-[14px] font-bold tracking-tight text-[#F8FAFC]">
+                    SignalLoop
+                  </span>
+                  <span className="rounded border border-[#F59E0B]/40 bg-[#F59E0B]/12 px-1.5 py-0.5 font-mono text-[9px] font-semibold text-[#FBBF24]">
+                    3.0
+                  </span>
+                </div>
+              </div>
+            </button>
 
-          <div className="flex items-center gap-2 shrink-0">
-            {/* Customize Company Quick Button */}
+            <div className="hidden md:block h-5 w-px bg-[#1E2B4D]" />
+
+            {/* Customized Company Badge (Company Name · Stage · Runway months) */}
             <button
               type="button"
               onClick={openCompanyProfile}
-              className="hidden md:inline-flex items-center gap-1.5 rounded-md border border-[#0ea5e9]/35 bg-[#0ea5e9]/10 px-2.5 py-1 text-xs font-medium text-[#38bdf8] hover:bg-[#0ea5e9]/20 transition"
-              title="Customize SignalLoop for your own company & positioning"
+              title="Click to customize your company name, stage, runway & positioning moat"
+              className="hidden md:inline-flex items-center gap-2 rounded-lg border border-[#F59E0B]/35 bg-[#0C1226]/95 px-2.5 py-1.5 text-xs hover:border-[#F59E0B]/65 hover:bg-[#111A36] transition max-w-[260px]"
             >
-              <Building2 className="h-3.5 w-3.5" />
-              <span>Customize Company</span>
+              <Building2 className="h-3.5 w-3.5 text-[#FBBF24] shrink-0" />
+              <span className="font-medium text-[#F8FAFC] truncate">
+                {constraints.companyName}
+              </span>
+              <span className="text-[#53648E]">·</span>
+              <span className="font-mono text-[10.5px] text-[#38BDF8] shrink-0">
+                {constraints.stage}
+              </span>
+              <span className="text-[#53648E]">·</span>
+              <span
+                className={`font-mono text-[10.5px] font-semibold tabular-nums shrink-0 ${
+                  constraints.runwayMonths <= 9
+                    ? "text-[#FB7185]"
+                    : constraints.runwayMonths <= 14
+                      ? "text-[#FBBF24]"
+                      : "text-[#34D399]"
+                }`}
+              >
+                {constraints.runwayMonths}m
+              </span>
+            </button>
+
+            {/* Market Switcher Dropdown */}
+            <select
+              value={selectedPresetId}
+              onChange={(e) => handleSelectPreset(e.target.value)}
+              aria-label="Market Workspace"
+              className="rounded-lg border border-[#1E2B4D] bg-[#0C1226] px-2.5 py-1.5 text-xs text-[#CBD5E1] hover:border-[#2A3B66] focus:border-[#38BDF8] focus:outline-none max-w-[175px] sm:max-w-[225px] truncate transition"
+            >
+              <option value="custom">
+                ★ My Custom Company ({workspace.companyProfile?.companyName ?? constraints.companyName})
+              </option>
+              <optgroup label="Industry Starter Presets">
+                {MARKET_PRESETS.map((p) => (
+                  <option key={p.id} value={p.id}>
+                    {p.name}
+                  </option>
+                ))}
+              </optgroup>
+            </select>
+          </div>
+
+          {/* Right Cluster: Model Status Pill + Save Run + Cmd+K + Export Board Deck */}
+          <div className="flex items-center gap-2 shrink-0">
+            {/* Model Engine Status Pill */}
+            <button
+              type="button"
+              onClick={() => {
+                setSettingsTab("models");
+                setActiveView("settings");
+              }}
+              title={`Active inference engine: ${result.providerUsed}. Click to switch provider or bring your own API key.`}
+              className="hidden xl:inline-flex items-center gap-1.5 rounded-lg border border-[#1E2B4D] bg-[#0C1226] px-2.5 py-1.5 font-mono text-[10.5px] text-[#CBD5E1] hover:border-[#38BDF8]/50 hover:text-[#F8FAFC] transition max-w-[175px]"
+            >
+              <span className="h-1.5 w-1.5 rounded-full bg-[#34D399] shadow-[0_0_8px_#34D399] shrink-0" />
+              <Cpu className="h-3 w-3 text-[#38BDF8] shrink-0" />
+              <span className="truncate">{activeEngineLabel}</span>
+            </button>
+
+            {/* Save Run */}
+            <button
+              type="button"
+              onClick={handleSaveReport}
+              className="hidden md:inline-flex items-center gap-1.5 rounded-lg border border-[#1E2B4D] bg-[#0C1226] px-2.5 py-1.5 text-xs text-[#CBD5E1] hover:border-[#2A3B66] hover:bg-[#111A36] hover:text-[#F8FAFC] transition"
+              title="Save current war-game report to workspace history"
+            >
+              {reportSavedFlash ? (
+                <>
+                  <Check className="h-3.5 w-3.5 text-[#34D399]" />
+                  <span className="text-[#34D399]">Saved</span>
+                </>
+              ) : (
+                <>
+                  <Bookmark className="h-3.5 w-3.5 text-[#7C8DB5]" />
+                  <span>Save Run</span>
+                </>
+              )}
             </button>
 
             {/* Cmd+K Command Palette Trigger */}
             <button
               type="button"
               onClick={() => setCmdOpen(true)}
-              className="inline-flex items-center gap-2 rounded-md border border-white/[0.07] bg-[#191a1b] px-2.5 py-1 text-xs text-[#8a8f98] hover:bg-[#222428] hover:text-[#f7f8f8] transition"
+              className="inline-flex items-center gap-2 rounded-lg border border-[#1E2B4D] bg-[#0C1226] px-2.5 py-1.5 text-xs text-[#7C8DB5] hover:border-[#38BDF8]/50 hover:bg-[#111A36] hover:text-[#F8FAFC] transition"
+              title="Open Command Palette (Cmd+K / Ctrl+K)"
             >
-              <Search className="h-3.5 w-3.5" />
-              <span className="hidden md:inline">Command...</span>
-              <kbd className="rounded border border-white/[0.08] bg-[#08090a] px-1.5 py-0.2 font-mono text-[10px] text-[#62666d]">
+              <Search className="h-3.5 w-3.5 text-[#38BDF8]" />
+              <span className="hidden sm:inline">Command</span>
+              <kbd className="rounded border border-[#2A3B66] bg-[#060A18] px-1.5 py-0.2 font-mono text-[10px] text-[#FBBF24]">
                 ⌘K
               </kbd>
             </button>
 
-            <button
-              type="button"
-              onClick={handleSaveReport}
-              className="hidden sm:inline-flex items-center gap-1.5 rounded-md border border-white/[0.07] bg-[#191a1b] px-2.5 py-1 text-xs text-[#d0d6e0] hover:bg-[#222428] transition"
-              title="Save current war-game report to workspace history"
-            >
-              {reportSavedFlash ? (
-                <>
-                  <Check className="h-3.5 w-3.5 text-[#10b981]" />
-                  Saved
-                </>
-              ) : (
-                <>
-                  <Bookmark className="h-3.5 w-3.5 text-[#8a8f98]" />
-                  Save Run
-                </>
-              )}
-            </button>
-
+            {/* Export Board Deck Gold-Accent Button */}
             <button
               type="button"
               onClick={handleExportBoardDeck}
-              className="inline-flex items-center gap-1.5 rounded-md bg-[#0ea5e9] px-2.5 py-1 text-xs font-medium text-[#08090a] hover:bg-[#38bdf8] transition"
+              className="inline-flex items-center gap-1.5 rounded-lg bg-gradient-to-r from-[#F59E0B] to-[#FBBF24] px-3 py-1.5 text-xs font-semibold text-[#060A18] hover:brightness-110 shadow-[0_6px_20px_-6px_rgba(245,158,11,0.75)] transition"
             >
               <Download className="h-3.5 w-3.5" />
-              <span className="hidden sm:inline">Board Deck</span>
+              <span className="hidden sm:inline">Export Board Deck</span>
             </button>
           </div>
-        </header>
+        </div>
 
-        {/* Main Scrollable Canvas */}
-        <main className="flex-1 w-full max-w-[1320px] mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-5">
-          {result.fallbackReason && activeView === "war-room" && (
-            <div className="rounded-md border border-[#f59e0b]/30 bg-[#f59e0b]/10 px-3.5 py-2 text-xs text-[#f7f8f8] flex items-center gap-2">
-              <AlertCircle className="h-3.5 w-3.5 shrink-0 text-[#f59e0b]" />
-              <span className="font-mono text-[11px]">{result.fallbackReason}</span>
-            </div>
-          )}
-
-          {errorMsg && (
-            <div className="rounded-md border border-[#ef4444]/35 bg-[#ef4444]/10 px-3.5 py-2 text-xs text-[#f7f8f8] flex items-center gap-2">
-              <ShieldAlert className="h-3.5 w-3.5 shrink-0 text-[#ef4444]" />
-              <span>{errorMsg}</span>
-            </div>
-          )}
-
-          {activeView === "guide" && (
-            <HowToUseView
-              companyName={constraints.companyName}
-              watchlistCount={workspace.watchlist.length}
-              materialSignalCount={result.materialSignals.length}
-              engineMode={result.mode}
-              providerUsed={result.providerUsed}
-              onNavigate={(v) => setActiveView(v)}
-              onOpenCompanyProfile={openCompanyProfile}
-              onOpenModels={() => {
-                setSettingsTab("models");
-                setActiveView("settings");
-              }}
-              onOpenCommandPalette={() => setCmdOpen(true)}
-              onExportBoardDeck={handleExportBoardDeck}
-            />
-          )}
-
-          {activeView === "war-room" && (
-            <>
-              {/* 1. Executive Verdict Hero + 3-Scenario 90-Day Comparison */}
-              <ExecutiveVerdictHero result={result} isUpdating={isRunning} />
-
-              {/* 2. Live What-If Constraint Bar */}
-              <section className="rounded-lg border border-white/[0.07] bg-[#0f1011] px-4 sm:px-5 py-3 flex flex-col xl:flex-row xl:items-center justify-between gap-3">
-                <div className="flex flex-wrap items-center gap-4 flex-1">
-                  <div className="flex items-center gap-2 shrink-0">
-                    {isRunning ? (
-                      <Loader2 className="h-3.5 w-3.5 animate-spin text-[#38bdf8]" />
-                    ) : (
-                      <SlidersHorizontal className="h-3.5 w-3.5 text-[#8a8f98]" />
-                    )}
-                    <span className="text-xs font-medium text-[#f7f8f8]">What-If Controls</span>
-                  </div>
-
-                  <div className="hidden sm:block h-5 w-px bg-white/[0.07]" />
-
-                  {/* Stage */}
-                  <div className="flex items-center gap-2">
-                    <span className="font-mono text-[10px] uppercase text-[#62666d]">Stage</span>
-                    <div className="inline-flex rounded-md border border-white/[0.07] bg-[#08090a] p-0.5">
-                      {(["Seed", "Series A", "Growth"] as CompanyStage[]).map((stage) => (
-                        <button
-                          key={stage}
-                          type="button"
-                          onClick={() =>
-                            handleChangeConstraintsLive({ ...constraints, stage }, { debounce: false })
-                          }
-                          className={`rounded px-2.5 py-1 text-[11px] font-medium transition ${
-                            constraints.stage === stage
-                              ? "bg-[#222428] text-[#f7f8f8]"
-                              : "text-[#8a8f98] hover:text-[#d0d6e0]"
-                          }`}
-                        >
-                          {stage}
-                        </button>
-                      ))}
-                    </div>
-                  </div>
-
-                  {/* Priority */}
-                  <div className="flex items-center gap-2">
-                    <span className="font-mono text-[10px] uppercase text-[#62666d]">Priority</span>
-                    <div className="inline-flex rounded-md border border-white/[0.07] bg-[#08090a] p-0.5">
-                      {(["Growth", "Balanced", "Margin"] as PriorityKPI[]).map((priority) => (
-                        <button
-                          key={priority}
-                          type="button"
-                          onClick={() =>
-                            handleChangeConstraintsLive(
-                              { ...constraints, priority },
-                              { debounce: false }
-                            )
-                          }
-                          className={`rounded px-2.5 py-1 text-[11px] font-medium transition ${
-                            constraints.priority === priority
-                              ? "bg-[#222428] text-[#38bdf8]"
-                              : "text-[#8a8f98] hover:text-[#d0d6e0]"
-                          }`}
-                        >
-                          {priority}
-                        </button>
-                      ))}
-                    </div>
-                  </div>
-
-                  {/* Runway Slider */}
-                  <div className="flex items-center gap-2.5 min-w-[200px] max-w-[250px] flex-1">
-                    <span className="font-mono text-[10px] uppercase text-[#62666d] shrink-0">
-                      Runway
-                    </span>
-                    <input
-                      type="range"
-                      min={3}
-                      max={36}
-                      value={constraints.runwayMonths}
-                      onChange={(e) =>
-                        handleChangeConstraintsLive(
-                          { ...constraints, runwayMonths: Number(e.target.value) },
-                          { debounce: true }
-                        )
-                      }
-                      aria-label="Runway in months"
-                      className="w-full accent-[#0ea5e9] cursor-pointer"
-                    />
+        {/* Tier 2: Segmented Executive Navigation Ribbon (Desktop >= lg) */}
+        <div className="hidden lg:block border-t border-[#1E2B4D]/65 bg-[#060A18]/55">
+          <nav
+            aria-label="Primary terminal navigation"
+            className="w-full max-w-[1380px] mx-auto px-4 sm:px-6 lg:px-8 flex items-center gap-1 overflow-x-auto"
+          >
+            {NAV_TABS.map((tab) => {
+              const Icon = tab.icon;
+              const active = activeView === tab.id;
+              return (
+                <button
+                  key={tab.id}
+                  type="button"
+                  onClick={() => setActiveView(tab.id)}
+                  className={`relative inline-flex items-center gap-2 px-3.5 py-2.5 text-[12.5px] font-medium whitespace-nowrap transition ${
+                    active
+                      ? "text-[#F8FAFC] bg-[#0C1226]/70"
+                      : "text-[#7C8DB5] hover:text-[#F8FAFC] hover:bg-[#0C1226]/40"
+                  }`}
+                >
+                  <Icon
+                    className={`h-3.5 w-3.5 shrink-0 transition ${
+                      active ? "text-[#FBBF24]" : "text-[#53648E]"
+                    }`}
+                  />
+                  <span>{tab.label}</span>
+                  {tab.id === "watchlist" && (
                     <span
-                      className={`font-mono text-xs font-medium w-9 text-right tabular-nums shrink-0 ${
-                        constraints.runwayMonths <= 9
-                          ? "text-[#ef4444]"
-                          : constraints.runwayMonths <= 14
-                            ? "text-[#f59e0b]"
-                            : "text-[#10b981]"
+                      className={`rounded px-1.5 py-0.2 font-mono text-[10px] tabular-nums ${
+                        active
+                          ? "bg-[#38BDF8]/15 text-[#38BDF8] border border-[#38BDF8]/35"
+                          : "bg-[#0C1226] text-[#7C8DB5] border border-[#1E2B4D]"
                       }`}
                     >
-                      {constraints.runwayMonths}m
+                      {workspace.watchlist.length}
                     </span>
+                  )}
+                  {active && (
+                    <span
+                      aria-hidden="true"
+                      className="absolute inset-x-1.5 bottom-0 h-[2px] rounded-full bg-gradient-to-r from-[#F59E0B] via-[#FBBF24] to-[#38BDF8] shadow-[0_0_10px_rgba(245,158,11,0.75)]"
+                    />
+                  )}
+                </button>
+              );
+            })}
+          </nav>
+        </div>
+      </header>
+
+      {/* Main Scrollable Canvas */}
+      <main
+        ref={mainCanvasRef}
+        className="flex-1 w-full max-w-[1380px] mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-5"
+      >
+        {result.fallbackReason && activeView === "war-room" && (
+          <div className="rounded-xl border border-[#F59E0B]/35 bg-[#F59E0B]/10 px-4 py-2.5 text-xs text-[#F8FAFC] flex items-center gap-2">
+            <AlertCircle className="h-3.5 w-3.5 shrink-0 text-[#FBBF24]" />
+            <span className="font-mono text-[11px]">{result.fallbackReason}</span>
+          </div>
+        )}
+
+        {errorMsg && (
+          <div className="rounded-xl border border-[#FB7185]/40 bg-[#FB7185]/10 px-4 py-2.5 text-xs text-[#F8FAFC] flex items-center gap-2">
+            <ShieldAlert className="h-3.5 w-3.5 shrink-0 text-[#FB7185]" />
+            <span>{errorMsg}</span>
+          </div>
+        )}
+
+        {activeView === "guide" && (
+          <HowToUseView
+            result={result}
+            companyName={constraints.companyName}
+            watchlistCount={workspace.watchlist.length}
+            materialSignalCount={result.materialSignals.length}
+            engineMode={result.mode}
+            providerUsed={result.providerUsed}
+            isScanningUrl={isQuickScanning}
+            scanUrlError={quickScanError}
+            onQuickScanUrl={handleQuickScanUrl}
+            onLaunchMarketWarGame={handleLaunchMarketWarGame}
+            onNavigate={(v) => setActiveView(v)}
+            onOpenCompanyProfile={openCompanyProfile}
+            onOpenModels={() => {
+              setSettingsTab("models");
+              setActiveView("settings");
+            }}
+            onOpenCommandPalette={() => setCmdOpen(true)}
+            onExportBoardDeck={handleExportBoardDeck}
+          />
+        )}
+
+        {activeView === "war-room" && (
+          <>
+            {/* 1. Executive Verdict Hero + 3-Scenario 90-Day Comparison */}
+            <ExecutiveVerdictHero result={result} isUpdating={isRunning} />
+
+            {/* 2. Live What-If Constraint Bar */}
+            <section className="rounded-xl border border-[#1E2B4D] bg-[#0C1226]/90 backdrop-blur-md px-4 sm:px-5 py-3.5 flex flex-col xl:flex-row xl:items-center justify-between gap-3.5 shadow-[0_12px_36px_-24px_rgba(56,189,248,0.3)]">
+              <div className="flex flex-wrap items-center gap-4 flex-1">
+                <div className="flex items-center gap-2 shrink-0">
+                  {isRunning ? (
+                    <Loader2 className="h-3.5 w-3.5 animate-spin text-[#FBBF24]" />
+                  ) : (
+                    <SlidersHorizontal className="h-3.5 w-3.5 text-[#FBBF24]" />
+                  )}
+                  <span className="font-display text-xs font-semibold text-[#F8FAFC]">
+                    What-If Controls
+                  </span>
+                </div>
+
+                <div className="hidden sm:block h-5 w-px bg-[#1E2B4D]" />
+
+                {/* Stage */}
+                <div className="flex items-center gap-2">
+                  <span className="font-mono text-[10px] uppercase text-[#7C8DB5]">Stage</span>
+                  <div className="inline-flex rounded-lg border border-[#1E2B4D] bg-[#080E20] p-0.5">
+                    {(["Seed", "Series A", "Growth"] as CompanyStage[]).map((stage) => (
+                      <button
+                        key={stage}
+                        type="button"
+                        onClick={() =>
+                          handleChangeConstraintsLive({ ...constraints, stage }, { debounce: false })
+                        }
+                        className={`rounded-md px-2.5 py-1 text-[11px] font-medium transition ${
+                          constraints.stage === stage
+                            ? "bg-[#162140] text-[#F8FAFC] shadow-sm"
+                            : "text-[#7C8DB5] hover:text-[#CBD5E1]"
+                        }`}
+                      >
+                        {stage}
+                      </button>
+                    ))}
                   </div>
                 </div>
 
-                {/* 1-Click Drilldown Switcher */}
-                <div className="inline-flex rounded-md border border-white/[0.07] bg-[#08090a] p-0.5 text-[11px] shrink-0 overflow-x-auto">
-                  {(
-                    [
-                      { id: "overview", label: "Full Brief" },
-                      { id: "telemetry", label: "OTel DAG" },
-                      { id: "signals", label: "Signals" },
-                      { id: "debate", label: "3-Agent Debate" },
-                      { id: "artifacts", label: "Artifacts" },
-                    ] as const
-                  ).map((d) => (
+                {/* Priority */}
+                <div className="flex items-center gap-2">
+                  <span className="font-mono text-[10px] uppercase text-[#7C8DB5]">Priority</span>
+                  <div className="inline-flex rounded-lg border border-[#1E2B4D] bg-[#080E20] p-0.5">
+                    {(["Growth", "Balanced", "Margin"] as PriorityKPI[]).map((priority) => (
+                      <button
+                        key={priority}
+                        type="button"
+                        onClick={() =>
+                          handleChangeConstraintsLive(
+                            { ...constraints, priority },
+                            { debounce: false }
+                          )
+                        }
+                        className={`rounded-md px-2.5 py-1 text-[11px] font-medium transition ${
+                          constraints.priority === priority
+                            ? "bg-[#162140] text-[#FBBF24] shadow-sm"
+                            : "text-[#7C8DB5] hover:text-[#CBD5E1]"
+                        }`}
+                      >
+                        {priority}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                {/* Runway Slider */}
+                <div className="flex items-center gap-2.5 min-w-[205px] max-w-[260px] flex-1">
+                  <span className="font-mono text-[10px] uppercase text-[#7C8DB5] shrink-0">
+                    Runway
+                  </span>
+                  <input
+                    type="range"
+                    min={3}
+                    max={36}
+                    value={constraints.runwayMonths}
+                    onChange={(e) =>
+                      handleChangeConstraintsLive(
+                        { ...constraints, runwayMonths: Number(e.target.value) },
+                        { debounce: true }
+                      )
+                    }
+                    aria-label="Runway in months"
+                    className="w-full accent-[#F59E0B] cursor-pointer"
+                  />
+                  <span
+                    className={`font-mono text-xs font-semibold w-9 text-right tabular-nums shrink-0 ${
+                      constraints.runwayMonths <= 9
+                        ? "text-[#FB7185]"
+                        : constraints.runwayMonths <= 14
+                          ? "text-[#FBBF24]"
+                          : "text-[#34D399]"
+                    }`}
+                  >
+                    {constraints.runwayMonths}m
+                  </span>
+                </div>
+              </div>
+
+              {/* 1-Click Drilldown Switcher */}
+              <div className="inline-flex rounded-lg border border-[#1E2B4D] bg-[#080E20] p-0.5 text-[11px] shrink-0 overflow-x-auto">
+                {(
+                  [
+                    { id: "overview", label: "Full Brief" },
+                    { id: "charts", label: "Charts" },
+                    { id: "telemetry", label: "OTel DAG" },
+                    { id: "signals", label: "Signals" },
+                    { id: "debate", label: "3-Agent Debate" },
+                    { id: "artifacts", label: "Artifacts" },
+                  ] as const
+                ).map((d) => (
+                  <button
+                    key={d.id}
+                    type="button"
+                    onClick={() => setDrilldown(d.id)}
+                    className={`rounded-md px-2.5 py-1 font-medium whitespace-nowrap transition ${
+                      drilldown === d.id
+                        ? "bg-[#162140] text-[#FBBF24]"
+                        : "text-[#7C8DB5] hover:text-[#F8FAFC]"
+                    }`}
+                  >
+                    {d.label}
+                  </button>
+                ))}
+              </div>
+            </section>
+
+            {/* 3. Interactive Strategy Charts (Threat Radar + 90-Day Scenario Trajectory + 4-Factor Stack) */}
+            {(drilldown === "overview" || drilldown === "charts") && (
+              <StrategyCharts result={result} variant="full" />
+            )}
+
+            {/* 4. OpenTelemetry Span Waterfall + 7-Node Interactive DAG */}
+            {(drilldown === "overview" || drilldown === "telemetry") && (
+              <AgentDagWaterfall
+                result={result}
+                showWaterfall={drilldown === "telemetry"}
+                animateSignal={animateSignal}
+                skipAnimationInitially={true}
+              />
+            )}
+
+            {/* 5. Cross-Signal Compound Patterns + 4-Factor Attribution Matrix */}
+            {(drilldown === "overview" || drilldown === "signals") && (
+              <section className="rounded-xl border border-[#1E2B4D] bg-[#0C1226]/90 backdrop-blur-md overflow-hidden">
+                <div className="border-b border-[#1E2B4D]/80 bg-[#080E20]/60 px-5 py-3.5 flex flex-wrap items-center justify-between gap-3">
+                  <div className="flex items-center gap-2">
+                    <GitCompareArrows className="h-4 w-4 text-[#38BDF8]" />
+                    <div>
+                      <h2 className="font-display text-sm font-semibold text-[#F8FAFC]">
+                        Compound Threat Patterns &amp; 4-Factor Signal Attribution
+                      </h2>
+                      <p className="text-xs text-[#7C8DB5] font-mono tabular-nums">
+                        Active Weights: Rev {Math.round(result.appliedWeights.revenueImpact * 100)}% ·
+                        Moat {Math.round(result.appliedWeights.moatThreat * 100)}% · Vel{" "}
+                        {Math.round(result.appliedWeights.executionVelocity * 100)}% · Evid{" "}
+                        {Math.round(result.appliedWeights.evidenceStrength * 100)}%
+                      </p>
+                    </div>
+                  </div>
+
+                  <div className="inline-flex rounded-lg border border-[#1E2B4D] bg-[#080E20] p-0.5 font-mono text-[11px]">
                     <button
-                      key={d.id}
                       type="button"
-                      onClick={() => setDrilldown(d.id)}
-                      className={`rounded px-2.5 py-1 font-medium whitespace-nowrap transition ${
-                        drilldown === d.id
-                          ? "bg-[#222428] text-[#f7f8f8]"
-                          : "text-[#8a8f98] hover:text-[#d0d6e0]"
+                      onClick={() => setSignalBucket("material")}
+                      className={`inline-flex items-center gap-1.5 rounded-md px-3 py-1 transition ${
+                        signalBucket === "material"
+                          ? "bg-[#162140] text-[#F8FAFC]"
+                          : "text-[#7C8DB5] hover:text-[#CBD5E1]"
                       }`}
                     >
-                      {d.label}
+                      <Filter className="h-3 w-3 text-[#34D399]" />
+                      Material ({result.materialSignals.length})
                     </button>
-                  ))}
-                </div>
-              </section>
-
-              {/* 3. OpenTelemetry Span Waterfall + 7-Node Interactive DAG */}
-              {(drilldown === "overview" || drilldown === "telemetry") && (
-                <AgentDagWaterfall
-                  result={result}
-                  showWaterfall={drilldown === "telemetry"}
-                  animateSignal={animateSignal}
-                  skipAnimationInitially={true}
-                />
-              )}
-
-              {/* 4. Cross-Signal Compound Patterns + 4-Factor Attribution Matrix */}
-              {(drilldown === "overview" || drilldown === "signals") && (
-                <section className="rounded-lg border border-white/[0.07] bg-[#0f1011] overflow-hidden">
-                  <div className="border-b border-white/[0.06] px-5 py-3.5 flex flex-wrap items-center justify-between gap-3">
-                    <div className="flex items-center gap-2">
-                      <GitCompareArrows className="h-4 w-4 text-[#38bdf8]" />
-                      <div>
-                        <h2 className="text-sm font-semibold text-[#f7f8f8]">
-                          Compound Threat Patterns &amp; 4-Factor Signal Attribution
-                        </h2>
-                        <p className="text-xs text-[#8a8f98] font-mono tabular-nums">
-                          Active Weights: Rev {Math.round(result.appliedWeights.revenueImpact * 100)}% ·
-                          Moat {Math.round(result.appliedWeights.moatThreat * 100)}% · Vel{" "}
-                          {Math.round(result.appliedWeights.executionVelocity * 100)}% · Evid{" "}
-                          {Math.round(result.appliedWeights.evidenceStrength * 100)}%
-                        </p>
-                      </div>
-                    </div>
-
-                    <div className="inline-flex rounded-md border border-white/[0.07] bg-[#08090a] p-0.5 font-mono text-[11px]">
-                      <button
-                        type="button"
-                        onClick={() => setSignalBucket("material")}
-                        className={`inline-flex items-center gap-1.5 rounded px-3 py-1 transition ${
-                          signalBucket === "material"
-                            ? "bg-[#222428] text-[#f7f8f8]"
-                            : "text-[#8a8f98] hover:text-[#d0d6e0]"
-                        }`}
-                      >
-                        <Filter className="h-3 w-3 text-[#10b981]" />
-                        Material ({result.materialSignals.length})
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => setSignalBucket("noise")}
-                        className={`inline-flex items-center gap-1.5 rounded px-3 py-1 transition ${
-                          signalBucket === "noise"
-                            ? "bg-[#222428] text-[#f7f8f8]"
-                            : "text-[#8a8f98] hover:text-[#d0d6e0]"
-                        }`}
-                      >
-                        Noise Blocked ({result.filteredNoise.length})
-                      </button>
-                    </div>
+                    <button
+                      type="button"
+                      onClick={() => setSignalBucket("noise")}
+                      className={`inline-flex items-center gap-1.5 rounded-md px-3 py-1 transition ${
+                        signalBucket === "noise"
+                          ? "bg-[#162140] text-[#F8FAFC]"
+                          : "text-[#7C8DB5] hover:text-[#CBD5E1]"
+                      }`}
+                    >
+                      Noise Blocked ({result.filteredNoise.length})
+                    </button>
                   </div>
+                </div>
 
-                  {/* Compound Patterns Strip */}
-                  {result.patterns.length > 0 && (
-                    <div className="border-b border-white/[0.06] bg-[#08090a]/50 px-5 py-3.5 space-y-2.5">
-                      <div className="flex items-center justify-between text-[11px]">
-                        <span className="font-mono uppercase tracking-wider text-[#8a8f98]">
-                          Synthesized Compound Patterns (click to highlight contributing diffs)
-                        </span>
-                        {highlightedPatternId && (
-                          <button
-                            type="button"
-                            onClick={() => setHighlightedPatternId(null)}
-                            className="font-mono text-[10px] text-[#38bdf8] hover:underline"
-                          >
-                            Clear filter
-                          </button>
-                        )}
-                      </div>
-                      <div className="grid grid-cols-1 md:grid-cols-2 gap-2.5">
-                        {result.patterns.map((pat) => {
-                          const isSelected = highlightedPatternId === pat.id;
-                          return (
-                            <button
-                              key={pat.id}
-                              type="button"
-                              onClick={() =>
-                                setHighlightedPatternId((prev) =>
-                                  prev === pat.id ? null : pat.id
-                                )
-                              }
-                              className={`text-left rounded-md border p-3 transition ${
-                                isSelected
-                                  ? "border-[#0ea5e9]/50 bg-[#191a1b]"
-                                  : "border-white/[0.06] bg-[#0f1011] hover:bg-[#191a1b]/70"
-                              }`}
-                            >
-                              <div className="flex items-center justify-between gap-2">
-                                <span className="text-xs font-medium text-[#f7f8f8]">
-                                  {pat.name}
-                                </span>
-                                <span className="font-mono text-[10px] font-medium text-[#ef4444] tabular-nums shrink-0">
-                                  Threat {pat.threatScore}/100
-                                </span>
-                              </div>
-                              <p className="text-[11px] text-[#8a8f98] mt-1 leading-relaxed">
-                                {pat.strategicImplication}
-                              </p>
-                              <div className="mt-2 flex flex-wrap items-center gap-1.5 font-mono text-[10px]">
-                                {pat.channelsCorrelated.map((ch) => (
-                                  <span
-                                    key={ch}
-                                    className="rounded border border-white/[0.07] bg-[#08090a] px-1.5 py-0.5 uppercase text-[#8a8f98]"
-                                  >
-                                    {ch}
-                                  </span>
-                                ))}
-                                <span className="text-[#62666d]">
-                                  · {pat.supportingSignalIds.length} signal(s)
-                                </span>
-                              </div>
-                            </button>
-                          );
-                        })}
-                      </div>
+                {/* Compound Patterns Strip */}
+                {result.patterns.length > 0 && (
+                  <div className="border-b border-[#1E2B4D]/80 bg-[#080E20]/45 px-5 py-3.5 space-y-2.5">
+                    <div className="flex items-center justify-between text-[11px]">
+                      <span className="font-mono uppercase tracking-wider text-[#7C8DB5]">
+                        Synthesized Compound Patterns (click to highlight contributing diffs)
+                      </span>
+                      {highlightedPatternId && (
+                        <button
+                          type="button"
+                          onClick={() => setHighlightedPatternId(null)}
+                          className="font-mono text-[10px] text-[#38BDF8] hover:underline"
+                        >
+                          Clear filter
+                        </button>
+                      )}
                     </div>
-                  )}
-
-                  {/* Signals List */}
-                  <div className="divide-y divide-white/[0.05]">
-                    {displayedSignals.length === 0 ? (
-                      <div className="p-8 text-center font-mono text-xs text-[#62666d]">
-                        No entries in this bucket for the current dataset.
-                      </div>
-                    ) : (
-                      displayedSignals.map((sig) => {
-                        const isHighlighted = highlightedSignalIds.has(sig.id);
-                        const showAttr =
-                          drilldown === "signals" || Boolean(expandedSignalIds[sig.id]);
-
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-2.5">
+                      {result.patterns.map((pat) => {
+                        const isSelected = highlightedPatternId === pat.id;
                         return (
-                          <div
-                            key={sig.id}
-                            className={`px-5 py-4 space-y-3 transition ${
-                              isHighlighted ? "bg-[#191a1b]" : "hover:bg-[#191a1b]/40"
+                          <button
+                            key={pat.id}
+                            type="button"
+                            onClick={() =>
+                              setHighlightedPatternId((prev) =>
+                                prev === pat.id ? null : pat.id
+                              )
+                            }
+                            className={`text-left rounded-lg border p-3 transition ${
+                              isSelected
+                                ? "border-[#F59E0B]/55 bg-[#111A36]"
+                                : "border-[#1E2B4D] bg-[#0C1226] hover:border-[#2A3B66] hover:bg-[#111A36]/70"
                             }`}
                           >
-                            <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
-                              <div className="lg:col-span-3 space-y-1">
-                                <div className="flex items-center gap-2">
-                                  <span
-                                    className={`h-1.5 w-1.5 rounded-full ${urgencyDot(sig.urgency)}`}
-                                  />
-                                  <span className="font-medium text-[13px] text-[#f7f8f8]">
-                                    {sig.competitor}
-                                  </span>
-                                  <span className="rounded border border-white/[0.07] bg-[#08090a] px-1.5 py-0.5 font-mono text-[9px] uppercase text-[#8a8f98]">
-                                    {sig.category}
-                                  </span>
-                                </div>
-                                <div className="text-xs text-[#d0d6e0]">{sig.field}</div>
-                                <div className="font-mono text-[10px] text-[#8a8f98]">
-                                  {sig.attribution.dominantDriver}
-                                </div>
+                            <div className="flex items-center justify-between gap-2">
+                              <span className="font-display text-xs font-semibold text-[#F8FAFC]">
+                                {pat.name}
+                              </span>
+                              <span className="font-mono text-[10px] font-semibold text-[#FB7185] tabular-nums shrink-0">
+                                Threat {pat.threatScore}/100
+                              </span>
+                            </div>
+                            <p className="text-[11px] text-[#CBD5E1]/85 mt-1 leading-relaxed">
+                              {pat.strategicImplication}
+                            </p>
+                            <div className="mt-2 flex flex-wrap items-center gap-1.5 font-mono text-[10px]">
+                              {pat.channelsCorrelated.map((ch) => (
+                                <span
+                                  key={ch}
+                                  className="rounded border border-[#1E2B4D] bg-[#080E20] px-1.5 py-0.5 uppercase text-[#38BDF8]"
+                                >
+                                  {ch}
+                                </span>
+                              ))}
+                              <span className="text-[#7C8DB5]">
+                                · {pat.supportingSignalIds.length} signal(s)
+                              </span>
+                            </div>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+                )}
+
+                {/* Signals List */}
+                <div className="divide-y divide-[#1E2B4D]/70">
+                  {displayedSignals.length === 0 ? (
+                    <div className="p-8 text-center font-mono text-xs text-[#7C8DB5]">
+                      No entries in this bucket for the current dataset.
+                    </div>
+                  ) : (
+                    displayedSignals.map((sig) => {
+                      const isHighlighted = highlightedSignalIds.has(sig.id);
+                      const showAttr =
+                        drilldown === "signals" || Boolean(expandedSignalIds[sig.id]);
+
+                      return (
+                        <div
+                          key={sig.id}
+                          className={`px-5 py-4 space-y-3 transition ${
+                            isHighlighted ? "bg-[#111A36]" : "hover:bg-[#111A36]/45"
+                          }`}
+                        >
+                          <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
+                            <div className="lg:col-span-3 space-y-1">
+                              <div className="flex items-center gap-2">
+                                <span
+                                  className={`h-1.5 w-1.5 rounded-full ${urgencyDot(sig.urgency)}`}
+                                />
+                                <span className="font-medium text-[13px] text-[#F8FAFC]">
+                                  {sig.competitor}
+                                </span>
+                                <span className="rounded border border-[#1E2B4D] bg-[#080E20] px-1.5 py-0.5 font-mono text-[9px] uppercase text-[#7C8DB5]">
+                                  {sig.category}
+                                </span>
                               </div>
-
-                              <div className="lg:col-span-6 space-y-2">
-                                <div className="rounded border border-white/[0.06] bg-[#08090a] p-2.5 font-mono text-[11px] space-y-1">
-                                  <div className="text-[#8a8f98]">
-                                    <span className="inline-block w-4 text-[#ef4444]">-</span>
-                                    {sig.before}
-                                  </div>
-                                  <div className="text-[#f7f8f8]">
-                                    <span className="inline-block w-4 text-[#10b981]">+</span>
-                                    {sig.after}
-                                  </div>
-                                </div>
-                                <p className="text-xs text-[#8a8f98] leading-relaxed">
-                                  {sig.evidenceSnippet}
-                                </p>
-                              </div>
-
-                              <div className="lg:col-span-3 flex lg:flex-col items-end justify-between gap-2">
-                                <div className="flex items-center gap-1.5 font-mono text-[10px] tabular-nums">
-                                  <span className="rounded border border-white/[0.07] bg-[#191a1b] px-2 py-0.5 uppercase text-[#d0d6e0]">
-                                    {sig.urgency}
-                                  </span>
-                                  {sig.deltaPercent !== null && (
-                                    <span className="rounded border border-white/[0.07] bg-[#08090a] px-2 py-0.5 text-[#f59e0b]">
-                                      {sig.deltaPercent > 0 ? "+" : ""}
-                                      {sig.deltaPercent}%
-                                    </span>
-                                  )}
-                                </div>
-
-                                <div className="w-full max-w-[185px] space-y-1.5">
-                                  <div className="flex justify-between font-mono text-[11px] tabular-nums">
-                                    <span className="text-[#62666d]">Materiality</span>
-                                    <span className="text-[#f7f8f8] font-medium">
-                                      {sig.materialityScore}/100
-                                    </span>
-                                  </div>
-                                  <div className="h-1 w-full rounded-full bg-white/[0.07] overflow-hidden">
-                                    <div
-                                      className={`h-full rounded-full ${
-                                        sig.classification === "signal"
-                                          ? "bg-[#0ea5e9]"
-                                          : "bg-[#62666d]"
-                                      }`}
-                                      style={{ width: `${sig.materialityScore}%` }}
-                                    />
-                                  </div>
-                                  <div className="flex items-center justify-between font-mono text-[10px] text-[#62666d]">
-                                    <span>Conf {sig.evidenceConfidence}%</span>
-                                    <button
-                                      type="button"
-                                      onClick={() =>
-                                        setExpandedSignalIds((prev) => ({
-                                          ...prev,
-                                          [sig.id]: !prev[sig.id],
-                                        }))
-                                      }
-                                      className="text-[#38bdf8] hover:underline"
-                                    >
-                                      {showAttr ? "Hide factors" : "Factors"}
-                                    </button>
-                                  </div>
-                                </div>
+                              <div className="text-xs text-[#CBD5E1]">{sig.field}</div>
+                              <div className="font-mono text-[10px] text-[#38BDF8]">
+                                {sig.attribution.dominantDriver}
                               </div>
                             </div>
 
-                            {showAttr && (
-                              <div className="rounded-md border border-white/[0.06] bg-[#08090a] p-3 space-y-2">
-                                <div className="flex flex-wrap items-center justify-between gap-2 font-mono text-[10px]">
-                                  <span className="uppercase text-[#8a8f98]">
-                                    4-Factor Attribution Breakdown
-                                  </span>
-                                  <span className="text-[#62666d]">{sig.attribution.explanation}</span>
+                            <div className="lg:col-span-6 space-y-2">
+                              <div className="rounded-lg border border-[#1E2B4D] bg-[#080E20] p-2.5 font-mono text-[11px] space-y-1">
+                                <div className="text-[#7C8DB5]">
+                                  <span className="inline-block w-4 text-[#FB7185]">-</span>
+                                  {sig.before}
                                 </div>
-                                <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 font-mono text-[10px] tabular-nums">
-                                  {[
-                                    {
-                                      label: `Revenue (${Math.round(sig.attribution.weights.revenueImpact * 100)}%)`,
-                                      val: sig.attribution.revenueImpact,
-                                    },
-                                    {
-                                      label: `Moat (${Math.round(sig.attribution.weights.moatThreat * 100)}%)`,
-                                      val: sig.attribution.moatThreat,
-                                    },
-                                    {
-                                      label: `Velocity (${Math.round(sig.attribution.weights.executionVelocity * 100)}%)`,
-                                      val: sig.attribution.executionVelocity,
-                                    },
-                                    {
-                                      label: `Evidence (${Math.round(sig.attribution.weights.evidenceStrength * 100)}%)`,
-                                      val: sig.attribution.evidenceStrength,
-                                    },
-                                  ].map((f) => (
-                                    <div key={f.label} className="space-y-1">
-                                      <div className="flex justify-between text-[#8a8f98]">
-                                        <span className="truncate">{f.label}</span>
-                                        <span className="text-[#f7f8f8]">{f.val}</span>
-                                      </div>
-                                      <div className="h-1 rounded-full bg-white/[0.07] overflow-hidden">
-                                        <div
-                                          className="h-full rounded-full bg-[#0ea5e9]"
-                                          style={{ width: `${f.val}%` }}
-                                        />
-                                      </div>
-                                    </div>
-                                  ))}
+                                <div className="text-[#F8FAFC]">
+                                  <span className="inline-block w-4 text-[#34D399]">+</span>
+                                  {sig.after}
                                 </div>
                               </div>
-                            )}
+                              <p className="text-xs text-[#CBD5E1]/80 leading-relaxed">
+                                {sig.evidenceSnippet}
+                              </p>
+                            </div>
+
+                            <div className="lg:col-span-3 flex lg:flex-col items-end justify-between gap-2">
+                              <div className="flex items-center gap-1.5 font-mono text-[10px] tabular-nums">
+                                <span className="rounded border border-[#1E2B4D] bg-[#111A36] px-2 py-0.5 uppercase text-[#CBD5E1]">
+                                  {sig.urgency}
+                                </span>
+                                {sig.deltaPercent !== null && (
+                                  <span className="rounded border border-[#F59E0B]/35 bg-[#F59E0B]/10 px-2 py-0.5 text-[#FBBF24]">
+                                    {sig.deltaPercent > 0 ? "+" : ""}
+                                    {sig.deltaPercent}%
+                                  </span>
+                                )}
+                              </div>
+
+                              <div className="w-full max-w-[185px] space-y-1.5">
+                                <div className="flex justify-between font-mono text-[11px] tabular-nums">
+                                  <span className="text-[#7C8DB5]">Materiality</span>
+                                  <span className="text-[#F8FAFC] font-medium">
+                                    {sig.materialityScore}/100
+                                  </span>
+                                </div>
+                                <div className="h-1.5 w-full rounded-full bg-[#1E2B4D] overflow-hidden">
+                                  <div
+                                    className={`h-full rounded-full ${
+                                      sig.classification === "signal"
+                                        ? "bg-gradient-to-r from-[#F59E0B] to-[#38BDF8]"
+                                        : "bg-[#53648E]"
+                                    }`}
+                                    style={{ width: `${sig.materialityScore}%` }}
+                                  />
+                                </div>
+                                <div className="flex items-center justify-between font-mono text-[10px] text-[#7C8DB5]">
+                                  <span>Conf {sig.evidenceConfidence}%</span>
+                                  <button
+                                    type="button"
+                                    onClick={() =>
+                                      setExpandedSignalIds((prev) => ({
+                                        ...prev,
+                                        [sig.id]: !prev[sig.id],
+                                      }))
+                                    }
+                                    className="text-[#38BDF8] hover:underline"
+                                  >
+                                    {showAttr ? "Hide factors" : "Factors"}
+                                  </button>
+                                </div>
+                              </div>
+                            </div>
                           </div>
-                        );
-                      })
-                    )}
-                  </div>
-                </section>
-              )}
 
-              {/* 5. 3-Agent Debate Arena */}
-              {(drilldown === "overview" || drilldown === "debate") && (
-                <DebateArena debate={result.debate} />
-              )}
+                          {showAttr && (
+                            <div className="rounded-lg border border-[#1E2B4D] bg-[#080E20] p-3 space-y-2">
+                              <div className="flex flex-wrap items-center justify-between gap-2 font-mono text-[10px]">
+                                <span className="uppercase text-[#FBBF24]">
+                                  4-Factor Attribution Breakdown
+                                </span>
+                                <span className="text-[#7C8DB5]">{sig.attribution.explanation}</span>
+                              </div>
+                              <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 font-mono text-[10px] tabular-nums">
+                                {[
+                                  {
+                                    label: `Revenue (${Math.round(sig.attribution.weights.revenueImpact * 100)}%)`,
+                                    val: sig.attribution.revenueImpact,
+                                    color: "bg-[#F59E0B]",
+                                  },
+                                  {
+                                    label: `Moat (${Math.round(sig.attribution.weights.moatThreat * 100)}%)`,
+                                    val: sig.attribution.moatThreat,
+                                    color: "bg-[#A78BFA]",
+                                  },
+                                  {
+                                    label: `Velocity (${Math.round(sig.attribution.weights.executionVelocity * 100)}%)`,
+                                    val: sig.attribution.executionVelocity,
+                                    color: "bg-[#38BDF8]",
+                                  },
+                                  {
+                                    label: `Evidence (${Math.round(sig.attribution.weights.evidenceStrength * 100)}%)`,
+                                    val: sig.attribution.evidenceStrength,
+                                    color: "bg-[#34D399]",
+                                  },
+                                ].map((f) => (
+                                  <div key={f.label} className="space-y-1">
+                                    <div className="flex justify-between text-[#7C8DB5]">
+                                      <span className="truncate">{f.label}</span>
+                                      <span className="text-[#F8FAFC]">{f.val}</span>
+                                    </div>
+                                    <div className="h-1.5 rounded-full bg-[#1E2B4D] overflow-hidden">
+                                      <div
+                                        className={`h-full rounded-full ${f.color}`}
+                                        style={{ width: `${f.val}%` }}
+                                      />
+                                    </div>
+                                  </div>
+                                ))}
+                              </div>
+                            </div>
+                          )}
+                        </div>
+                      );
+                    })
+                  )}
+                </div>
+              </section>
+            )}
 
-              {/* 6. 4 Board Artifacts */}
-              {(drilldown === "overview" || drilldown === "artifacts") && (
-                <ArtifactsPanel
-                  result={result}
-                  onExportBoardDeck={handleExportBoardDeck}
-                  onOpenIntegrations={() => setActiveView("integrations")}
-                />
-              )}
-            </>
-          )}
+            {/* 6. 3-Agent Debate Arena */}
+            {(drilldown === "overview" || drilldown === "debate") && (
+              <DebateArena debate={result.debate} />
+            )}
 
-          {activeView === "watchlist" && (
-            <WatchlistView
-              watchlist={workspace.watchlist}
-              onUpdateWatchlist={handleUpdateWatchlist}
-              onPipeDiffsToWarRoom={handlePipeDiffsToWarRoom}
-            />
-          )}
+            {/* 7. 4 Board Artifacts */}
+            {(drilldown === "overview" || drilldown === "artifacts") && (
+              <ArtifactsPanel
+                result={result}
+                onExportBoardDeck={handleExportBoardDeck}
+                onOpenIntegrations={() => setActiveView("integrations")}
+              />
+            )}
+          </>
+        )}
 
-          {activeView === "ingest" && (
-            <IngestIntelView
-              onRunIngestedAnalysis={handleRunIngestedAnalysis}
-              isRunning={isRunning}
-            />
-          )}
+        {activeView === "watchlist" && (
+          <WatchlistView
+            watchlist={workspace.watchlist}
+            initialSelectedId={watchlistSelectedId}
+            onUpdateWatchlist={handleUpdateWatchlist}
+            onSnapshotCaptured={() => markWorkspaceActivated()}
+            onPipeDiffsToWarRoom={handlePipeDiffsToWarRoom}
+          />
+        )}
 
-          {activeView === "calibration" && (
-            <CalibrationView
-              weights={workspace.attributionWeights}
-              directives={workspace.customPromptDirectives}
-              onApplyCalibration={handleApplyCalibration}
-              isRunning={isRunning}
-            />
-          )}
+        {activeView === "ingest" && (
+          <IngestIntelView
+            onRunIngestedAnalysis={handleRunIngestedAnalysis}
+            isRunning={isRunning}
+          />
+        )}
 
-          {activeView === "integrations" && (
-            <IntegrationsView
-              result={result}
-              webhookUrl={workspace.webhookUrl}
-              webhookLogs={workspace.webhookLogs}
-              onSaveWebhookUrl={handleSaveWebhookUrl}
-              onAddWebhookLog={handleAddWebhookLog}
-              onExportBoardDeck={handleExportBoardDeck}
-            />
-          )}
+        {activeView === "calibration" && (
+          <CalibrationView
+            weights={workspace.attributionWeights}
+            directives={workspace.customPromptDirectives}
+            onApplyCalibration={handleApplyCalibration}
+            isRunning={isRunning}
+          />
+        )}
 
-          {activeView === "evals" && <EvalsPanel />}
+        {activeView === "integrations" && (
+          <IntegrationsView
+            result={result}
+            webhookUrl={workspace.webhookUrl}
+            webhookLogs={workspace.webhookLogs}
+            onSaveWebhookUrl={handleSaveWebhookUrl}
+            onAddWebhookLog={handleAddWebhookLog}
+            onExportBoardDeck={handleExportBoardDeck}
+          />
+        )}
 
-          {activeView === "architecture" && <ArchitectureSvg />}
+        {activeView === "evals" && <EvalsPanel />}
 
-          {activeView === "settings" && (
-            <SettingsView
-              initialTab={settingsTab}
-              modelSettings={modelSettings}
-              onSaveModelSettings={handleSaveModelSettings}
-              constraints={constraints}
-              onSaveCompanyProfile={handleSaveCompanyProfile}
-              workspace={workspace}
-              onImportWorkspace={handleImportWorkspace}
-              onResetWorkspace={handleResetWorkspace}
-              savedReports={workspace.savedReports}
-              onLoadReport={handleLoadReport}
-              onDeleteReport={handleDeleteReport}
-            />
-          )}
-        </main>
-      </div>
+        {activeView === "architecture" && <ArchitectureSvg />}
+
+        {activeView === "settings" && (
+          <SettingsView
+            initialTab={settingsTab}
+            modelSettings={modelSettings}
+            onSaveModelSettings={handleSaveModelSettings}
+            constraints={constraints}
+            onSaveCompanyProfile={handleSaveCompanyProfile}
+            workspace={workspace}
+            onImportWorkspace={handleImportWorkspace}
+            onResetWorkspace={handleResetWorkspace}
+            onResetOnboarding={handleResetOnboarding}
+            savedReports={workspace.savedReports}
+            onLoadReport={handleLoadReport}
+            onDeleteReport={handleDeleteReport}
+          />
+        )}
+      </main>
 
       {/* Cmd+K Command Palette */}
       <CommandPalette

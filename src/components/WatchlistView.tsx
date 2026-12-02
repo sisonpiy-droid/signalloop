@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import {
   AlertCircle,
   ArrowRight,
@@ -25,7 +25,9 @@ import type {
 
 interface WatchlistViewProps {
   watchlist: WatchlistItem[];
+  initialSelectedId?: string | null;
   onUpdateWatchlist: (next: WatchlistItem[]) => void;
+  onSnapshotCaptured?: () => void;
   onPipeDiffsToWarRoom: (snapshots: CompetitorSnapshotItem[]) => void;
 }
 
@@ -39,7 +41,9 @@ const WATCH_CATEGORIES: Array<{ value: SignalCategory; label: string }> = [
 
 export function WatchlistView({
   watchlist,
+  initialSelectedId,
   onUpdateWatchlist,
+  onSnapshotCaptured,
   onPipeDiffsToWarRoom,
 }: WatchlistViewProps) {
   const [competitor, setCompetitor] = useState("");
@@ -48,7 +52,15 @@ export function WatchlistView({
   const [category, setCategory] = useState<SignalCategory>("pricing");
   const [capturingId, setCapturingId] = useState<string | null>(null);
   const [scanError, setScanError] = useState<string | null>(null);
-  const [selectedId, setSelectedId] = useState<string>(watchlist[0]?.id ?? "");
+  const [selectedId, setSelectedId] = useState<string>(
+    initialSelectedId ?? watchlist[0]?.id ?? ""
+  );
+
+  useEffect(() => {
+    if (initialSelectedId) {
+      setSelectedId(initialSelectedId);
+    }
+  }, [initialSelectedId]);
 
   const selectedItem =
     watchlist.find((w) => w.id === selectedId) ?? watchlist[0] ?? null;
@@ -123,6 +135,7 @@ export function WatchlistView({
         };
       });
       onUpdateWatchlist(next);
+      onSnapshotCaptured?.();
     } catch {
       setScanError("Network error invoking /api/snapshot.");
     } finally {

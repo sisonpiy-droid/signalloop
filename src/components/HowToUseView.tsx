@@ -27,7 +27,6 @@ import {
   Webhook,
   Zap,
 } from "lucide-react";
-import { MARKET_PRESETS } from "@/lib/agent/presets";
 import type { AnalysisResult } from "@/lib/agent/types";
 import { animateStaggerReveal, gsap } from "@/lib/gsap";
 import type { AppViewId } from "./CommandPalette";
@@ -334,37 +333,60 @@ export function HowToUseView({
               </div>
             )}
 
-            {/* 4 Market War-Game Chips */}
+            {/* Clean Workflow Quick-Launch Cards (Zero Fabricated Presets) */}
             <div className="pt-2 border-t border-[#1E2B4D]/80 space-y-2">
               <div className="flex items-center justify-between">
                 <span className="font-mono text-[10px] uppercase tracking-wider text-[#7C8DB5]">
-                  Or Launch a Pre-Loaded Market War-Game (1-Click Live Run)
+                  Guided Competitive Intelligence Workflow (Zero Fake Data)
                 </span>
                 <span className="font-mono text-[10px] text-[#53648E] hidden sm:inline">
-                  Opens War Room with 7-Node DAG + Boardroom Charts
+                  Add Company → Add Competitors → Poll Live Sources → Update Battlecards
                 </span>
               </div>
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5">
-                {MARKET_PRESETS.map((preset) => (
+                {[
+                  {
+                    id: "command-centre" as AppViewId,
+                    title: "1. Command Centre",
+                    sub: "Add your company & launch live monitor polls",
+                    meta: "Strict Empty-Workspace Onboarding",
+                  },
+                  {
+                    id: "competitors" as AppViewId,
+                    title: "2. Competitors & Matrix",
+                    sub: "Manage sources, health & pricing/feature matrices",
+                    meta: "6-Layer Ethical Retrieval",
+                  },
+                  {
+                    id: "battlecards" as AppViewId,
+                    title: "3. Battlecards & Digest",
+                    sub: "Evidence-backed sales battlecards & weekly digest",
+                    meta: "Verified Snapshot Citations",
+                  },
+                  {
+                    id: "strategy-ops" as AppViewId,
+                    title: "4. Win-Loss & Experiments",
+                    sub: "CSV/Gong import, causal experiments & journal",
+                    meta: "Loop E Outcome Attribution",
+                  },
+                ].map((card) => (
                   <button
-                    key={preset.id}
+                    key={card.id}
                     type="button"
-                    onClick={() => onLaunchMarketWarGame(preset.id)}
+                    onClick={() => onNavigate(card.id)}
                     className="group text-left rounded-lg border border-[#1E2B4D] bg-[#0C1226]/90 p-3 hover:border-[#F59E0B]/55 hover:bg-[#111A36] transition"
                   >
                     <div className="flex items-center justify-between gap-2">
                       <span className="font-display text-xs font-semibold text-[#F8FAFC] group-hover:text-[#FBBF24] transition truncate">
-                        {preset.name}
+                        {card.title}
                       </span>
                       <ArrowRight className="h-3 w-3 text-[#38BDF8] group-hover:text-[#FBBF24] group-hover:translate-x-0.5 transition shrink-0" />
                     </div>
-                    <div className="mt-1 font-mono text-[10px] text-[#7C8DB5] truncate">
-                      {preset.competitors.join(" · ")}
+                    <div className="mt-1 text-[11px] text-[#7C8DB5]">
+                      {card.sub}
                     </div>
-                    <div className="mt-1.5 inline-flex items-center gap-1 font-mono text-[9.5px] text-[#38BDF8]">
-                      <span>{preset.constraints.companyName}</span>
-                      <span className="text-[#53648E]">·</span>
-                      <span>{preset.constraints.runwayMonths}m</span>
+                    <div className="mt-1.5 font-mono text-[9.5px] text-[#38BDF8]">
+                      {card.meta}
                     </div>
                   </button>
                 ))}

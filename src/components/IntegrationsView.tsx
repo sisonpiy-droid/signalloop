@@ -1,18 +1,28 @@
 "use client";
 
-import { useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import {
   Check,
   Copy,
   Download,
   ExternalLink,
   FileText,
+  KeyRound,
   Loader2,
+  PlugZap,
+  RefreshCw,
   Send,
   ShieldCheck,
+  Unplug,
   Webhook,
 } from "lucide-react";
 import type { AnalysisResult, WebhookDeliveryLog } from "@/lib/agent/types";
+import type { IntegrationConnection } from "@/lib/platform/types";
+
+interface IntegrationItem extends IntegrationConnection {
+  docsNote: string;
+  primaryForSignalLoop?: boolean;
+}
 
 interface IntegrationsViewProps {
   result: AnalysisResult;
@@ -34,6 +44,105 @@ export function IntegrationsView({
   const [urlInput, setUrlInput] = useState(webhookUrl);
   const [sending, setSending] = useState(false);
   const [copiedBlockKit, setCopiedBlockKit] = useState(false);
+
+  // Honest Integrations Vault state (/api/integrations)
+  const [integrations, setIntegrations] = useState<IntegrationItem[]>([]);
+  const [authenticated, setAuthenticated] = useState(false);
+  const [loadingIntegrations, setLoadingIntegrations] = useState(true);
+  const [configuringProvider, setConfiguringProvider] = useState<string | null>(null);
+  const [credApiKey, setCredApiKey] = useState("");
+  const [credBaseUrl, setCredBaseUrl] = useState("");
+  const [credEmail, setCredEmail] = useState("");
+  const [vaultBusy, setVaultBusy] = useState<string | null>(null);
+  const [vaultNotice, setVaultNotice] = useState<string | null>(null);
+
+  const loadIntegrations = useCallback(async () => {
+    setLoadingIntegrations(true);
+    try {
+      const res = await fetch("/api/integrations", { cache: "no-store" });
+      if (res.ok) {
+        const data = (await res.json()) as {
+          authenticated?: boolean;
+          integrations?: IntegrationItem[];
+        };
+        setAuthenticated(Boolean(data.authenticated));
+        setIntegrations(data.integrations ?? []);
+      }
+    } catch {
+      // Non-fatal
+    } finally {
+      setLoadingIntegrations(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    void loadIntegrations();
+  }, [loadIntegrations]);
+
+  const handleTestAndConnect = async (provider: string) => {
+    setVaultBusy(provider);
+    setVaultNotice(null);
+    try {
+      const credentials: Record<string, string> = {};
+      if (credApiKey.trim()) credentials.apiKey = credApiKey.trim();
+      if (credBaseUrl.trim()) {
+        if (provider === "slack" || provider === "microsoft_teams") {
+          credentials.webhookUrl = credBaseUrl.trim();
+        } else {
+          credentials.baseUrl = credBaseUrl.trim();
+        }
+      }
+      if (credEmail.trim()) credentials.email = credEmail.trim();
+
+      const res = await fetch("/api/integrations", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ provider, credentials }),
+      });
+      const data = (await res.json()) as {
+        integration?: IntegrationConnection;
+        error?: string;
+      };
+      if (!res.ok) {
+        setVaultNotice(data.error || "Integration test failed.");
+      } else {
+        setVaultNotice(
+          data.integration?.status === "connected"
+            ? `${data.integration.displayName} verified live and connected.`
+            : `${data.integration?.displayName || provider}: ${data.integration?.lastError || data.integration?.status}`
+        );
+        setConfiguringProvider(null);
+        setCredApiKey("");
+        setCredBaseUrl("");
+        setCredEmail("");
+        await loadIntegrations();
+      }
+    } catch {
+      setVaultNotice("Network error reaching /api/integrations.");
+    } finally {
+      setVaultBusy(null);
+    }
+  };
+
+  const handleDisconnect = async (provider: string) => {
+    setVaultBusy(provider);
+    setVaultNotice(null);
+    try {
+      const res = await fetch("/api/integrations", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ provider, disconnect: true }),
+      });
+      if (res.ok) {
+        setVaultNotice(`Disconnected ${provider} and purged stored credentials.`);
+        await loadIntegrations();
+      }
+    } finally {
+      setVaultBusy(null);
+    }
+  };
+
+  const primaryIntegrations = integrations.filter((i) => i.primaryForSignalLoop);
 
   const openBoardDeckInTab = () => {
     const blob = new Blob([result.artifacts.boardDeckHtml], {
@@ -115,13 +224,157 @@ export function IntegrationsView({
     <div className="space-y-6">
       <div>
         <h1 className="text-lg font-semibold tracking-tight text-[#f7f8f8]">
-          Executive Export &amp; Webhook Integrations
+          Integrations Vault, Executive Export &amp; Webhooks
         </h1>
         <p className="text-[13px] text-[#8a8f98] mt-0.5">
-          Export print-to-PDF HTML Board Strategy Briefs and dispatch structured Slack Block Kit alerts
-          through an SSRF-guarded server endpoint.
+          All external connectors start honestly Unconnected until credentials pass live endpoint verification (AES-256-GCM encrypted at rest).
         </p>
       </div>
+
+      {/* Honest Connected Systems Vault (Slack, Teams, Salesforce, HubSpot, Gong, GA4, Linear, Jira) */}
+      <section className="rounded-xl border border-[#1E2B4D] bg-[#0C1226]/90 p-5 space-y-4">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#1E2B4D]/80 pb-3">
+          <div className="flex items-center gap-2">
+            <PlugZap className="h-4 w-4 text-[#FBBF24]" />
+            <div>
+              <h2 className="text-sm font-semibold text-[#F8FAFC]">
+                Competitive Intelligence Connectors (AES-256-GCM Vault)
+              </h2>
+              <p className="text-xs text-[#7C8DB5]">
+                Slack · Microsoft Teams · Salesforce · HubSpot · Gong · GA4 · Linear · Jira — zero simulated green states.
+              </p>
+            </div>
+          </div>
+          <button
+            type="button"
+            onClick={() => void loadIntegrations()}
+            className="inline-flex items-center gap-1.5 rounded-lg border border-[#1E2B4D] bg-[#080E20] px-2.5 py-1.5 font-mono text-[11px] text-[#CBD5E1] hover:border-[#38BDF8]/50"
+          >
+            <RefreshCw className={`h-3 w-3 ${loadingIntegrations ? "animate-spin text-[#38BDF8]" : ""}`} />
+            Refresh Vault
+          </button>
+        </div>
+
+        {vaultNotice && (
+          <div className="rounded-lg border border-[#38BDF8]/35 bg-[#38BDF8]/10 px-3 py-2 text-xs text-[#F8FAFC]">
+            {vaultNotice}
+          </div>
+        )}
+
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-3">
+          {(primaryIntegrations.length > 0 ? primaryIntegrations : integrations.slice(0, 8)).map(
+            (item) => {
+              const statusStyle =
+                item.status === "connected"
+                  ? "border-emerald-500/40 bg-emerald-500/12 text-emerald-300"
+                  : item.status === "auth_error"
+                    ? "border-rose-500/40 bg-rose-500/12 text-rose-300"
+                    : item.status === "degraded"
+                      ? "border-amber-500/40 bg-amber-500/12 text-amber-300"
+                      : "border-slate-600/50 bg-slate-800/60 text-slate-300";
+
+              return (
+                <div
+                  key={item.provider}
+                  className="rounded-lg border border-[#1E2B4D] bg-[#080E20] p-3.5 flex flex-col justify-between gap-3"
+                >
+                  <div className="space-y-1.5">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-xs font-semibold text-white">{item.displayName}</span>
+                      <span className={`rounded border px-1.5 py-0.5 font-mono text-[9.5px] uppercase ${statusStyle}`}>
+                        {item.status}
+                      </span>
+                    </div>
+                    <p className="text-[11px] text-slate-400 leading-relaxed">{item.docsNote}</p>
+                    {item.lastError && (
+                      <p className="font-mono text-[10px] text-amber-300">{item.lastError}</p>
+                    )}
+                  </div>
+
+                  {configuringProvider === item.provider ? (
+                    <div className="space-y-2 pt-2 border-t border-[#1E2B4D]">
+                      {(item.authType === "webhook" || item.provider === "jira" || item.provider === "salesforce") && (
+                        <input
+                          type="url"
+                          value={credBaseUrl}
+                          onChange={(e) => setCredBaseUrl(e.target.value)}
+                          placeholder={item.authType === "webhook" ? "Webhook URL (https://...)" : "Instance Base URL"}
+                          className="w-full rounded border border-[#1E2B4D] bg-[#0C1226] px-2 py-1 font-mono text-[11px] text-white"
+                        />
+                      )}
+                      {item.provider === "jira" && (
+                        <input
+                          type="email"
+                          value={credEmail}
+                          onChange={(e) => setCredEmail(e.target.value)}
+                          placeholder="Atlassian Email"
+                          className="w-full rounded border border-[#1E2B4D] bg-[#0C1226] px-2 py-1 text-[11px] text-white"
+                        />
+                      )}
+                      {item.authType !== "webhook" && (
+                        <input
+                          type="password"
+                          value={credApiKey}
+                          onChange={(e) => setCredApiKey(e.target.value)}
+                          placeholder="API Key / OAuth Bearer Token"
+                          className="w-full rounded border border-[#1E2B4D] bg-[#0C1226] px-2 py-1 font-mono text-[11px] text-white"
+                        />
+                      )}
+                      <div className="flex items-center gap-1.5">
+                        <button
+                          type="button"
+                          disabled={vaultBusy === item.provider}
+                          onClick={() => void handleTestAndConnect(item.provider)}
+                          className="flex-1 rounded bg-[#38BDF8] px-2 py-1 text-[11px] font-semibold text-[#060A18]"
+                        >
+                          {vaultBusy === item.provider ? "Testing..." : "Verify & Connect"}
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setConfiguringProvider(null)}
+                          className="rounded border border-[#1E2B4D] px-2 py-1 text-[11px] text-slate-300"
+                        >
+                          Cancel
+                        </button>
+                      </div>
+                    </div>
+                  ) : (
+                    <div className="flex items-center justify-between gap-2 pt-2 border-t border-[#1E2B4D]/70">
+                      <span className="font-mono text-[10px] text-slate-500 uppercase">{item.authType}</span>
+                      {item.status === "connected" ? (
+                        <button
+                          type="button"
+                          onClick={() => void handleDisconnect(item.provider)}
+                          className="inline-flex items-center gap-1 text-[11px] text-rose-400 hover:underline"
+                        >
+                          <Unplug className="h-3 w-3" />
+                          Disconnect
+                        </button>
+                      ) : (
+                        <button
+                          type="button"
+                          disabled={!authenticated}
+                          onClick={() => {
+                            setConfiguringProvider(item.provider);
+                            setCredApiKey("");
+                            setCredBaseUrl("");
+                            setCredEmail("");
+                          }}
+                          title={!authenticated ? "Sign in as Partner/Admin to connect integrations" : "Configure credentials"}
+                          className="inline-flex items-center gap-1 rounded border border-[#2A3B66] bg-[#0C1226] px-2 py-1 text-[11px] text-[#38BDF8] hover:border-[#38BDF8]/60 disabled:opacity-45"
+                        >
+                          <KeyRound className="h-3 w-3" />
+                          Configure
+                        </button>
+                      )}
+                    </div>
+                  )}
+                </div>
+              );
+            }
+          )}
+        </div>
+      </section>
 
       {/* Board Deck HTML Export Card */}
       <section className="rounded-lg border border-white/[0.07] bg-[#0f1011] p-5 flex flex-col md:flex-row md:items-center justify-between gap-4">

@@ -28,7 +28,7 @@ import {
   Webhook,
   X,
 } from "lucide-react";
-import { MARKET_PRESETS } from "@/lib/agent/presets";
+import { DEFAULT_EMPTY_CONSTRAINTS } from "@/lib/agent/presets";
 import type {
   AnalysisResult,
   AttributionWeights,
@@ -58,6 +58,7 @@ import {
 } from "@/lib/workspace-storage";
 import { gsap, prefersReducedMotion } from "@/lib/gsap";
 import { CommandPalette, type AppViewId } from "./CommandPalette";
+import { CommandCentreView } from "./CommandCentreView";
 import { HowToUseView } from "./HowToUseView";
 import { ExecutiveVerdictHero } from "./ExecutiveVerdictHero";
 import { StrategyCharts } from "./StrategyCharts";
@@ -103,14 +104,15 @@ const NAV_TABS: Array<{
   label: string;
   icon: React.ComponentType<{ className?: string }>;
 }> = [
-  { id: "guide", label: "How to Use", icon: BookOpen },
+  { id: "command-centre", label: "Command Centre", icon: Radar },
+  { id: "competitors", label: "Competitors & Matrix", icon: Globe },
+  { id: "battlecards", label: "Battlecards & Digest", icon: Bookmark },
   { id: "war-room", label: "War Room", icon: Activity },
   { id: "strategy-ops", label: "Win-Loss & Experiments", icon: FlaskConical },
-  { id: "watchlist", label: "Watchlist", icon: Globe },
   { id: "ingest", label: "Ingest Intel", icon: FileInput },
-  { id: "calibration", label: "Calibration", icon: Sliders },
   { id: "integrations", label: "Integrations", icon: Webhook },
-  { id: "evals", label: "Research & Evals", icon: BarChart3 },
+  { id: "calibration", label: "Calibration", icon: Sliders },
+  { id: "evals", label: "Evals", icon: BarChart3 },
   { id: "architecture", label: "Architecture", icon: Network },
   { id: "settings", label: "Settings", icon: Settings },
 ];
@@ -119,22 +121,19 @@ export function SignalLoopApp({
   initialResult,
   initialPresetId,
 }: SignalLoopAppProps) {
-  // Default to "guide" on first visit; returning activated users open directly into "war-room"
-  const [activeView, setActiveView] = useState<AppViewId>("guide");
+  // Default to clean workflow-driven Command Centre (strict empty-workspace policy)
+  const [activeView, setActiveView] = useState<AppViewId>("command-centre");
   const [uxLayer, setUxLayer] = useState<UxLayer>("executive");
   const [tenantRefreshKey, setTenantRefreshKey] = useState(0);
   const [settingsTab, setSettingsTab] = useState<"models" | "workspace" | "reports">("models");
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [cmdOpen, setCmdOpen] = useState(false);
 
-  const [selectedPresetId, setSelectedPresetId] = useState(initialPresetId);
+  const [selectedPresetId, setSelectedPresetId] = useState(initialPresetId || "custom");
   const [constraints, setConstraints] = useState<CompanyConstraints>(
     initialResult.constraints
   );
-  const [activeSnapshots, setActiveSnapshots] = useState<CompetitorSnapshotItem[]>(
-    MARKET_PRESETS.find((p) => p.id === initialPresetId)?.snapshots ??
-      MARKET_PRESETS[0].snapshots
-  );
+  const [activeSnapshots, setActiveSnapshots] = useState<CompetitorSnapshotItem[]>([]);
   const [result, setResult] = useState<AnalysisResult>(initialResult);
   const [drilldown, setDrilldown] = useState<WarRoomDrilldown>("overview");
   const [signalBucket, setSignalBucket] = useState<"material" | "noise">("material");
@@ -175,9 +174,6 @@ export function SignalLoopApp({
     if (loaded.companyProfile) {
       setConstraints(loaded.companyProfile);
       setSelectedPresetId("custom");
-    }
-    if (getHasWorked()) {
-      setActiveView("war-room");
     }
     setWorkspaceHydrated(true);
   }, []);
@@ -294,48 +290,30 @@ export function SignalLoopApp({
     setMobileMenuOpen(false);
   };
 
-  const handleSelectPreset = (presetId: string) => {
+  const handleSelectPreset = () => {
     if (debounceRef.current) clearTimeout(debounceRef.current);
     markWorkspaceActivated();
-    if (presetId === "custom") {
-      setSelectedPresetId("custom");
-      const customProfile = workspace.companyProfile ?? constraints;
-      const watchlistDiffSnapshots = workspace.watchlist.flatMap(
-        (item) => item.lastDiff?.generatedSnapshots ?? []
-      );
-      const nextSnapshots =
-        watchlistDiffSnapshots.length > 0 ? watchlistDiffSnapshots : activeSnapshots;
-      setConstraints(customProfile);
-      setActiveSnapshots(nextSnapshots);
-      setHighlightedPatternId(null);
-      void executePipeline({
-        presetId: "custom",
-        nextConstraints: customProfile,
-        nextSnapshots,
-        animateDag: true,
-      });
-      return;
-    }
-
-    const preset = MARKET_PRESETS.find((p) => p.id === presetId);
-    if (!preset) return;
-    setSelectedPresetId(presetId);
-    setConstraints(preset.constraints);
-    setActiveSnapshots(preset.snapshots);
+    setSelectedPresetId("custom");
+    const customProfile = workspace.companyProfile ?? constraints;
+    const watchlistDiffSnapshots = workspace.watchlist.flatMap(
+      (item) => item.lastDiff?.generatedSnapshots ?? []
+    );
+    const nextSnapshots =
+      watchlistDiffSnapshots.length > 0 ? watchlistDiffSnapshots : activeSnapshots;
+    setConstraints(customProfile);
+    setActiveSnapshots(nextSnapshots);
     setHighlightedPatternId(null);
     void executePipeline({
-      presetId,
-      nextConstraints: preset.constraints,
-      nextSnapshots: preset.snapshots,
+      presetId: "custom",
+      nextConstraints: customProfile,
+      nextSnapshots,
       animateDag: true,
     });
   };
 
-  const handleLaunchMarketWarGame = (presetId: string) => {
+  const handleLaunchMarketWarGame = () => {
     markWorkspaceActivated();
-    handleSelectPreset(presetId);
-    setActiveView("war-room");
-    setDrilldown("overview");
+    setActiveView("command-centre");
   };
 
   const handleQuickScanUrl = async (rawUrl: string) => {
@@ -505,14 +483,13 @@ export function SignalLoopApp({
       model: fresh.modelPreference.model,
       apiKey: "",
     });
-    const defaultPreset = MARKET_PRESETS.find((p) => p.id === initialPresetId) ?? MARKET_PRESETS[0];
-    setSelectedPresetId(defaultPreset.id);
-    setConstraints(defaultPreset.constraints);
-    setActiveSnapshots(defaultPreset.snapshots);
+    setSelectedPresetId("custom");
+    setConstraints(DEFAULT_EMPTY_CONSTRAINTS);
+    setActiveSnapshots([]);
     void executePipeline({
-      presetId: defaultPreset.id,
-      nextConstraints: defaultPreset.constraints,
-      nextSnapshots: defaultPreset.snapshots,
+      presetId: "custom",
+      nextConstraints: DEFAULT_EMPTY_CONSTRAINTS,
+      nextSnapshots: [],
       nextWeights: fresh.attributionWeights,
       nextDirectives: fresh.customPromptDirectives,
       animateDag: true,
@@ -521,7 +498,7 @@ export function SignalLoopApp({
 
   const handleResetOnboarding = () => {
     resetOnboarding();
-    setActiveView("guide");
+    setActiveView("command-centre");
     setMobileMenuOpen(false);
   };
 
@@ -689,12 +666,12 @@ export function SignalLoopApp({
           onClick={(e) => e.stopPropagation()}
         >
           <div className="overflow-y-auto">
-            {/* Drawer Brand Header */}
+            {/* Mobile Drawer Brand Header */}
             <div className="flex items-center justify-between px-4 py-3.5 border-b border-[#1E2B4D]/80">
               <button
                 type="button"
                 onClick={() => {
-                  setActiveView("guide");
+                  setActiveView("command-centre");
                   setMobileMenuOpen(false);
                 }}
                 className="flex items-center gap-2.5 text-left"
@@ -744,31 +721,16 @@ export function SignalLoopApp({
                 </div>
               </button>
 
-              <div>
-                <label className="block font-mono text-[9.5px] uppercase tracking-wider text-[#53648E] mb-1">
-                  Active Market Workspace
-                </label>
-                <select
-                  value={selectedPresetId}
-                  onChange={(e) => {
-                    handleSelectPreset(e.target.value);
-                    setMobileMenuOpen(false);
-                  }}
-                  aria-label="Mobile Market Workspace"
-                  className="w-full rounded-lg border border-[#1E2B4D] bg-[#0C1226] px-2.5 py-1.5 text-xs text-[#F8FAFC] focus:border-[#38BDF8] focus:outline-none"
-                >
-                  <option value="custom">
-                    ★ My Custom Company ({workspace.companyProfile?.companyName ?? constraints.companyName})
-                  </option>
-                  <optgroup label="Industry Starter Presets">
-                    {MARKET_PRESETS.map((p) => (
-                      <option key={p.id} value={p.id}>
-                        {p.name}
-                      </option>
-                    ))}
-                  </optgroup>
-                </select>
-              </div>
+              <button
+                type="button"
+                onClick={() => {
+                  setActiveView("command-centre");
+                  setMobileMenuOpen(false);
+                }}
+                className="w-full rounded-lg border border-[#1E2B4D] bg-[#0C1226] px-2.5 py-1.5 text-left text-xs text-[#38BDF8] hover:border-[#38BDF8]/50 transition"
+              >
+                Command Centre · Live Verified Intel
+              </button>
             </div>
 
             {/* Mobile Navigation Links */}
@@ -875,9 +837,9 @@ export function SignalLoopApp({
             {/* SignalLoop Brand Emblem */}
             <button
               type="button"
-              onClick={() => setActiveView("guide")}
+              onClick={() => setActiveView("command-centre")}
               className="flex items-center gap-2.5 shrink-0 group focus:outline-none"
-              title="SignalLoop Home"
+              title="SignalLoop Command Centre"
             >
               <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-gradient-to-br from-[#F59E0B] via-[#FBBF24] to-[#38BDF8] text-[#060A18] shadow-[0_0_22px_-4px_rgba(245,158,11,0.7)] group-hover:brightness-110 transition">
                 <Radar className="h-4 w-4" />
@@ -925,24 +887,16 @@ export function SignalLoopApp({
               </span>
             </button>
 
-            {/* Market Switcher Dropdown */}
-            <select
-              value={selectedPresetId}
-              onChange={(e) => handleSelectPreset(e.target.value)}
-              aria-label="Market Workspace"
-              className="rounded-lg border border-[#1E2B4D] bg-[#0C1226] px-2.5 py-1.5 text-xs text-[#CBD5E1] hover:border-[#2A3B66] focus:border-[#38BDF8] focus:outline-none max-w-[175px] sm:max-w-[225px] truncate transition"
+            {/* Live Workspace Mode Pill (Zero Fabricated Presets) */}
+            <button
+              type="button"
+              onClick={() => setActiveView("command-centre")}
+              className="hidden sm:inline-flex items-center gap-1.5 rounded-lg border border-emerald-500/35 bg-emerald-500/10 px-2.5 py-1.5 font-mono text-[10.5px] text-emerald-300 hover:bg-emerald-500/15 transition"
+              title="Strict Empty-Workspace Policy: live verified intelligence only"
             >
-              <option value="custom">
-                ★ My Custom Company ({workspace.companyProfile?.companyName ?? constraints.companyName})
-              </option>
-              <optgroup label="Industry Starter Presets">
-                {MARKET_PRESETS.map((p) => (
-                  <option key={p.id} value={p.id}>
-                    {p.name}
-                  </option>
-                ))}
-              </optgroup>
-            </select>
+              <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" />
+              Verified Intel Mode
+            </button>
           </div>
 
           {/* Right Cluster: Model Status Pill + Save Run + Cmd+K + Export Board Deck */}
@@ -1077,6 +1031,29 @@ export function SignalLoopApp({
           </div>
         )}
 
+        {(activeView === "command-centre" ||
+          activeView === "competitors" ||
+          activeView === "battlecards") && (
+          <CommandCentreView
+            section={
+              activeView === "competitors"
+                ? "competitors"
+                : activeView === "battlecards"
+                  ? "battlecards"
+                  : "overview"
+            }
+            tenantRefreshKey={tenantRefreshKey}
+            onPrincipalChange={() => setTenantRefreshKey((n) => n + 1)}
+            onCompanyProfileSynced={(profile) => {
+              setConstraints(profile);
+            }}
+            onSendSignalsToWarRoom={(signals) => {
+              handleRunIngestedAnalysis(signals, true);
+            }}
+            onNavigate={(v) => setActiveView(v)}
+          />
+        )}
+
         {activeView === "guide" && (
           <HowToUseView
             result={result}
@@ -1102,6 +1079,34 @@ export function SignalLoopApp({
 
         {activeView === "war-room" && (
           <>
+            {activeSnapshots.length === 0 && (
+              <div className="rounded-xl border border-[#38BDF8]/35 bg-[#0C1226]/95 px-5 py-4 flex flex-wrap items-center justify-between gap-3">
+                <div className="space-y-0.5">
+                  <div className="text-xs font-semibold text-white">
+                    Clean War Room — Zero Fabricated Competitor Signals Loaded
+                  </div>
+                  <p className="text-xs text-slate-400">
+                    Poll real competitor sources in the Command Centre or paste verified field intel in Ingest Intel to run adversarial war-gaming on real market changes.
+                  </p>
+                </div>
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setActiveView("command-centre")}
+                    className="rounded-lg bg-[#38BDF8] px-3 py-1.5 text-xs font-semibold text-[#060A18]"
+                  >
+                    Open Command Centre
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setActiveView("ingest")}
+                    className="rounded-lg border border-[#2A3B66] bg-[#080E20] px-3 py-1.5 text-xs text-slate-200"
+                  >
+                    Ingest Field Intel
+                  </button>
+                </div>
+              </div>
+            )}
             {/* 1. Executive Verdict Hero + 3-Scenario 90-Day Comparison */}
             <ExecutiveVerdictHero result={result} isUpdating={isRunning} />
 

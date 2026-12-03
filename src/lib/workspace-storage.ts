@@ -67,108 +67,19 @@ export interface CompanyStarterTemplate {
   profile: CompanyConstraints;
 }
 
-export const COMPANY_STARTER_TEMPLATES: CompanyStarterTemplate[] = [
-  {
-    id: "seed-b2b-saas",
-    label: "Seed B2B SaaS",
-    badge: "PLG / DevTools",
-    description: "Lean product-led SaaS targeting mid-market teams with transparent pricing.",
-    profile: {
-      companyName: "AcmeFlow AI",
-      stage: "Seed",
-      priority: "Growth",
-      runwayMonths: 15,
-      teamSize: 12,
-      primaryKpi: "Self-Serve to Paid Team Conversions",
-      targetSegment: "Mid-market Engineering & Ops Teams (25–250 seats)",
-      productPositioning:
-        "5-minute self-serve setup with transparent per-seat pricing and zero enterprise SSO tax.",
-      debateFocusNote:
-        "Prioritize low-engineering-cost GTM wedges and shadow migration pilots over permanent list-price discounts.",
-    },
-  },
-  {
-    id: "series-a-fintech",
-    label: "Series-A Fintech",
-    badge: "B2B Payments",
-    description: "Compliance-ready treasury/payments platform competing on reliability and take-rate.",
-    profile: {
-      companyName: "LedgerPulse",
-      stage: "Series A",
-      priority: "Balanced",
-      runwayMonths: 20,
-      teamSize: 34,
-      primaryKpi: "Net Payment Volume (TPV) & Gross Take-Rate Margin",
-      targetSegment: "High-Growth SaaS & Marketplace CFOs ($5M–$100M GMV)",
-      productPositioning:
-        "Real-time multi-rail settlement with 99.99% uptime SLA, SOC 2 Type II, and flat transparent fees.",
-      debateFocusNote:
-        "Protect net take-rate margin and emphasize instant failover + procurement compliance over promotional fee waivers.",
-    },
-  },
-  {
-    id: "d2c-consumer-brand",
-    label: "D2C Consumer Brand",
-    badge: "Consumer / Q-Comm",
-    description: "Margin-conscious consumer brand defending repeat retention and LTV:CAC.",
-    profile: {
-      companyName: "Verdant Goods",
-      stage: "Growth",
-      priority: "Margin",
-      runwayMonths: 14,
-      teamSize: 48,
-      primaryKpi: "90-Day Repeat Retention & Contribution Margin",
-      targetSegment: "Urban Subscription & Quick-Commerce Households",
-      productPositioning:
-        "Direct-from-source formulation with subscription bundles, 24-hour fulfillment, and zero hidden checkout fees.",
-      debateFocusNote:
-        "Avoid blanket coupon wars; focus on subscription lock-in, bundle AOV lift, and transparent checkout pricing.",
-    },
-  },
-];
+/**
+ * Strict Data Policy: Zero fabricated starter companies in default workspaces.
+ */
+export const COMPANY_STARTER_TEMPLATES: CompanyStarterTemplate[] = [];
 
-export const DEFAULT_WATCHLIST: WatchlistItem[] = [
-  {
-    id: "wl-linear-pricing",
-    competitor: "Linear",
-    url: "https://linear.app/pricing",
-    category: "pricing",
-    label: "Pricing & Seat Tiers",
-    createdAt: "2026-11-28T09:00:00Z",
-    history: [],
-  },
-  {
-    id: "wl-linear-changelog",
-    competitor: "Linear",
-    url: "https://linear.app/changelog",
-    category: "changelog",
-    label: "Product Changelog",
-    createdAt: "2026-11-28T09:05:00Z",
-    history: [],
-  },
-  {
-    id: "wl-stripe-pricing",
-    competitor: "Stripe",
-    url: "https://stripe.com/pricing",
-    category: "pricing",
-    label: "Take-Rate & Enterprise Fees",
-    createdAt: "2026-11-29T10:30:00Z",
-    history: [],
-  },
-  {
-    id: "wl-vercel-pricing",
-    competitor: "Vercel",
-    url: "https://vercel.com/pricing",
-    category: "packaging",
-    label: "Usage Tiers & Enterprise Security",
-    createdAt: "2026-11-30T11:15:00Z",
-    history: [],
-  },
-];
+/**
+ * Strict Data Policy: Zero pre-seeded competitor watchlist targets in default workspaces.
+ */
+export const DEFAULT_WATCHLIST: WatchlistItem[] = [];
 
 export const DEFAULT_WORKSPACE: WorkspaceState = {
   companyProfile: null,
-  watchlist: DEFAULT_WATCHLIST,
+  watchlist: [],
   savedReports: [],
   attributionWeights: { ...DEFAULT_ATTRIBUTION_WEIGHTS },
   customPromptDirectives: {},
@@ -183,13 +94,21 @@ export const DEFAULT_WORKSPACE: WorkspaceState = {
 export function normalizeWorkspaceState(
   parsed: Partial<WorkspaceState> | null | undefined
 ): WorkspaceState {
-  if (!parsed || typeof parsed !== "object") return { ...DEFAULT_WORKSPACE };
+  if (!parsed || typeof parsed !== "object") {
+    return {
+      ...DEFAULT_WORKSPACE,
+      watchlist: [],
+      savedReports: [],
+      attributionWeights: { ...DEFAULT_ATTRIBUTION_WEIGHTS },
+      customPromptDirectives: {},
+      webhookLogs: [],
+    };
+  }
+  const safeProvider: LLMProvider =
+    parsed.modelPreference?.provider === "gemini" ? "gemini" : "local";
   return {
     companyProfile: parsed.companyProfile ?? null,
-    watchlist:
-      Array.isArray(parsed.watchlist) && parsed.watchlist.length > 0
-        ? parsed.watchlist
-        : DEFAULT_WATCHLIST,
+    watchlist: Array.isArray(parsed.watchlist) ? parsed.watchlist : [],
     savedReports: Array.isArray(parsed.savedReports)
       ? parsed.savedReports.slice(0, 15)
       : [],
@@ -201,9 +120,13 @@ export function normalizeWorkspaceState(
     webhookLogs: Array.isArray(parsed.webhookLogs)
       ? parsed.webhookLogs.slice(0, 25)
       : [],
-    modelPreference: parsed.modelPreference?.provider
-      ? parsed.modelPreference
-      : DEFAULT_WORKSPACE.modelPreference,
+    modelPreference: {
+      provider: safeProvider,
+      model:
+        safeProvider === "gemini"
+          ? parsed.modelPreference?.model || "google/gemini-3.7-flash"
+          : "Local Quantitative Engine (V3)",
+    },
   };
 }
 

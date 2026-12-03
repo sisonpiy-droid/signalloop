@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
-import { captureLiveSnapshot } from "@/lib/agent/snapshot";
+import { diffSnapshots } from "@/lib/agent/snapshot";
+import { layeredRetrieve } from "@/lib/agent/layeredFetch";
 import {
   listLongitudinalSnapshots,
   recordLongitudinalSnapshot,
@@ -59,33 +60,55 @@ export async function POST(req: NextRequest) {
     const competitor =
       typeof body.competitor === "string" && body.competitor.trim()
         ? body.competitor.trim().slice(0, 80)
-        : "";
+        : "Monitored Competitor";
 
-    const captured = await captureLiveSnapshot({
-      url,
+    const retrieved = await layeredRetrieve(url, {
       competitor,
       category,
-      baseline: body.baseline,
     });
 
-    if (!captured.ok) {
+    if (!retrieved.ok || !retrieved.snapshot) {
+      const httpCode =
+        retrieved.healthStatus === "ssrf_blocked"
+          ? 400
+          : retrieved.healthStatus === "blocked_waf" ||
+              retrieved.healthStatus === "blocked_captcha" ||
+              retrieved.healthStatus === "blocked_auth_or_paywall"
+            ? 422
+            : 502;
       return NextResponse.json(
-        { error: captured.error },
-        { status: captured.status }
+        {
+          error: retrieved.honestNote,
+          healthStatus: retrieved.healthStatus,
+          httpStatus: retrieved.httpStatus,
+          layerUsed: retrieved.layerUsed,
+          layersAttempted: retrieved.layersAttempted,
+          ethicalCompliance: retrieved.ethicalCompliance,
+        },
+        { status: httpCode }
       );
     }
 
+    const directDiff = body.baseline
+      ? diffSnapshots(body.baseline, retrieved.snapshot)
+      : undefined;
+
     const persisted = await recordLongitudinalSnapshot(
       principal,
-      captured.snapshot,
-      captured.diff
+      retrieved.snapshot,
+      directDiff
     );
 
     return NextResponse.json(
       {
-        snapshot: captured.snapshot,
-        diff: captured.diff ?? persisted.computedDiff ?? null,
-        latencyMs: captured.latencyMs,
+        snapshot: retrieved.snapshot,
+        diff: directDiff ?? persisted.computedDiff ?? null,
+        latencyMs: retrieved.latencyMs,
+        healthStatus: retrieved.healthStatus,
+        layerUsed: retrieved.layerUsed,
+        layersAttempted: retrieved.layersAttempted,
+        honestNote: retrieved.honestNote,
+        metadata: retrieved.metadata,
         persistedEntry: persisted.entry,
         deduplicated: persisted.deduplicated,
         duplicateReason: persisted.duplicateReason ?? null,

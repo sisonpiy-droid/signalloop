@@ -3,6 +3,7 @@ import { resolvePrincipal } from "@/lib/platform/auth";
 import {
   evaluateStrategicInference,
   ingestRawWinLossBatch,
+  ingestWinLossCsv,
   ingestWinLossRecord,
   listWinLossForOrg,
   type DealOutcome,
@@ -30,7 +31,7 @@ export async function POST(req: NextRequest) {
   const principal = await resolvePrincipal(req);
 
   let body: {
-    action?: "ingest" | "ingest_batch" | "evaluate_inference" | "correlate";
+    action?: "ingest" | "ingest_batch" | "ingest_csv" | "evaluate_inference" | "correlate";
     accountName?: string;
     competitor?: string;
     outcome?: DealOutcome;
@@ -41,6 +42,7 @@ export async function POST(req: NextRequest) {
     rawNote?: string;
     sourceRef?: string;
     rawNotesText?: string;
+    csvText?: string;
     defaultCompetitor?: string;
     defaultSegment?: string;
     rivalSignals?: RivalSignalInput[];
@@ -91,6 +93,34 @@ export async function POST(req: NextRequest) {
         rivalSignals
       );
       return NextResponse.json({ orgId: principal.orgId, evaluation });
+    }
+
+    if (body.action === "ingest_csv" || typeof body.csvText === "string") {
+      const csv = (body.csvText || "").trim();
+      if (!csv) {
+        return NextResponse.json(
+          { error: "csvText is required for CSV/Gong import." },
+          { status: 400 }
+        );
+      }
+      const batch = await ingestWinLossCsv(
+        principal,
+        csv,
+        body.defaultCompetitor || body.competitor || "Unattributed Rival",
+        body.defaultSegment || body.segment || "Mid-Market"
+      );
+      const refreshed = await listWinLossForOrg(principal, { rivalSignals });
+      return NextResponse.json(
+        {
+          orgId: principal.orgId,
+          ingestedCount: batch.ingested.length,
+          ingested: batch.ingested,
+          evidenceIds: batch.evidenceIds,
+          records: refreshed.records,
+          analysis: refreshed.analysis,
+        },
+        { status: 201 }
+      );
     }
 
     if (body.action === "ingest_batch" || typeof body.rawNotesText === "string") {

@@ -12,6 +12,7 @@ import { runSignalLoop } from "../src/lib/agent/engine.ts";
 import { MARKET_PRESETS } from "../src/lib/agent/presets.ts";
 import { parseHtmlSnapshot, diffSnapshots, structureRawIntelText } from "../src/lib/agent/snapshot.ts";
 import { validateExternalUrl } from "../src/lib/agent/security.ts";
+import { closeDatabase } from "../src/lib/platform/db.ts";
 import {
   correlateWinLossWithSignals,
   evaluateStrategicInference,
@@ -39,6 +40,8 @@ import {
   controlRunLifecycle,
   createControlPlaneRun,
   listControlPlaneRuns,
+  registerStepHandler,
+  unregisterStepHandler,
 } from "../src/lib/platform/controlPlane.ts";
 import {
   auditEvidenceIntegrity,
@@ -93,34 +96,102 @@ test("Watcher & Diff Agent computes exact quantitative deltas and skips unchange
   assert.equal(diffs[1].changeType, "added");
 });
 
+const TEST_BENCHMARK_CONSTRAINTS = {
+  companyName: "BenchmarkTestCo",
+  stage: "Series A",
+  priority: "Balanced",
+  runwayMonths: 18,
+  teamSize: 28,
+  primaryKpi: "Net Revenue Retention & Competitive Win Rate",
+  targetSegment: "Mid-market B2B Engineering Teams",
+};
+
+const TEST_BENCHMARK_SNAPSHOTS = [
+  {
+    id: "bench-1",
+    competitor: "TestRivalA",
+    category: "pricing",
+    field: "Pro Tier Seat Price",
+    baselineValue: "$14/seat",
+    currentValue: "$22/seat (+57% price hike)",
+    detectedAt: "2026-12-01T00:00:00Z",
+    evidenceSnippet: "Pricing page audit detected +57% hike on Pro seats.",
+    sourceUrl: "https://testrivala.example.com/pricing",
+  },
+  {
+    id: "bench-2",
+    competitor: "TestRivalA",
+    category: "changelog",
+    field: "Enterprise SAML SSO & SOC 2 Type II Gate",
+    baselineValue: "Included in Pro tier",
+    currentValue: "Moved SAML SSO & SOC 2 Type II exclusively to Enterprise tier (50-seat minimum)",
+    detectedAt: "2026-12-01T00:00:00Z",
+    evidenceSnippet: "Changelog moved SAML SSO and SOC 2 compliance behind Enterprise tier floor.",
+    sourceUrl: "https://testrivala.example.com/changelog",
+  },
+  {
+    id: "bench-3",
+    competitor: "TestRivalA",
+    category: "hiring",
+    field: "Enterprise Sales Pod Expansion",
+    baselineValue: "2 Enterprise AE openings",
+    currentValue: "14 Enterprise AE, Regional VP & Solution Architect roles across EMEA/US",
+    detectedAt: "2026-12-01T00:00:00Z",
+    evidenceSnippet: "Careers page shows aggressive upmarket enterprise sales pod buildout.",
+    sourceUrl: "https://testrivala.example.com/careers",
+  },
+  {
+    id: "bench-4",
+    competitor: "TestRivalA",
+    category: "marketing",
+    field: "Homepage Hero Gradient Refresh",
+    baselineValue: "Blue gradient hero banner",
+    currentValue: "Teal gradient hero banner with refreshed stock photography",
+    detectedAt: "2026-12-01T00:00:00Z",
+    evidenceSnippet: "Cosmetic homepage hero visual refresh.",
+  },
+  {
+    id: "bench-5",
+    competitor: "TestRivalA",
+    category: "marketing",
+    field: "Footer Copyright & Blog Font Update",
+    baselineValue: "Inter font in footer",
+    currentValue: "Updated footer typography and social media icons",
+    detectedAt: "2026-12-01T00:00:00Z",
+    evidenceSnippet: "Minor cosmetic footer typography tweak.",
+  },
+];
+
+test("Strict Empty-Workspace Policy: MARKET_PRESETS ships empty in V3 production workspaces", () => {
+  assert.equal(MARKET_PRESETS.length, 0);
+});
+
 test("Signal-vs-Noise Filter separates material moves from cosmetic noise AND exposes 4-factor Feature Attribution", () => {
-  for (const preset of MARKET_PRESETS) {
-    const diffs = computeStructuredDiffs(preset.snapshots);
-    const { materialSignals, filteredNoise } = scoreAndFilterSignals(diffs);
+  const diffs = computeStructuredDiffs(TEST_BENCHMARK_SNAPSHOTS);
+  const { materialSignals, filteredNoise } = scoreAndFilterSignals(diffs);
 
-    assert.ok(
-      materialSignals.length >= 3,
-      `${preset.id} should surface >=3 material signals, got ${materialSignals.length}`
-    );
-    assert.ok(
-      filteredNoise.length >= 2,
-      `${preset.id} should filter >=2 noise items, got ${filteredNoise.length}`
-    );
+  assert.ok(
+    materialSignals.length >= 3,
+    `Benchmark fixture should surface >=3 material signals, got ${materialSignals.length}`
+  );
+  assert.ok(
+    filteredNoise.length >= 2,
+    `Benchmark fixture should filter >=2 noise items, got ${filteredNoise.length}`
+  );
 
-    for (const sig of materialSignals) {
-      assert.ok(sig.materialityScore >= 55, `${sig.id} scored ${sig.materialityScore}`);
-      assert.notEqual(sig.category, "marketing");
-      assert.ok(sig.attribution.revenueImpact >= 0 && sig.attribution.revenueImpact <= 100);
-      assert.ok(sig.attribution.moatThreat >= 0 && sig.attribution.moatThreat <= 100);
-      assert.ok(sig.attribution.executionVelocity >= 0 && sig.attribution.executionVelocity <= 100);
-      assert.ok(sig.attribution.evidenceStrength >= 0 && sig.attribution.evidenceStrength <= 100);
-      assert.ok(sig.attribution.dominantDriver.length > 0);
-      assert.ok(sig.attribution.explanation.length > 10);
-    }
-    for (const noise of filteredNoise) {
-      assert.ok(noise.materialityScore < 55, `${noise.id} scored ${noise.materialityScore}`);
-      assert.ok(noise.attribution.noisePenalty <= 0);
-    }
+  for (const sig of materialSignals) {
+    assert.ok(sig.materialityScore >= 55, `${sig.id} scored ${sig.materialityScore}`);
+    assert.notEqual(sig.category, "marketing");
+    assert.ok(sig.attribution.revenueImpact >= 0 && sig.attribution.revenueImpact <= 100);
+    assert.ok(sig.attribution.moatThreat >= 0 && sig.attribution.moatThreat <= 100);
+    assert.ok(sig.attribution.executionVelocity >= 0 && sig.attribution.executionVelocity <= 100);
+    assert.ok(sig.attribution.evidenceStrength >= 0 && sig.attribution.evidenceStrength <= 100);
+    assert.ok(sig.attribution.dominantDriver.length > 0);
+    assert.ok(sig.attribution.explanation.length > 10);
+  }
+  for (const noise of filteredNoise) {
+    assert.ok(noise.materialityScore < 55, `${noise.id} scored ${noise.materialityScore}`);
+    assert.ok(noise.attribution.noisePenalty <= 0);
   }
 });
 
@@ -175,12 +246,11 @@ test("Cross-Signal Pattern Correlator detects Coordinated Upmarket Pivot across 
 });
 
 test("3-Agent Strategy Debate includes Field Reality challenging BOTH Offense & Defense and enforces Runway/Priority constraints", () => {
-  const preset = MARKET_PRESETS[1]; // B2B DevTools
-  const diffs = computeStructuredDiffs(preset.snapshots);
+  const diffs = computeStructuredDiffs(TEST_BENCHMARK_SNAPSHOTS);
   const { materialSignals, filteredNoise } = scoreAndFilterSignals(diffs);
 
   const growthDebate = runDeterministicDebate(materialSignals, filteredNoise, {
-    ...preset.constraints,
+    ...TEST_BENCHMARK_CONSTRAINTS,
     priority: "Growth",
     runwayMonths: 18,
   });
@@ -193,14 +263,14 @@ test("3-Agent Strategy Debate includes Field Reality challenging BOTH Offense & 
   assert.ok(growthDebate.verdict.winningPoints.fieldReality.length >= 1);
 
   const marginDebate = runDeterministicDebate(materialSignals, filteredNoise, {
-    ...preset.constraints,
+    ...TEST_BENCHMARK_CONSTRAINTS,
     priority: "Margin",
     runwayMonths: 18,
   });
   assert.equal(marginDebate.verdict.stance, "Disciplined Defense");
 
   const lowRunwayDebate = runDeterministicDebate(materialSignals, filteredNoise, {
-    ...preset.constraints,
+    ...TEST_BENCHMARK_CONSTRAINTS,
     priority: "Growth",
     runwayMonths: 7,
   });
@@ -244,7 +314,7 @@ test("Deepening Loop triggers when single low-confidence rumor signal yields ini
   const debate = runDeterministicDebate(
     materialSignals,
     filteredNoise,
-    MARKET_PRESETS[0].constraints
+    TEST_BENCHMARK_CONSTRAINTS
   );
 
   assert.equal(debate.verdict.deepeningLoop.triggered, true);
@@ -365,8 +435,8 @@ test("V3 Raw Intel parser, custom attribution weights, SSRF webhook guard & repr
 
   // Custom scoring weights override runs live through engine
   const customRun = await runSignalLoop({
-    constraints: MARKET_PRESETS[0].constraints,
-    snapshots: MARKET_PRESETS[0].snapshots,
+    constraints: TEST_BENCHMARK_CONSTRAINTS,
+    snapshots: TEST_BENCHMARK_SNAPSHOTS,
     scoringWeights: { revenueImpact: 0.55, moatThreat: 0.15, executionVelocity: 0.15, evidenceStrength: 0.15 },
   });
   assert.equal(customRun.engineVersion, "3.0.0");
@@ -442,9 +512,14 @@ async function withIsolatedPlatformStore(fn) {
     return await fn();
   } finally {
     resetPlatformStoreCacheForTests();
+    await closeDatabase().catch(() => {});
     if (prev === undefined) delete process.env.ASCENSION_DATA_DIR;
     else process.env.ASCENSION_DATA_DIR = prev;
-    fs.rmSync(dir, { recursive: true, force: true });
+    try {
+      fs.rmSync(dir, { recursive: true, force: true, maxRetries: 5, retryDelay: 50 });
+    } catch {
+      // Windows file-handle release jitter on temp SQLite WAL files
+    }
   }
 }
 
@@ -580,19 +655,51 @@ test("Ascension Control Plane enforces idempotency, partner/admin approval gates
     assert.equal(approved.state, "completed");
     assert.equal(approved.approvedBy, admin.email);
 
-    // 2. Dead-letter failure simulation & retry_dlq recovery
-    const dlq = await createControlPlaneRun(admin, {
-      workflowType: "adversarial_check",
-      loopType: "B_adversarial",
-      objective: "Challenge rival bundle assumption",
-      approvalRequired: false,
-      simulateFailureOnce: true,
+    // 2. Real failing handler -> failed -> dead_letter -> retry_dlq recovery
+    let transientAttempts = 0;
+    registerStepHandler("test.transient_dlq_handler", async () => {
+      transientAttempts += 1;
+      if (transientAttempts <= 2) {
+        throw new Error(`TRANSIENT_UPSTREAM_TIMEOUT_ATTEMPT_${transientAttempts}`);
+      }
+      return {
+        status: "completed",
+        summary: "Recovered on attempt 3 after dead-letter retry",
+        output: { recoveredAttempt: transientAttempts },
+        claimsProduced: 1,
+        claimsSupported: 0,
+        toolCallsExecuted: 1,
+      };
     });
-    assert.equal(dlq.run.state, "dead_letter");
-    assert.ok(dlq.run.errorHistory.length >= 1);
+    try {
+      const dlqFirst = await createControlPlaneRun(admin, {
+        workflowType: "adversarial_check",
+        loopType: "B_adversarial",
+        objective: "Challenge rival bundle assumption",
+        approvalRequired: false,
+        customSteps: [
+          {
+            stepId: "dlq_step_1",
+            handlerKey: "test.transient_dlq_handler",
+            name: "Transient Adversarial Check",
+            dependsOn: [],
+          },
+        ],
+      });
+      assert.equal(dlqFirst.run.state, "failed");
+      assert.equal(dlqFirst.run.retryCount, 1);
 
-    const recovered = await controlRunLifecycle(admin, dlq.run.id, "retry_dlq");
-    assert.equal(recovered.state, "completed");
+      const dlqSecond = await controlRunLifecycle(admin, dlqFirst.run.id, "retry_dlq");
+      assert.equal(dlqSecond.state, "dead_letter");
+      assert.equal(dlqSecond.retryCount, 2);
+      assert.ok(dlqSecond.errorHistory.length >= 2);
+
+      const recovered = await controlRunLifecycle(admin, dlqFirst.run.id, "retry_dlq");
+      assert.equal(recovered.state, "completed");
+      assert.equal(recovered.steps[0].output.recoveredAttempt, 3);
+    } finally {
+      unregisterStepHandler("test.transient_dlq_handler");
+    }
 
     const listed = await listControlPlaneRuns(admin);
     assert.equal(listed.summary.completed, 2);

@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { runSignalLoop } from "@/lib/agent/engine";
-import { getPresetById, MARKET_PRESETS } from "@/lib/agent/presets";
+import { DEFAULT_EMPTY_CONSTRAINTS } from "@/lib/agent/presets";
 import type { AnalysisRequest, CompanyConstraints, CompetitorSnapshotItem } from "@/lib/agent/types";
 
 export const runtime = "nodejs";
@@ -17,7 +17,7 @@ function sanitizeConstraints(
     companyName:
       typeof input?.companyName === "string" && input.companyName.trim()
         ? input.companyName.trim().slice(0, 80)
-        : fallback.companyName,
+        : fallback.companyName || "Your Company",
     stage:
       typeof input?.stage === "string" && validStages.has(input.stage)
         ? (input.stage as CompanyConstraints["stage"])
@@ -37,11 +37,11 @@ function sanitizeConstraints(
     primaryKpi:
       typeof input?.primaryKpi === "string" && input.primaryKpi.trim()
         ? input.primaryKpi.trim().slice(0, 120)
-        : fallback.primaryKpi,
+        : fallback.primaryKpi || "Competitive Win Rate & NRR",
     targetSegment:
       typeof input?.targetSegment === "string" && input.targetSegment.trim()
         ? input.targetSegment.trim().slice(0, 140)
-        : fallback.targetSegment,
+        : fallback.targetSegment || "Target ICP",
     productPositioning:
       typeof input?.productPositioning === "string" && input.productPositioning.trim()
         ? input.productPositioning.trim().slice(0, 320)
@@ -56,15 +56,10 @@ function sanitizeConstraints(
 export async function POST(req: NextRequest) {
   try {
     const body = (await req.json()) as Partial<AnalysisRequest>;
-    const preset = body.presetId
-      ? getPresetById(body.presetId) ?? MARKET_PRESETS[0]
-      : MARKET_PRESETS[0];
-
-    const constraints = sanitizeConstraints(body.constraints, preset.constraints);
-    const snapshots: CompetitorSnapshotItem[] =
-      Array.isArray(body.snapshots) && body.snapshots.length > 0
-        ? body.snapshots
-        : preset.snapshots;
+    const constraints = sanitizeConstraints(body.constraints, DEFAULT_EMPTY_CONSTRAINTS);
+    const snapshots: CompetitorSnapshotItem[] = Array.isArray(body.snapshots)
+      ? body.snapshots
+      : [];
 
     const result = await runSignalLoop({
       presetId: body.presetId,

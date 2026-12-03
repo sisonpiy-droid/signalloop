@@ -988,3 +988,137 @@ export async function ingestRawWinLossBatch(
   }
   return { ingested, evidenceIds };
 }
+
+function splitCsvRow(line: string): string[] {
+  const cols: string[] = [];
+  let cur = "";
+  let inQuotes = false;
+  for (let i = 0; i < line.length; i++) {
+    const ch = line[i];
+    if (ch === '"') {
+      if (inQuotes && line[i + 1] === '"') {
+        cur += '"';
+        i += 1;
+      } else {
+        inQuotes = !inQuotes;
+      }
+    } else if (ch === "," && !inQuotes) {
+      cols.push(cur.trim());
+      cur = "";
+    } else {
+      cur += ch;
+    }
+  }
+  cols.push(cur.trim());
+  return cols;
+}
+
+/**
+ * Parses Gong call-tracker / CRM CSV exports into structured WinLossIngestInput records.
+ * Expected headers (flexible matching): Account/Company, Competitor/Rival/Tracker, Outcome/Stage,
+ * ARR/Amount/DealValue, Segment, Driver/LossReason, Notes/Summary/Transcript, Date.
+ */
+export function parseWinLossCsv(
+  csvText: string,
+  defaultCompetitor = "Unattributed Rival",
+  defaultSegment = "Mid-Market"
+): WinLossIngestInput[] {
+  const rawLines = csvText
+    .split(/\r?\n/)
+    .map((l) => l.trim())
+    .filter(Boolean);
+  if (rawLines.length < 2) return [];
+
+  const headers = splitCsvRow(rawLines[0]).map((h) => h.toLowerCase().replace(/[^a-z0-9]+/g, "_"));
+  const findCol = (patterns: RegExp[]) =>
+    headers.findIndex((h) => patterns.some((re) => re.test(h)));
+
+  const colAccount = findCol([/account|company|deal_name|customer|opportunity|call_title/]);
+  const colCompetitor = findCol([/competitor|rival|tracker|mentioned_competitor/]);
+  const colOutcome = findCol([/outcome|stage|result|status|closed/]);
+  const colValue = findCol([/arr|amount|value|acv|revenue/]);
+  const colSegment = findCol([/segment|tier|size|market/]);
+  const colDriver = findCol([/driver|reason|category|theme/]);
+  const colNote = findCol([/note|summary|excerpt|transcript|snippet|feedback|comment/]);
+  const colDate = findCol([/date|recorded|closed_at|timestamp/]);
+
+  const out: WinLossIngestInput[] = [];
+  for (let i = 1; i < Math.min(rawLines.length, 101); i++) {
+    const row = splitCsvRow(rawLines[i]);
+    if (row.every((c) => !c)) continue;
+
+    const noteVal =
+      (colNote >= 0 ? row[colNote] : "") ||
+      row.filter(Boolean).join(" — ");
+    if (!noteVal || noteVal.length < 6) continue;
+
+    const rawOutcome = (colOutcome >= 0 ? row[colOutcome] : "").toLowerCase();
+    let outcome: DealOutcome = detectOutcomeFromText(`${rawOutcome} ${noteVal}`);
+    if (/^won|closed[\s_-]*won/.test(rawOutcome)) outcome = "won";
+    else if (/^lost|closed[\s_-]*lost/.test(rawOutcome)) outcome = "lost";
+    else if (/churn|cancel/.test(rawOutcome)) outcome = "churned";
+    else if (/expand|upsell/.test(rawOutcome)) outcome = "expanded";
+    else if (/feedback|call|gong/.test(rawOutcome)) outcome = "feedback";
+
+    const competitor =
+      (colCompetitor >= 0 ? row[colCompetitor] : "").trim() ||
+      extractCompetitorFromLine(noteVal, defaultCompetitor);
+    const accountName =
+      (colAccount >= 0 ? row[colAccount] : "").trim() || `Imported Deal #${i}`;
+    const rawMoney = colValue >= 0 ? row[colValue] : "";
+    const parsedNum = Number(rawMoney.replace(/[^0-9.]/g, ""));
+    const dealValueUsd =
+      rawMoney && Number.isFinite(parsedNum) && parsedNum > 0
+        ? Math.round(parsedNum * (/k\b/i.test(rawMoney) ? 1000 : /m\b/i.test(rawMoney) ? 1_000_000 : 1))
+        : parseDealValueUsd(noteVal);
+
+    const rawDriver = (colDriver >= 0 ? row[colDriver] : "").toLowerCase().trim();
+    const detected = detectDriversFromText(`${rawDriver} ${noteVal}`);
+    const driverCategory: LossDriverCategory = VALID_DRIVERS.has(rawDriver as LossDriverCategory)
+      ? (rawDriver as LossDriverCategory)
+      : detected.primary;
+
+    out.push({
+      accountName,
+      competitor,
+      outcome,
+      dealValueUsd,
+      segment: (colSegment >= 0 ? row[colSegment] : "").trim() || defaultSegment,
+      driverCategory,
+      secondaryDrivers: detected.secondary,
+      rawNote: noteVal,
+      sourceRef: `CSV/Gong Import Row #${i} (${accountName})`,
+      recordedAt:
+        colDate >= 0 && row[colDate] && !Number.isNaN(Date.parse(row[colDate]))
+          ? new Date(row[colDate]).toISOString()
+          : undefined,
+    });
+  }
+
+  return out;
+}
+
+export async function ingestWinLossCsv(
+  principal: RequestPrincipal,
+  csvText: string,
+  defaultCompetitor = "Unattributed Rival",
+  defaultSegment = "Mid-Market"
+): Promise<{
+  ingested: WinLossRecord[];
+  evidenceIds: string[];
+}> {
+  const parsed = parseWinLossCsv(csvText, defaultCompetitor, defaultSegment);
+  if (parsed.length === 0) {
+    throw new Error(
+      "No valid rows detected in CSV. Include a header row (Account,Competitor,Outcome,ARR,Driver,Notes) and at least one data row."
+    );
+  }
+  const ingested: WinLossRecord[] = [];
+  const evidenceIds: string[] = [];
+  for (const item of parsed) {
+    const { record, evidence } = await ingestWinLossRecord(principal, item);
+    ingested.push(record);
+    evidenceIds.push(evidence.id);
+  }
+  return { ingested, evidenceIds };
+}

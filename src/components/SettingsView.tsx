@@ -23,7 +23,6 @@ import type {
   SavedReport,
 } from "@/lib/agent/types";
 import {
-  COMPANY_STARTER_TEMPLATES,
   exportWorkspaceJson,
   parseWorkspaceJson,
   type ModelSettingsState,
@@ -54,31 +53,17 @@ const PROVIDERS: Array<{
 }> = [
   {
     id: "local",
-    name: "Local Quantitative Engine",
+    name: "Local Quantitative Engine (Default)",
     defaultModel: "Local Quantitative Engine (V3)",
     placeholder: "No external API key required",
     desc: "Built-in deterministic 7-node scoring, correlation & 3-agent synthesis. Sub-5ms latency, zero token cost.",
   },
   {
     id: "gemini",
-    name: "Google Gemini",
-    defaultModel: "gemini-2.5-flash",
-    placeholder: "AIza...",
-    desc: "Live structured JSON synthesis via Google Generative Language API with automatic local failover.",
-  },
-  {
-    id: "openai",
-    name: "OpenAI",
-    defaultModel: "gpt-4o-mini",
-    placeholder: "sk-...",
-    desc: "Live JSON-mode war-gaming via OpenAI Chat Completions API (or OPENAI_BASE_URL).",
-  },
-  {
-    id: "anthropic",
-    name: "Anthropic",
-    defaultModel: "claude-3-5-haiku-latest",
-    placeholder: "sk-ant-...",
-    desc: "Live 3-agent adversarial synthesis via Anthropic Messages API.",
+    name: "Google via OpenRouter (google/*)",
+    defaultModel: "google/gemini-3.7-flash",
+    placeholder: "sk-or-v1-... (or configure OPENROUTER_API_KEY in server env)",
+    desc: "Google-only OpenRouter routing pinned strictly to google-vertex / google-ai-studio (allow_fallbacks: false) with automatic deterministic fallback on 401/unavailable.",
   },
 ];
 
@@ -182,16 +167,6 @@ export function SettingsView({
       productPositioning: profile.productPositioning?.trim() || undefined,
       debateFocusNote: profile.debateFocusNote?.trim() || undefined,
     });
-    setProfileSaved(true);
-    setTimeout(() => setProfileSaved(false), 1800);
-  };
-
-  const handleApplyTemplate = (templateId: string) => {
-    const tmpl = COMPANY_STARTER_TEMPLATES.find((t) => t.id === templateId);
-    if (!tmpl) return;
-    setProfile({ ...tmpl.profile });
-    setAppliedTemplateId(templateId);
-    onSaveCompanyProfile({ ...tmpl.profile });
     setProfileSaved(true);
     setTimeout(() => setProfileSaved(false), 1800);
   };
@@ -425,8 +400,8 @@ export function SettingsView({
 
       {tab === "workspace" && (
         <div className="space-y-5">
-          {/* Your Company & Strategy Profile: Starter Templates */}
-          <section className="rounded-xl border border-[#1E2B4D] bg-[#0C1226]/90 backdrop-blur-md p-5 space-y-3.5">
+          {/* Your Company & Strategy Profile (Strict Empty-Workspace Policy: zero fabricated starter companies) */}
+          <section className="rounded-xl border border-[#1E2B4D] bg-[#0C1226]/90 backdrop-blur-md p-5 space-y-2">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="flex items-center gap-2">
                 <Sparkles className="h-4 w-4 text-[#FBBF24]" />
@@ -435,46 +410,13 @@ export function SettingsView({
                     Your Company &amp; Strategy Profile
                   </h2>
                   <p className="text-xs text-[#7C8DB5]">
-                    Load a 1-click starter template or tailor every field below to customize War Room verdicts &amp; Board Memos for your business.
+                    Enter your real company constraints, positioning moat, and Founder Debate Focus Note to calibrate every battlecard, matrix, and War Room verdict.
                   </p>
                 </div>
               </div>
-              <span className="font-mono text-[10px] uppercase tracking-wider text-[#53648E]">
-                3 Starter Templates
+              <span className="font-mono text-[10px] uppercase tracking-wider text-emerald-400">
+                Zero Fabricated Templates
               </span>
-            </div>
-
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
-              {COMPANY_STARTER_TEMPLATES.map((tmpl) => {
-                const isSelected = appliedTemplateId === tmpl.id;
-                return (
-                  <button
-                    key={tmpl.id}
-                    type="button"
-                    onClick={() => handleApplyTemplate(tmpl.id)}
-                    className={`text-left rounded-xl border p-3.5 transition ${
-                      isSelected
-                        ? "border-[#F59E0B]/60 bg-[#111A36]"
-                        : "border-[#1E2B4D] bg-[#080E20] hover:border-[#2A3B66] hover:bg-[#111A36]/60"
-                    }`}
-                  >
-                    <div className="flex items-center justify-between gap-2">
-                      <span className="text-xs font-semibold text-[#F8FAFC]">
-                        {tmpl.label}
-                      </span>
-                      <span className="rounded border border-[#2A3B66] bg-[#0C1226] px-1.5 py-0.5 font-mono text-[10px] text-[#38BDF8]">
-                        {tmpl.badge}
-                      </span>
-                    </div>
-                    <p className="mt-1.5 text-[11px] text-[#7C8DB5] leading-relaxed">
-                      {tmpl.description}
-                    </p>
-                    <div className="mt-2 font-mono text-[10px] text-[#FBBF24]">
-                      {tmpl.profile.stage} · {tmpl.profile.runwayMonths}m runway · {tmpl.profile.priority}
-                    </div>
-                  </button>
-                );
-              })}
             </div>
           </section>
 

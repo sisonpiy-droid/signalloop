@@ -1,365 +1,102 @@
-import type { MarketPreset } from "./types";
+// SignalLoop V3 — Strict Empty-Workspace Policy (Section 3)
+// ZERO invented competitor developments, zero fake companies, zero fake signals.
+// New customer workspaces start cleanly: Add your company -> Add competitors ->
+// Select monitoring sources -> Start monitoring -> Receive verified changes.
 
-export const MARKET_PRESETS: MarketPreset[] = [
+import type { CompanyConstraints, MarketPreset } from "./types";
+import type { MonitoredSourceType } from "./layeredFetch";
+
+/**
+ * Production customer workspaces ship with ZERO fabricated market presets or invented rival signals.
+ */
+export const MARKET_PRESETS: MarketPreset[] = [];
+
+export const DEFAULT_EMPTY_CONSTRAINTS: CompanyConstraints = {
+  companyName: "",
+  stage: "Seed",
+  priority: "Balanced",
+  runwayMonths: 18,
+  teamSize: 10,
+  primaryKpi: "",
+  targetSegment: "",
+  productPositioning: "",
+  debateFocusNote: "",
+};
+
+export interface SourceCoverageTemplate {
+  sourceType: MonitoredSourceType;
+  label: string;
+  pathHint: string;
+  description: string;
+  defaultCadenceMinutes: number;
+}
+
+/**
+ * Clean source-category taxonomy for competitor onboarding (contains zero fake companies or URLs).
+ */
+export const SOURCE_COVERAGE_CATALOG: SourceCoverageTemplate[] = [
   {
-    id: "quick-commerce-india",
-    name: "Indian Quick-Commerce",
-    sector: "Consumer Q-Commerce (India)",
-    tagline: "Blinkit vs Zepto vs Swiggy Instamart — fee hikes, dark-store ops & Pass lock-in",
-    competitors: ["Blinkit", "Zepto", "Swiggy Instamart"],
-    constraints: {
-      companyName: "ZestDrop",
-      stage: "Series A",
-      priority: "Balanced",
-      runwayMonths: 16,
-      teamSize: 38,
-      primaryKpi: "Contribution Margin & Repeat Order Frequency",
-      targetSegment: "Tier-1 Metro High-Frequency Basket Households (AOV ₹550+)",
-    },
-    snapshots: [
-      {
-        id: "qc-1",
-        competitor: "Zepto",
-        category: "pricing",
-        field: "Handling & Surge Fee (Orders < ₹399)",
-        baselineValue: "₹9 handling fee",
-        currentValue: "₹16 handling + ₹7 surge fee (₹23 total)",
-        detectedAt: "2026-11-30T08:15:00Z",
-        evidenceSnippet:
-          "Checkout audit across Bengaluru & Mumbai PIN codes shows combined handling + peak surge fees rose from ₹9 to ₹23 (+155%) on sub-₹399 baskets.",
-        sourceUrl: "https://zeptonow.com/pricing-audit",
-      },
-      {
-        id: "qc-2",
-        competitor: "Blinkit",
-        category: "packaging",
-        field: "10-Min Electronics & High-Margin Accessories Shelf",
-        baselineValue: "Basic cables & chargers (12 SKUs)",
-        currentValue: "Full Apple/Sony/Boat express catalog (180+ SKUs) with ₹0 delivery on ₹999+ basket",
-        detectedAt: "2026-11-30T11:40:00Z",
-        evidenceSnippet:
-          "Blinkit expanded high-AOV electronics & gifting catalog 15x across Delhi NCR & Bengaluru dark stores, lifting blended take-rate.",
-        sourceUrl: "https://blinkit.com/changelog",
-      },
-      {
-        id: "qc-3",
-        competitor: "Swiggy Instamart",
-        category: "reviews",
-        field: "App Store / Play Store 1-Star Delivery Delay Reviews (7-day)",
-        baselineValue: "140 negative delivery SLA reviews/week",
-        currentValue: "520 negative delivery SLA reviews/week (+271% spike)",
-        detectedAt: "2026-12-01T04:10:00Z",
-        evidenceSnippet:
-          "Play Store sentiment tracker flagged a 3.7x surge in 1-star reviews citing 35-minute ETAs and missing cold-chain items during evening peak.",
-        sourceUrl: "https://play.google.com/store/apps/details?id=in.swiggy.android",
-      },
-      {
-        id: "qc-4",
-        competitor: "Blinkit",
-        category: "hiring",
-        field: "Dark-Store Demand Forecasting & Staff AI Hiring",
-        baselineValue: "2 ML engineering roles open",
-        currentValue: "9 Staff AI / Dynamic Pricing & Dark-Store Routing roles open",
-        detectedAt: "2026-11-29T16:00:00Z",
-        evidenceSnippet:
-          "Careers page diff shows 7 new Staff AI & dynamic inventory optimization roles focused on perishables spoilage reduction.",
-        sourceUrl: "https://blinkit.com/careers",
-      },
-      {
-        id: "qc-5",
-        competitor: "Zepto",
-        category: "marketing",
-        field: "Homepage Hero Banner & Festive Color Palette",
-        baselineValue: "Purple winter hero banner illustration",
-        currentValue: "Updated neon-purple hero banner with refreshed typography & holiday theme",
-        detectedAt: "2026-11-30T09:00:00Z",
-        evidenceSnippet:
-          "Minor visual hero banner illustration swap and font change on marketing landing page; zero fee or delivery change.",
-        sourceUrl: "https://zeptonow.com",
-      },
-      {
-        id: "qc-6",
-        competitor: "Swiggy Instamart",
-        category: "marketing",
-        field: "Footer Copyright Year & Blog Redesign",
-        baselineValue: "2025 copyright footer and legacy blog layout",
-        currentValue: "Blog redesign with updated testimonial carousel and social icon strip",
-        detectedAt: "2026-11-29T12:30:00Z",
-        evidenceSnippet:
-          "Cosmetic blog redesign and minor copy tweaks in footer links; no pricing or SLA change.",
-        sourceUrl: "https://blog.swiggy.com",
-      },
-    ],
+    sourceType: "pricing",
+    label: "Pricing & Packaging",
+    pathHint: "/pricing",
+    description: "Track per-seat rates, tier thresholds, enterprise gates, and usage limits.",
+    defaultCadenceMinutes: 720,
   },
   {
-    id: "b2b-devtools-saas",
-    name: "B2B DevTools & AI SaaS",
-    sector: "Engineering Workflow SaaS",
-    tagline: "Linear vs Jira vs Plane — per-seat hikes, SSO gating & AI agent workflows",
-    competitors: ["Linear", "Jira", "Plane"],
-    constraints: {
-      companyName: "Kestrel Ops",
-      stage: "Seed",
-      priority: "Growth",
-      runwayMonths: 14,
-      teamSize: 12,
-      primaryKpi: "Net-New Weekly Active Engineering Teams",
-      targetSegment: "20–250 Seat AI-Native Startup & Scaleup Engineering Orgs",
-    },
-    snapshots: [
-      {
-        id: "dt-1",
-        competitor: "Jira",
-        category: "pricing",
-        field: "Standard & Premium Per-Seat Pricing",
-        baselineValue: "$15.25/seat/month (Premium)",
-        currentValue: "$19.50/seat/month (+27.9% price hike) + AI Add-on paywalled",
-        detectedAt: "2026-11-30T14:20:00Z",
-        evidenceSnippet:
-          "Atlassian pricing diff confirms 27.9% Premium seat increase alongside moving Rovo AI triage behind an extra paid tier.",
-        sourceUrl: "https://atlassian.com/software/jira/pricing",
-      },
-      {
-        id: "dt-2",
-        competitor: "Linear",
-        category: "changelog",
-        field: "Autonomous Issue-to-PR Agent & Native MCP Server",
-        baselineValue: "Basic GitHub PR linking",
-        currentValue: "Native MCP server + autonomous issue triage & coding agent dispatch GA",
-        detectedAt: "2026-12-01T02:00:00Z",
-        evidenceSnippet:
-          "Linear changelog shipped GA support for native MCP workflows and background agent assignment directly from sprint cycles.",
-        sourceUrl: "https://linear.app/changelog",
-      },
-      {
-        id: "dt-3",
-        competitor: "Plane",
-        category: "packaging",
-        field: "Self-Hosted SAML SSO & Audit Logs",
-        baselineValue: "Included in Pro ($8/seat)",
-        currentValue: "Moved SAML SSO & Audit Logs strictly to Enterprise Tier (50-seat minimum)",
-        detectedAt: "2026-11-29T19:45:00Z",
-        evidenceSnippet:
-          "Pricing matrix diff shows Plane gated SAML SSO and SOC2 audit logs behind custom Enterprise contracts with 50-seat floor.",
-        sourceUrl: "https://plane.so/pricing",
-      },
-      {
-        id: "dt-4",
-        competitor: "Jira",
-        category: "outage",
-        field: "Cloud Webhook & Sprint Board Latency Incident",
-        baselineValue: "99.95% uptime, p95 310ms",
-        currentValue: "4.5-hour P1 webhook drop & 2,400ms board latency spike across US-East/EU",
-        detectedAt: "2026-11-30T21:10:00Z",
-        evidenceSnippet:
-          "Status page + HN thread (340 comments) report CI/CD automation breakages from dropped webhooks during sprint freeze.",
-        sourceUrl: "https://jira-software.status.atlassian.com",
-      },
-      {
-        id: "dt-5",
-        competitor: "Linear",
-        category: "marketing",
-        field: "Docs Font Change & Favicon Refresh",
-        baselineValue: "Inter body font & dark square favicon",
-        currentValue: "Subtle favicon border radius tweak and minor copy fix in docs footer",
-        detectedAt: "2026-11-28T17:00:00Z",
-        evidenceSnippet:
-          "Cosmetic CSS tweak and typo fix on documentation sidebar; zero product capability change.",
-        sourceUrl: "https://linear.app/docs",
-      },
-      {
-        id: "dt-6",
-        competitor: "Plane",
-        category: "marketing",
-        field: "Press Release & Podcast Episode Recap",
-        baselineValue: "None",
-        currentValue: "Published Great Place to Work award badge and webinar recap blog post",
-        detectedAt: "2026-11-29T07:30:00Z",
-        evidenceSnippet:
-          "PR award badge added to About page and founder podcast recap posted to blog.",
-        sourceUrl: "https://plane.so/blog",
-      },
-    ],
+    sourceType: "changelog",
+    label: "Product Changelog",
+    pathHint: "/changelog",
+    description: "Detect GA launches, deprecations, API updates, and new feature tiers.",
+    defaultCadenceMinutes: 720,
   },
   {
-    id: "india-fintech-payments",
-    name: "Indian Fintech Payments",
-    sector: "B2B Payment Gateways (India)",
-    tagline: "Razorpay vs Cashfree vs PhonePe PG — MDR changes, T+0 settlement & UPI reliability",
-    competitors: ["Razorpay", "Cashfree", "PhonePe PG"],
-    constraints: {
-      companyName: "PayMesh",
-      stage: "Series A",
-      priority: "Margin",
-      runwayMonths: 18,
-      teamSize: 45,
-      primaryKpi: "Net Take-Rate (bps) & Enterprise TPV Retention",
-      targetSegment: "Mid-Market D2C & SaaS Merchants (₹5Cr–₹150Cr Monthly TPV)",
-    },
-    snapshots: [
-      {
-        id: "fin-1",
-        competitor: "PhonePe PG",
-        category: "pricing",
-        field: "New Merchant Zero-MDR Promo Window",
-        baselineValue: "1.95% standard card/wallet MDR",
-        currentValue: "0% MDR on UPI + 1.45% blended card MDR for 90 days on ₹1Cr+ TPV merchants",
-        detectedAt: "2026-11-30T06:00:00Z",
-        evidenceSnippet:
-          "PhonePe PG pricing page & partner decks confirm aggressive 0% UPI + 50bps card undercut targeting Razorpay/Cashfree mid-market cohorts.",
-        sourceUrl: "https://phonepe.com/business-solutions/payment-gateway",
-      },
-      {
-        id: "fin-2",
-        competitor: "Razorpay",
-        category: "changelog",
-        field: "T+0 Instant Settlement & UPI Autopay Retry Engine",
-        baselineValue: "T+1 settlement, 81% Autopay mandate success",
-        currentValue: "T+0 instant settlement GA + AI smart-routing lifting UPI Autopay success to 91.4%",
-        detectedAt: "2026-12-01T01:30:00Z",
-        evidenceSnippet:
-          "Razorpay developer changelog launched instant T+0 settlement for verified SaaS merchants alongside ML mandate retry routing.",
-        sourceUrl: "https://razorpay.com/docs/changelog",
-      },
-      {
-        id: "fin-3",
-        competitor: "Cashfree",
-        category: "outage",
-        field: "UPI Collect & Webhook Callback Failures",
-        baselineValue: "0.4% webhook timeout rate",
-        currentValue: "6.8% webhook drop & payment failure spike during Friday payroll peak",
-        detectedAt: "2026-11-30T13:15:00Z",
-        evidenceSnippet:
-          "Merchant Slack communities & status monitors captured 95-minute webhook latency spikes causing duplicate reconciliation failures.",
-        sourceUrl: "https://status.cashfree.com",
-      },
-      {
-        id: "fin-4",
-        competitor: "Razorpay",
-        category: "hiring",
-        field: "Cross-Border Treasury & Enterprise AE Pod",
-        baselineValue: "4 international roles",
-        currentValue: "14 Regional VP & Enterprise AE Pod roles across SEA & Middle East",
-        detectedAt: "2026-11-29T10:00:00Z",
-        evidenceSnippet:
-          "Hiring diff shows rapid build-out of cross-border B2B FX settlement leadership and enterprise sales pods.",
-        sourceUrl: "https://razorpay.com/jobs",
-      },
-      {
-        id: "fin-5",
-        competitor: "Cashfree",
-        category: "marketing",
-        field: "Cookie Banner & Privacy Footer Copy",
-        baselineValue: "Legacy cookie consent bar",
-        currentValue: "Updated cookie banner button radius and privacy footer microcopy",
-        detectedAt: "2026-11-28T15:00:00Z",
-        evidenceSnippet:
-          "Cosmetic compliance UI refresh on marketing website footer; zero API or MDR impact.",
-        sourceUrl: "https://cashfree.com",
-      },
-      {
-        id: "fin-6",
-        competitor: "PhonePe PG",
-        category: "marketing",
-        field: "Event Sponsor Booth Announcement",
-        baselineValue: "None",
-        currentValue: "Press release announcing Global Fintech Fest sponsor booth & newsletter signup",
-        detectedAt: "2026-11-29T09:15:00Z",
-        evidenceSnippet:
-          "Standard conference sponsorship PR with no fee or gateway capability announcement.",
-        sourceUrl: "https://phonepe.com/newsroom",
-      },
-    ],
+    sourceType: "website",
+    label: "Homepage & Positioning",
+    pathHint: "/",
+    description: "Capture ICP positioning shifts, category messaging, and headline claims.",
+    defaultCadenceMinutes: 1440,
   },
   {
-    id: "ai-voice-startups",
-    name: "AI Voice Infrastructure",
-    sector: "Real-Time Voice AI APIs",
-    tagline: "ElevenLabs vs Cartesia vs Bolna — latency breakthroughs, per-minute pricing & Indic voice",
-    competitors: ["ElevenLabs", "Cartesia", "Bolna"],
-    constraints: {
-      companyName: "VoxaFlow",
-      stage: "Growth",
-      priority: "Growth",
-      runwayMonths: 22,
-      teamSize: 64,
-      primaryKpi: "Production Voice Minutes & Enterprise ARR",
-      targetSegment: "High-Volume Contact Center & BFSI Voice Agent Builders",
-    },
-    snapshots: [
-      {
-        id: "vc-1",
-        competitor: "Cartesia",
-        category: "changelog",
-        field: "Sonic-2 Streaming TTS Time-to-First-Byte (TTFB)",
-        baselineValue: "135ms p95 TTFB",
-        currentValue: "62ms p95 TTFB (-54.1% latency reduction) with WebRTC native SDK",
-        detectedAt: "2026-11-30T18:00:00Z",
-        evidenceSnippet:
-          "Cartesia shipped Sonic-2 streaming engine cutting p95 first-byte latency to 62ms with zero-config barge-in.",
-        sourceUrl: "https://cartesia.ai/changelog",
-      },
-      {
-        id: "vc-2",
-        competitor: "ElevenLabs",
-        category: "pricing",
-        field: "Conversational AI Concurrency & Per-Minute Overage",
-        baselineValue: "$0.08/min all-inclusive",
-        currentValue: "$0.11/min (+37.5% rate increase) + credit expiry on unused monthly pools",
-        detectedAt: "2026-11-30T12:10:00Z",
-        evidenceSnippet:
-          "Pricing tier audit reveals 37.5% increase on Scale conversational minutes and strict 30-day credit expiry.",
-        sourceUrl: "https://elevenlabs.io/pricing",
-      },
-      {
-        id: "vc-3",
-        competitor: "Bolna",
-        category: "hiring",
-        field: "Indic Multilingual Voice Model & Telephony Infra Hiring",
-        baselineValue: "1 voice researcher open",
-        currentValue: "6 Principal ML / CUDA Inference & Hinglish/Tamil Voice Model roles",
-        detectedAt: "2026-12-01T03:00:00Z",
-        evidenceSnippet:
-          "Bolna opened 6 specialized CUDA inference & Indic prosody roles signaling proprietary low-cost Hindi/Hinglish telephony models.",
-        sourceUrl: "https://bolna.dev/careers",
-      },
-      {
-        id: "vc-4",
-        competitor: "ElevenLabs",
-        category: "reviews",
-        field: "Enterprise Developer Forum Billing & Latency Threads",
-        baselineValue: "8 billing complaint threads/month",
-        currentValue: "34 billing dispute & migration threads/month (+325% spike)",
-        detectedAt: "2026-11-30T20:00:00Z",
-        evidenceSnippet:
-          "Discord & Reddit dev communities show surging frustration over unexpected overage invoices and credit rollover removal.",
-        sourceUrl: "https://reddit.com/r/elevenlabs",
-      },
-      {
-        id: "vc-5",
-        competitor: "Cartesia",
-        category: "marketing",
-        field: "Brand Logo SVG & Dark Mode Blog Styling",
-        baselineValue: "Previous wordmark logo",
-        currentValue: "Updated logo spacing and dark mode blog CSS padding tweak",
-        detectedAt: "2026-11-29T11:20:00Z",
-        evidenceSnippet:
-          "Cosmetic logo spacing and blog typography adjustment; no API or pricing modification.",
-        sourceUrl: "https://cartesia.ai/blog",
-      },
-      {
-        id: "vc-6",
-        competitor: "Bolna",
-        category: "marketing",
-        field: "Team Photo & Office Manager Posting",
-        baselineValue: "Old team page photo",
-        currentValue: "Refreshed team photo carousel and posted an office manager & intern posting",
-        detectedAt: "2026-11-28T14:00:00Z",
-        evidenceSnippet:
-          "Routine team page refresh and non-technical office manager role; zero product/moat signal.",
-        sourceUrl: "https://bolna.dev/about",
-      },
-    ],
+    sourceType: "docs",
+    label: "Documentation & Security",
+    pathHint: "/docs",
+    description: "Monitor API capabilities, SOC 2 / SAML SSO docs, and SLA guarantees.",
+    defaultCadenceMinutes: 1440,
+  },
+  {
+    sourceType: "jobs",
+    label: "Careers & Hiring (Greenhouse/Lever/Public)",
+    pathHint: "/careers",
+    description: "Spot strategic capability investments via public job board postings.",
+    defaultCadenceMinutes: 1440,
+  },
+  {
+    sourceType: "reviews",
+    label: "Public Reviews & Status",
+    pathHint: "/status",
+    description: "Track public status pages, incident feeds, and accessible review summaries.",
+    defaultCadenceMinutes: 720,
+  },
+  {
+    sourceType: "press",
+    label: "Press & Newsroom",
+    pathHint: "/newsroom",
+    description: "Monitor public announcements, partnerships, and funding disclosures.",
+    defaultCadenceMinutes: 1440,
+  },
+  {
+    sourceType: "github_releases",
+    label: "GitHub Releases (Official API)",
+    pathHint: "https://github.com/<org>/<repo>/releases",
+    description: "Structured release tracking via official GitHub Releases REST API.",
+    defaultCadenceMinutes: 720,
+  },
+  {
+    sourceType: "rss_feed",
+    label: "RSS / Atom Feed",
+    pathHint: "/feed.xml",
+    description: "Reliable structured monitoring via official RSS or Atom feeds (WAF-resilient).",
+    defaultCadenceMinutes: 720,
   },
 ];
 

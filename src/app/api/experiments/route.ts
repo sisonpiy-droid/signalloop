@@ -8,10 +8,12 @@ import {
   listStrategyOpsForOrg,
   updateDecisionJournalStatus,
   updateStrategicExperiment,
+  type CausalDesignType,
   type DecisionJournalEntry,
   type ExperimentStatus,
   type OutcomeVerdict,
 } from "@/lib/agent/experiments";
+import "@/lib/agent/v3Handlers";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -42,6 +44,9 @@ export async function POST(req: NextRequest) {
     targetMetric?: string;
     baselineValue?: string;
     metricBasis?: MetricBasis;
+    causalDesign?: CausalDesignType;
+    confounders?: string[];
+    causalConfidenceNote?: string;
     baselineMinutes?: number;
     actualMinutes?: number;
     // Decision Journal fields
@@ -88,6 +93,9 @@ export async function POST(req: NextRequest) {
       targetMetric: body.targetMetric || "",
       baselineValue: body.baselineValue || "",
       metricBasis: body.metricBasis,
+      causalDesign: body.causalDesign,
+      confounders: body.confounders,
+      causalConfidenceNote: body.causalConfidenceNote,
       baselineMinutes: body.baselineMinutes,
       actualMinutes: body.actualMinutes,
     });

@@ -8,7 +8,7 @@
     "build": "next build",
     "start": "next start",
     "lint": "next lint",
-    "test": "node --import tsx --test test/signalloop.test.mjs",
+    "test": "node --import tsx --test test/signalloop.test.mjs test/ascension-v3-core.test.mjs test/signalloop-v3.test.mjs",
     "eval": "node --import tsx eval/run-eval.mjs",
     "db:migrate": "node scripts/migrate.mjs",
     "eval:ascension": "node --import tsx eval/run-ascension-eval.mjs"

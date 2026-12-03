@@ -161,6 +161,10 @@ export function StrategyOpsStudio({
   const [expOwner, setExpOwner] = useState("Head of PMM");
   const [expTargetMetric, setExpTargetMetric] = useState("");
   const [expBaseline, setExpBaseline] = useState("");
+  const [expCausalDesign, setExpCausalDesign] = useState<
+    "controlled_split" | "pre_post_observational" | "correlational_only"
+  >("pre_post_observational");
+  const [expConfounders, setExpConfounders] = useState("");
   const [submittingExp, setSubmittingExp] = useState(false);
 
   // Experiment Evaluation Inline Form
@@ -362,6 +366,11 @@ export function StrategyOpsStudio({
           owner: expOwner,
           targetMetric: expTargetMetric,
           baselineValue: expBaseline,
+          causalDesign: expCausalDesign,
+          confounders: expConfounders
+            .split(",")
+            .map((s) => s.trim())
+            .filter(Boolean),
         }),
       });
       const data = await res.json();
@@ -2204,6 +2213,40 @@ export function StrategyOpsStudio({
                   />
                 </div>
               </div>
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                <div>
+                  <label className="block font-mono text-[10px] uppercase text-[#7C8DB5] mb-1">
+                    Causal Inference Design (Correlation vs Causation)
+                  </label>
+                  <select
+                    value={expCausalDesign}
+                    onChange={(e) =>
+                      setExpCausalDesign(
+                        e.target.value as
+                          | "controlled_split"
+                          | "pre_post_observational"
+                          | "correlational_only"
+                      )
+                    }
+                    className={inputCls}
+                  >
+                    <option value="controlled_split">Controlled Split / Holdout (Causal)</option>
+                    <option value="pre_post_observational">Pre / Post Observational (Quasi-Causal)</option>
+                    <option value="correlational_only">Correlational Only (Non-Causal)</option>
+                  </select>
+                </div>
+                <div>
+                  <label className="block font-mono text-[10px] uppercase text-[#7C8DB5] mb-1">
+                    Known Confounders (comma-separated)
+                  </label>
+                  <input
+                    value={expConfounders}
+                    onChange={(e) => setExpConfounders(e.target.value)}
+                    placeholder="e.g. Q4 seasonality, simultaneous ad campaign"
+                    className={inputCls}
+                  />
+                </div>
+              </div>
               <div className="flex justify-end">
                 <button
                   type="submit"
@@ -2344,6 +2387,21 @@ export function StrategyOpsStudio({
                           </span>
                           <span className="rounded border border-[#1E2B4D] bg-[#080E20] px-2 py-0.5 font-mono text-[10px] text-[#38BDF8]">
                             {exp.competitor}
+                          </span>
+                          <span
+                            className={`rounded border px-2 py-0.5 font-mono text-[10px] uppercase ${
+                              exp.causalDesign === "controlled_split"
+                                ? "border-emerald-500/40 bg-emerald-500/12 text-emerald-300"
+                                : exp.causalDesign === "correlational_only"
+                                  ? "border-amber-500/40 bg-amber-500/12 text-amber-300"
+                                  : "border-sky-500/35 bg-sky-500/10 text-sky-300"
+                            }`}
+                          >
+                            {exp.causalDesign === "controlled_split"
+                              ? "Causal Split"
+                              : exp.causalDesign === "correlational_only"
+                                ? "Correlation Only"
+                                : "Pre/Post Obs"}
                           </span>
                           {exp.outcomeVerdict !== "pending" && (
                             <span

@@ -1,3 +1,9 @@
+import {
+  VERIFIED_GOOGLE_MODELS,
+  callGoogleViaOpenRouter,
+  getOpenRouterApiKey,
+  normalizeGoogleModelId,
+} from "../platform/openrouter";
 import type {
   CompanyConstraints,
   CompoundPattern,
@@ -31,83 +37,25 @@ export function resolveLLMProvider(llmConfig?: LLMConfig): ResolvedProvider | nu
   if (llmConfig?.provider === "local") {
     return null;
   }
-
-  const byokKey = llmConfig?.apiKey?.trim();
-  const requestedProvider = llmConfig?.provider;
-
-  if (byokKey) {
-    const inferredProvider =
-      requestedProvider ||
-      (byokKey.startsWith("AIza")
-        ? "gemini"
-        : byokKey.startsWith("sk-ant-")
-          ? "anthropic"
-          : "openai");
-
-    const defaultModel =
-      inferredProvider === "gemini"
-        ? "gemini-2.5-flash"
-        : inferredProvider === "anthropic"
-          ? "claude-3-5-haiku-latest"
-          : "gpt-4o-mini";
-
-    return {
-      provider: inferredProvider,
-      apiKey: byokKey,
-      model: llmConfig?.model?.trim() || defaultModel,
-      baseUrl: process.env.OPENAI_BASE_URL,
-    };
+  if (llmConfig?.provider === "openai" || llmConfig?.provider === "anthropic") {
+    return null;
   }
 
-  if (requestedProvider === "anthropic" && process.env.ANTHROPIC_API_KEY) {
-    return {
-      provider: "anthropic",
-      apiKey: process.env.ANTHROPIC_API_KEY,
-      model:
-        llmConfig?.model?.trim() ||
-        process.env.ANTHROPIC_MODEL ||
-        "claude-3-5-haiku-latest",
-    };
+  const key = llmConfig?.apiKey?.trim() || getOpenRouterApiKey();
+  if (!key) return null;
+
+  let model: string = VERIFIED_GOOGLE_MODELS.reasoning;
+  try {
+    model = normalizeGoogleModelId(llmConfig?.model, "reasoning");
+  } catch {
+    model = VERIFIED_GOOGLE_MODELS.default;
   }
 
-  if (requestedProvider === "openai" && process.env.OPENAI_API_KEY) {
-    return {
-      provider: "openai",
-      apiKey: process.env.OPENAI_API_KEY,
-      model: llmConfig?.model?.trim() || process.env.OPENAI_MODEL || "gpt-4o-mini",
-      baseUrl: process.env.OPENAI_BASE_URL,
-    };
-  }
-
-  if (process.env.GEMINI_API_KEY) {
-    return {
-      provider: "gemini",
-      apiKey: process.env.GEMINI_API_KEY,
-      model: llmConfig?.model?.trim() || process.env.GEMINI_MODEL || "gemini-2.5-flash",
-    };
-  }
-
-  if (process.env.OPENAI_API_KEY) {
-    return {
-      provider: "openai",
-      apiKey: process.env.OPENAI_API_KEY,
-      model: llmConfig?.model?.trim() || process.env.OPENAI_MODEL || "gpt-4o-mini",
-      baseUrl: process.env.OPENAI_BASE_URL,
-    };
-  }
-
-  if (process.env.ANTHROPIC_API_KEY) {
-    return {
-      provider: "anthropic",
-      apiKey: process.env.ANTHROPIC_API_KEY,
-      model:
-        llmConfig?.model?.trim() ||
-        process.env.ANTHROPIC_MODEL ||
-        "claude-3-5-haiku-latest",
-    };
-  }
-
-  return null;
+  return {
+    provider: "gemini",
+    apiKey: key,
+    model,
+  };
 }
 
 function extractJsonObject(raw: string): Record<string, unknown> | null {
@@ -301,129 +249,53 @@ export async function testModelConnectivity(llmConfig?: LLMConfig): Promise<{
     };
   }
 
+  if (providerChoice === "openai" || providerChoice === "anthropic") {
+    return {
+      ok: false,
+      provider: providerChoice,
+      model: llmConfig?.model || VERIFIED_GOOGLE_MODELS.default,
+      latencyMs: Math.max(1, Math.round(performance.now() - startedAt)),
+      message: 'POLICY_BLOCKED: Only Google models ("google/...") via OpenRouter are permitted.',
+    };
+  }
+
   const resolved = resolveLLMProvider(llmConfig);
   if (!resolved) {
     return {
       ok: false,
       provider: providerChoice,
-      model: llmConfig?.model || "default",
+      model: llmConfig?.model || VERIFIED_GOOGLE_MODELS.default,
       latencyMs: Math.max(1, Math.round(performance.now() - startedAt)),
-      message: `No API key provided for ${providerChoice}. Add a key or switch to Local Quantitative Engine.`,
+      message: "OPENROUTER_API_KEY is not configured. Add an OpenRouter key or use Local Quantitative Engine.",
     };
   }
 
-  const controller = new AbortController();
-  const timeout = setTimeout(() => controller.abort(), 8000);
+  const probe = await callGoogleViaOpenRouter({
+    apiKey: resolved.apiKey,
+    model: resolved.model,
+    userPrompt: "Respond with OK.",
+    maxTokens: 12,
+    temperature: 0,
+    timeoutMs: 8000,
+  });
 
-  try {
-    if (resolved.provider === "gemini") {
-      const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(
-        resolved.model
-      )}:generateContent?key=${encodeURIComponent(resolved.apiKey)}`;
-      const res = await fetch(endpoint, {
-        method: "POST",
-        signal: controller.signal,
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          contents: [{ parts: [{ text: "Respond with OK." }] }],
-          generationConfig: { maxOutputTokens: 8, temperature: 0 },
-        }),
-      });
-      const latencyMs = Math.max(1, Math.round(performance.now() - startedAt));
-      if (!res.ok) {
-        return {
-          ok: false,
-          provider: "gemini",
-          model: resolved.model,
-          latencyMs,
-          message: `Gemini API check failed (HTTP ${res.status}). Verify key and model ID.`,
-        };
-      }
-      return {
-        ok: true,
-        provider: "gemini",
-        model: resolved.model,
-        latencyMs,
-        message: `Connected to Google Gemini (${resolved.model}) in ${latencyMs}ms.`,
-      };
-    }
-
-    if (resolved.provider === "anthropic") {
-      const res = await fetch("https://api.anthropic.com/v1/messages", {
-        method: "POST",
-        signal: controller.signal,
-        headers: {
-          "Content-Type": "application/json",
-          "x-api-key": resolved.apiKey,
-          "anthropic-version": "2023-06-01",
-        },
-        body: JSON.stringify({
-          model: resolved.model,
-          max_tokens: 12,
-          messages: [{ role: "user", content: "Respond with OK." }],
-        }),
-      });
-      const latencyMs = Math.max(1, Math.round(performance.now() - startedAt));
-      if (!res.ok) {
-        return {
-          ok: false,
-          provider: "anthropic",
-          model: resolved.model,
-          latencyMs,
-          message: `Anthropic API check failed (HTTP ${res.status}). Verify key and model ID.`,
-        };
-      }
-      return {
-        ok: true,
-        provider: "anthropic",
-        model: resolved.model,
-        latencyMs,
-        message: `Connected to Anthropic (${resolved.model}) in ${latencyMs}ms.`,
-      };
-    }
-
-    const base = (resolved.baseUrl || "https://api.openai.com/v1").replace(/\/$/, "");
-    const res = await fetch(`${base}/chat/completions`, {
-      method: "POST",
-      signal: controller.signal,
-      headers: {
-        "Content-Type": "application/json",
-        Authorization: `Bearer ${resolved.apiKey}`,
-      },
-      body: JSON.stringify({
-        model: resolved.model,
-        max_tokens: 8,
-        messages: [{ role: "user", content: "Respond with OK." }],
-      }),
-    });
-    const latencyMs = Math.max(1, Math.round(performance.now() - startedAt));
-    if (!res.ok) {
-      return {
-        ok: false,
-        provider: "openai",
-        model: resolved.model,
-        latencyMs,
-        message: `OpenAI API check failed (HTTP ${res.status}). Verify key and model ID.`,
-      };
-    }
-    return {
-      ok: true,
-      provider: "openai",
-      model: resolved.model,
-      latencyMs,
-      message: `Connected to OpenAI (${resolved.model}) in ${latencyMs}ms.`,
-    };
-  } catch {
+  if (!probe.ok) {
     return {
       ok: false,
-      provider: resolved.provider,
+      provider: "openrouter",
       model: resolved.model,
-      latencyMs: Math.max(1, Math.round(performance.now() - startedAt)),
-      message: `Connection to ${resolved.provider} timed out or failed network check.`,
+      latencyMs: probe.latencyMs,
+      message: probe.error || "OpenRouter Google check failed.",
     };
-  } finally {
-    clearTimeout(timeout);
   }
+
+  return {
+    ok: true,
+    provider: "openrouter",
+    model: probe.modelUsed,
+    latencyMs: probe.latencyMs,
+    message: `Connected to Google via OpenRouter (${probe.modelUsed}) in ${probe.latencyMs}ms.`,
+  };
 }
 
 export async function attemptLiveLLMDebate(
@@ -450,154 +322,54 @@ export async function attemptLiveLLMDebate(
     headlinePattern,
     customDirectives
   );
-  const controller = new AbortController();
-  const timeout = setTimeout(() => controller.abort(), 16000);
+  const call = await callGoogleViaOpenRouter({
+    apiKey: resolved.apiKey,
+    model: resolved.model,
+    tier: "reasoning",
+    systemPrompt:
+      "You are SignalLoop's quantitative 3-agent strategic war-gaming synthesizer. Return strictly valid JSON with no markdown fences.",
+    userPrompt: prompt,
+    temperature: 0.3,
+    maxTokens: 2400,
+    jsonMode: true,
+    timeoutMs: 16_000,
+  });
 
-  try {
-    let rawText = "";
-
-    if (resolved.provider === "gemini") {
-      const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(
-        resolved.model
-      )}:generateContent?key=${encodeURIComponent(resolved.apiKey)}`;
-
-      const res = await fetch(endpoint, {
-        method: "POST",
-        signal: controller.signal,
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          contents: [{ parts: [{ text: prompt }] }],
-          generationConfig: {
-            temperature: 0.35,
-            responseMimeType: "application/json",
-          },
-        }),
-      });
-
-      if (!res.ok) {
-        return {
-          usedLive: false,
-          providerUsed: LOCAL_ENGINE_LABEL,
-          fallbackReason: mapHttpError(res.status, "Gemini"),
-        };
-      }
-
-      const data = (await res.json()) as {
-        candidates?: { content?: { parts?: { text?: string }[] } }[];
-      };
-      rawText = data.candidates?.[0]?.content?.parts?.[0]?.text ?? "";
-    } else if (resolved.provider === "anthropic") {
-      const res = await fetch("https://api.anthropic.com/v1/messages", {
-        method: "POST",
-        signal: controller.signal,
-        headers: {
-          "Content-Type": "application/json",
-          "x-api-key": resolved.apiKey,
-          "anthropic-version": "2023-06-01",
-        },
-        body: JSON.stringify({
-          model: resolved.model,
-          max_tokens: 2400,
-          temperature: 0.35,
-          system:
-            "You are SignalLoop V3's quantitative 3-agent strategic war-gaming synthesizer. Return strictly valid JSON with no markdown fences.",
-          messages: [{ role: "user", content: prompt }],
-        }),
-      });
-
-      if (!res.ok) {
-        return {
-          usedLive: false,
-          providerUsed: LOCAL_ENGINE_LABEL,
-          fallbackReason: mapHttpError(res.status, "Anthropic"),
-        };
-      }
-
-      const data = (await res.json()) as {
-        content?: Array<{ type?: string; text?: string }>;
-      };
-      rawText = data.content?.find((b) => b.type === "text")?.text ?? "";
-    } else {
-      const base = (resolved.baseUrl || "https://api.openai.com/v1").replace(/\/$/, "");
-      const res = await fetch(`${base}/chat/completions`, {
-        method: "POST",
-        signal: controller.signal,
-        headers: {
-          "Content-Type": "application/json",
-          Authorization: `Bearer ${resolved.apiKey}`,
-        },
-        body: JSON.stringify({
-          model: resolved.model,
-          temperature: 0.35,
-          response_format: { type: "json_object" },
-          messages: [
-            {
-              role: "system",
-              content:
-                "You are a concise, quantitative startup strategy 3-agent war-gaming synthesizer. Respond strictly in JSON.",
-            },
-            { role: "user", content: prompt },
-          ],
-        }),
-      });
-
-      if (!res.ok) {
-        return {
-          usedLive: false,
-          providerUsed: LOCAL_ENGINE_LABEL,
-          fallbackReason: mapHttpError(res.status, "OpenAI"),
-        };
-      }
-
-      const data = (await res.json()) as {
-        choices?: { message?: { content?: string } }[];
-      };
-      rawText = data.choices?.[0]?.message?.content ?? "";
-    }
-
-    const parsed = extractJsonObject(rawText);
-    if (!parsed) {
-      return {
-        usedLive: false,
-        providerUsed: LOCAL_ENGINE_LABEL,
-        fallbackReason: `Live ${resolved.provider} response failed JSON schema validation; routed to Local Quantitative Engine.`,
-      };
-    }
-
-    const merged = mergeWithBaseline(
-      parsed,
-      baseline,
-      materialSignals,
-      headlinePattern,
-      constraints
-    );
-    if (!merged) {
-      return {
-        usedLive: false,
-        providerUsed: LOCAL_ENGINE_LABEL,
-        fallbackReason: `Live ${resolved.provider} debate missed required round fields; routed to Local Quantitative Engine.`,
-      };
-    }
-
-    const providerTitle =
-      resolved.provider === "gemini"
-        ? "Gemini"
-        : resolved.provider === "anthropic"
-          ? "Anthropic"
-          : "OpenAI";
-
-    return {
-      usedLive: true,
-      providerUsed: `${providerTitle} (${resolved.model})`,
-      debate: merged,
-    };
-  } catch {
+  if (!call.ok || !call.text) {
     return {
       usedLive: false,
       providerUsed: LOCAL_ENGINE_LABEL,
-      fallbackReason: `Live ${resolved.provider} call timed out or failed network check; routed to Local Quantitative Engine.`,
+      fallbackReason: call.error || mapHttpError(call.httpStatus ?? 503, "OpenRouter Google"),
     };
-  } finally {
-    clearTimeout(timeout);
   }
+
+  const parsed = extractJsonObject(call.text);
+  if (!parsed) {
+    return {
+      usedLive: false,
+      providerUsed: LOCAL_ENGINE_LABEL,
+      fallbackReason: "Live OpenRouter Google response failed JSON schema validation; routed to Local Quantitative Engine.",
+    };
+  }
+
+  const merged = mergeWithBaseline(
+    parsed,
+    baseline,
+    materialSignals,
+    headlinePattern,
+    constraints
+  );
+  if (!merged) {
+    return {
+      usedLive: false,
+      providerUsed: LOCAL_ENGINE_LABEL,
+      fallbackReason: "Live OpenRouter Google debate missed required round fields; routed to Local Quantitative Engine.",
+    };
+  }
+
+  return {
+    usedLive: true,
+    providerUsed: `OpenRouter Google (${call.modelUsed})`,
+    debate: merged,
+  };
 }

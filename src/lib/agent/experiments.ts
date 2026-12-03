@@ -45,6 +45,11 @@ export type OutcomeVerdict =
   | "invalidated"
   | "inconclusive";
 
+export type CausalDesignType =
+  | "controlled_split"
+  | "pre_post_observational"
+  | "correlational_only";
+
 export interface StrategicExperiment {
   id: string;
   orgId: string;
@@ -60,6 +65,9 @@ export interface StrategicExperiment {
   outcomeVerdict: OutcomeVerdict;
   lessonsLearned: string;
   metricBasis: MetricBasis;
+  causalDesign?: CausalDesignType;
+  confounders?: string[];
+  causalConfidenceNote?: string;
   baselineMinutes?: number;
   actualMinutes?: number;
   linkedOutcomeId?: string;
@@ -568,6 +576,9 @@ export async function createStrategicExperiment(
     targetMetric: string;
     baselineValue: string;
     metricBasis?: MetricBasis;
+    causalDesign?: CausalDesignType;
+    confounders?: string[];
+    causalConfidenceNote?: string;
     baselineMinutes?: number;
     actualMinutes?: number;
   }
@@ -600,6 +611,22 @@ export async function createStrategicExperiment(
     input.metricBasis && VALID_METRIC_BASIS.has(input.metricBasis)
       ? input.metricBasis
       : "measured";
+  const causalDesign: CausalDesignType =
+    input.causalDesign === "controlled_split" ||
+    input.causalDesign === "pre_post_observational" ||
+    input.causalDesign === "correlational_only"
+      ? input.causalDesign
+      : "pre_post_observational";
+  const confounders = Array.isArray(input.confounders)
+    ? input.confounders.map((c) => c.trim()).filter(Boolean).slice(0, 8)
+    : [];
+  const causalConfidenceNote =
+    input.causalConfidenceNote?.trim() ||
+    (causalDesign === "controlled_split"
+      ? "Controlled split cohort design — supports causal attribution when sample size is adequate."
+      : causalDesign === "correlational_only"
+        ? "Correlational observation only — external market shifts or seasonality may explain outcome variance."
+        : "Pre/post observational test — distinguishes directional lift from strict randomized causation; track confounders explicitly.");
 
   const { entity } = await upsertEntityNode(principal, {
     entityType: "competitor",
@@ -624,6 +651,9 @@ export async function createStrategicExperiment(
     outcomeVerdict: "pending",
     lessonsLearned: "",
     metricBasis,
+    causalDesign,
+    confounders,
+    causalConfidenceNote,
     baselineMinutes: input.baselineMinutes,
     actualMinutes: input.actualMinutes,
     entityId: entity.id,

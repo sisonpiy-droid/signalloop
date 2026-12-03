@@ -15,13 +15,16 @@ import {
   Radar,
   Search,
   Settings,
+  ShieldCheck,
   Sliders,
   Webhook,
   Bookmark,
 } from "lucide-react";
-import { MARKET_PRESETS } from "@/lib/agent/presets";
 
 export type AppViewId =
+  | "command-centre"
+  | "competitors"
+  | "battlecards"
   | "guide"
   | "war-room"
   | "strategy-ops"
@@ -91,6 +94,33 @@ export function CommandPalette({
         onSelect: () => onNavigate("war-room"),
       },
       {
+        id: "nav-command-centre",
+        group: "Navigation",
+        label: "Command Centre",
+        hint: "Company onboarding, live monitoring, verified signal timeline & measured impact",
+        keywords: "command centre home onboarding monitor timeline signals impact",
+        icon: Radar,
+        onSelect: () => onNavigate("command-centre"),
+      },
+      {
+        id: "nav-competitors",
+        group: "Navigation",
+        label: "Competitors & Matrix",
+        hint: "Monitored sources, honest source health, pricing & feature matrices",
+        keywords: "competitors sources matrix pricing feature health waf captcha",
+        icon: Globe,
+        onSelect: () => onNavigate("competitors"),
+      },
+      {
+        id: "nav-battlecards",
+        group: "Navigation",
+        label: "Battlecards & Digest",
+        hint: "Evidence-backed sales battlecards & weekly intelligence digest",
+        keywords: "battlecards sales objection weekly digest markdown evidence",
+        icon: ShieldCheck,
+        onSelect: () => onNavigate("battlecards"),
+      },
+      {
         id: "nav-strategy-ops",
         group: "Navigation",
         label: "Win-Loss & Experiments",
@@ -130,8 +160,8 @@ export function CommandPalette({
         id: "nav-integrations",
         group: "Navigation",
         label: "Integrations",
-        hint: "Board Deck HTML export & Slack webhook dispatch",
-        keywords: "integrations slack webhook block kit board deck html pdf",
+        hint: "Connected systems vault, Board Deck HTML export & Slack webhook dispatch",
+        keywords: "integrations slack teams salesforce hubspot gong ga4 linear jira webhook",
         icon: Webhook,
         onSelect: () => onNavigate("integrations"),
       },
@@ -157,23 +187,11 @@ export function CommandPalette({
         id: "nav-settings",
         group: "Navigation",
         label: "Settings & Models",
-        hint: "Model providers, API keys & company profile",
-        keywords: "settings models gemini openai anthropic local profile",
+        hint: "Google OpenRouter model settings & company profile",
+        keywords: "settings models google openrouter gemini local profile",
         icon: Settings,
         onSelect: () => onOpenModels(),
       },
-      ...MARKET_PRESETS.map((p) => ({
-        id: `preset-${p.id}`,
-        group: "Market Workspaces" as const,
-        label: p.name,
-        hint: p.competitors.join(" · "),
-        keywords: `${p.name} ${p.sector} ${p.competitors.join(" ")}`,
-        icon: Radar,
-        onSelect: () => {
-          onSelectPreset(p.id);
-          onNavigate("war-room");
-        },
-      })),
       {
         id: "act-customize-company",
         group: "Quick Actions",

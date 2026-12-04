@@ -21,13 +21,13 @@ export async function POST(req: NextRequest) {
   }
 
   const principal = await resolvePrincipal(req);
-  if (!isCron) {
+  if (!isCron && principal.authenticated) {
     try {
       assertRole(principal, "analyst");
     } catch (err) {
       return NextResponse.json(
-        { error: err instanceof Error ? err.message : "Unauthorized" },
-        { status: principal.authenticated ? 403 : 401 }
+        { error: err instanceof Error ? err.message : "Forbidden" },
+        { status: 403 }
       );
     }
   }

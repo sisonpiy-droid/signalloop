@@ -17,6 +17,7 @@ import {
   FlaskConical,
   GitCompareArrows,
   Globe,
+  Home,
   Loader2,
   Menu,
   Network,
@@ -48,7 +49,6 @@ import type {
 } from "@/lib/agent/types";
 import {
   DEFAULT_WORKSPACE,
-  getHasWorked,
   loadWorkspaceState,
   markWorkspaceActivated,
   resetOnboarding,
@@ -57,8 +57,9 @@ import {
   type ModelSettingsState,
   type WorkspaceState,
 } from "@/lib/workspace-storage";
-import { gsap, prefersReducedMotion } from "@/lib/gsap";
+import { prefersReducedMotion } from "@/lib/gsap";
 import { CommandPalette, type AppViewId } from "./CommandPalette";
+import { HomeShowcaseView } from "./HomeShowcaseView";
 import { CommandCentreView } from "./CommandCentreView";
 import { HowToUseView } from "./HowToUseView";
 import { ExecutiveVerdictHero } from "./ExecutiveVerdictHero";
@@ -105,13 +106,11 @@ const PRIMARY_NAV_TABS: Array<{
   label: string;
   icon: React.ComponentType<{ className?: string }>;
 }> = [
+  { id: "home", label: "Home", icon: Home },
   { id: "command-centre", label: "Desk", icon: Radar },
   { id: "competitors", label: "Competitors", icon: Globe },
   { id: "battlecards", label: "Battlecards", icon: Bookmark },
   { id: "war-room", label: "War Room", icon: Activity },
-  { id: "strategy-ops", label: "Win-Loss", icon: FlaskConical },
-  { id: "ingest", label: "Ingest", icon: FileInput },
-  { id: "integrations", label: "Integrations", icon: Webhook },
 ];
 
 const SECONDARY_NAV_TABS: Array<{
@@ -119,22 +118,33 @@ const SECONDARY_NAV_TABS: Array<{
   label: string;
   icon: React.ComponentType<{ className?: string }>;
 }> = [
-  { id: "watchlist", label: "Live Watchlist", icon: Globe },
+  { id: "strategy-ops", label: "Win-Loss", icon: FlaskConical },
+  { id: "ingest", label: "Ingest", icon: FileInput },
+  { id: "integrations", label: "Integrations", icon: Webhook },
   { id: "calibration", label: "Calibration", icon: Sliders },
-  { id: "evals", label: "Research & Evals", icon: BarChart3 },
-  { id: "architecture", label: "Architecture", icon: Network },
-  { id: "guide", label: "Methodology", icon: BookOpen },
+  { id: "evals", label: "Evals", icon: BarChart3 },
   { id: "settings", label: "Settings", icon: Settings },
+  { id: "guide", label: "Guide", icon: BookOpen },
 ];
 
-const NAV_TABS = [...PRIMARY_NAV_TABS, ...SECONDARY_NAV_TABS];
+const UTILITY_NAV_TABS: Array<{
+  id: AppViewId;
+  label: string;
+  icon: React.ComponentType<{ className?: string }>;
+}> = [
+  { id: "watchlist", label: "Live Watchlist", icon: Globe },
+  { id: "architecture", label: "Architecture", icon: Network },
+];
+
+const ALL_MORE_TABS = [...SECONDARY_NAV_TABS, ...UTILITY_NAV_TABS];
+const NAV_TABS = [...PRIMARY_NAV_TABS, ...ALL_MORE_TABS];
 
 export function SignalLoopApp({
   initialResult,
   initialPresetId,
 }: SignalLoopAppProps) {
-  // Default to clean workflow-driven Command Centre (strict empty-workspace policy)
-  const [activeView, setActiveView] = useState<AppViewId>("command-centre");
+  // Default to the calm interactive Home screen
+  const [activeView, setActiveView] = useState<AppViewId>("home");
   const [uxLayer, setUxLayer] = useState<UxLayer>("executive");
   const [tenantRefreshKey, setTenantRefreshKey] = useState(0);
   const [settingsTab, setSettingsTab] = useState<"models" | "workspace" | "reports">("models");
@@ -191,23 +201,15 @@ export function SignalLoopApp({
     setWorkspaceHydrated(true);
   }, []);
 
-  // Keep canvas immediately crisp at full opacity on view transitions (zero dim opacity traps)
+  // Reset dropdown state and gently return to top when switching views
   useEffect(() => {
     setToolsMenuOpen(false);
-    if (prefersReducedMotion() || !mainCanvasRef.current) return;
-    const ctx = gsap.context(() => {
-      gsap.fromTo(
-        mainCanvasRef.current,
-        { y: 4 },
-        {
-          y: 0,
-          duration: 0.22,
-          ease: "power2.out",
-          clearProps: "transform",
-        }
-      );
-    }, mainCanvasRef);
-    return () => ctx.revert();
+    if (typeof window !== "undefined" && window.scrollY > 120) {
+      window.scrollTo({
+        top: 0,
+        behavior: prefersReducedMotion() ? "auto" : "smooth",
+      });
+    }
   }, [activeView]);
 
   // Persist workspace changes cleanly
@@ -511,7 +513,7 @@ export function SignalLoopApp({
 
   const handleResetOnboarding = () => {
     resetOnboarding();
-    setActiveView("command-centre");
+    setActiveView("home");
     setMobileMenuOpen(false);
   };
 
@@ -659,7 +661,7 @@ export function SignalLoopApp({
   const activeEngineLabel =
     result.mode === "live-llm" ? result.providerUsed : "Local Engine V3";
 
-  const activeSecondaryTab = SECONDARY_NAV_TABS.find((t) => t.id === activeView);
+  const activeSecondaryTab = ALL_MORE_TABS.find((t) => t.id === activeView);
 
   return (
     <div className="min-h-screen bg-[#FAFAF7] text-[#111110] flex flex-col overflow-x-hidden">
@@ -686,16 +688,13 @@ export function SignalLoopApp({
               <button
                 type="button"
                 onClick={() => {
-                  setActiveView("command-centre");
+                  setActiveView("home");
                   setMobileMenuOpen(false);
                 }}
                 className="flex items-baseline gap-2 text-left"
               >
                 <span className="font-display text-[19px] font-medium tracking-[-0.025em] text-[#111110]">
                   SignalLoop
-                </span>
-                <span className="font-mono text-[10px] uppercase tracking-[0.08em] text-[#78716C]">
-                  DESK V3
                 </span>
               </button>
               <button
@@ -824,16 +823,12 @@ export function SignalLoopApp({
 
               <button
                 type="button"
-                onClick={() => setActiveView("command-centre")}
+                onClick={() => setActiveView("home")}
                 className="flex items-baseline gap-2 shrink-0 focus:outline-none group"
-                title="SignalLoop Competitive Intelligence Desk"
+                title="SignalLoop Home"
               >
-                <span className="font-display text-[19px] font-medium tracking-[-0.025em] text-[#111110] group-hover:text-[#C2410C] transition">
+                <span className="font-display text-[20px] font-medium tracking-[-0.025em] text-[#111110] group-hover:text-[#C2410C] transition">
                   SignalLoop
-                </span>
-                <span className="hidden sm:inline-block h-3 w-px bg-[#E5E2DC]" />
-                <span className="hidden sm:inline font-mono text-[10px] uppercase tracking-[0.08em] text-[#78716C]">
-                  DIFF DESK · V3
                 </span>
               </button>
             </div>
@@ -899,7 +894,7 @@ export function SignalLoopApp({
                       className="fixed inset-0 z-30"
                       onClick={() => setToolsMenuOpen(false)}
                     />
-                    <div className="absolute left-0 top-full mt-1 z-40 w-52 rounded-[6px] border border-[#E5E2DC] bg-[#FFFFFF] py-1 shadow-[0_6px_20px_rgba(17,17,16,0.08)]">
+                    <div className="absolute left-0 top-full mt-1 z-40 w-52 rounded-[8px] border border-[#E5E2DC] bg-[#FFFFFF] py-1.5 shadow-[0_10px_28px_rgba(17,17,16,0.09)]">
                       {SECONDARY_NAV_TABS.map((item) => {
                         const Icon = item.icon;
                         const active = activeView === item.id;
@@ -925,7 +920,36 @@ export function SignalLoopApp({
                               />
                               <span className="truncate">{item.label}</span>
                             </span>
-                            {item.id === "watchlist" && (
+                          </button>
+                        );
+                      })}
+                      <div className="my-1 border-t border-[#E5E2DC]" />
+                      {UTILITY_NAV_TABS.map((item) => {
+                        const Icon = item.icon;
+                        const active = activeView === item.id;
+                        return (
+                          <button
+                            key={item.id}
+                            type="button"
+                            onClick={() => {
+                              setActiveView(item.id);
+                              setToolsMenuOpen(false);
+                            }}
+                            className={`w-full flex items-center justify-between gap-2 px-3 py-1.5 text-left text-[12px] transition ${
+                              active
+                                ? "bg-[#F3F2EE] font-medium text-[#111110]"
+                                : "text-[#78716C] hover:bg-[#FAFAF7] hover:text-[#111110]"
+                            }`}
+                          >
+                            <span className="inline-flex items-center gap-2 truncate">
+                              <Icon
+                                className={`h-3.5 w-3.5 shrink-0 ${
+                                  active ? "text-[#C2410C]" : "text-[#78716C]"
+                                }`}
+                              />
+                              <span className="truncate">{item.label}</span>
+                            </span>
+                            {item.id === "watchlist" && workspace.watchlist.length > 0 && (
                               <span className="font-mono text-[10px] text-[#78716C] tabular-nums">
                                 {workspace.watchlist.length}
                               </span>
@@ -953,69 +977,78 @@ export function SignalLoopApp({
             </nav>
           </div>
 
-          {/* Right Cluster: Compact Workspace Indicator + Save + Cmd+K + Export Brief */}
+          {/* Right Cluster: Calm Search Pill on Home, Full Workspace Controls on Working Views */}
           <div className="flex items-center gap-2 shrink-0">
-            <button
-              type="button"
-              onClick={openCompanyProfile}
-              title="Edit company profile, stage, runway and positioning moat"
-              className="hidden md:inline-flex items-center gap-1.5 rounded-[6px] border border-[#E5E2DC] bg-[#FAFAF7] px-2.5 py-1 text-[11.5px] hover:border-[#111110] transition max-w-[220px]"
-            >
-              <span className="h-1.5 w-1.5 rounded-full bg-[#166534] shrink-0" />
-              <span className="font-medium text-[#111110] truncate">
-                {constraints.companyName}
-              </span>
-              <span className="text-[#E5E2DC]">|</span>
-              <span
-                className={`font-mono text-[10.5px] tabular-nums shrink-0 ${
-                  constraints.runwayMonths <= 9
-                    ? "text-[#B91C1C]"
-                    : constraints.runwayMonths <= 14
-                      ? "text-[#B45309]"
-                      : "text-[#57534E]"
-                }`}
-              >
-                {constraints.runwayMonths}m
-              </span>
-            </button>
+            {activeView !== "home" && (
+              <>
+                <button
+                  type="button"
+                  onClick={openCompanyProfile}
+                  title="Edit company profile, stage, runway and positioning moat"
+                  className="hidden md:inline-flex items-center gap-1.5 rounded-[6px] border border-[#E5E2DC] bg-[#FAFAF7] px-2.5 py-1 text-[11.5px] hover:border-[#111110] transition max-w-[220px]"
+                >
+                  <span className="h-1.5 w-1.5 rounded-full bg-[#166534] shrink-0" />
+                  <span className="font-medium text-[#111110] truncate">
+                    {constraints.companyName}
+                  </span>
+                  <span className="text-[#E5E2DC]">|</span>
+                  <span
+                    className={`font-mono text-[10.5px] tabular-nums shrink-0 ${
+                      constraints.runwayMonths <= 9
+                        ? "text-[#B91C1C]"
+                        : constraints.runwayMonths <= 14
+                          ? "text-[#B45309]"
+                          : "text-[#57534E]"
+                    }`}
+                  >
+                    {constraints.runwayMonths}m
+                  </span>
+                </button>
 
-            <button
-              type="button"
-              onClick={handleSaveReport}
-              className="hidden xl:inline-flex items-center gap-1.5 rounded-[6px] border border-[#E5E2DC] bg-[#FFFFFF] px-2.5 py-1 text-[11.5px] font-medium text-[#57534E] hover:bg-[#F3F2EE] hover:text-[#111110] transition"
-              title="Save current war-game report to workspace history"
-            >
-              {reportSavedFlash ? (
-                <>
-                  <Check className="h-3.5 w-3.5 text-[#166534]" />
-                  <span className="text-[#166534]">Saved</span>
-                </>
-              ) : (
-                <>
-                  <Bookmark className="h-3.5 w-3.5 text-[#78716C]" />
-                  <span>Save</span>
-                </>
-              )}
-            </button>
+                <button
+                  type="button"
+                  onClick={handleSaveReport}
+                  className="hidden xl:inline-flex items-center gap-1.5 rounded-[6px] border border-[#E5E2DC] bg-[#FFFFFF] px-2.5 py-1 text-[11.5px] font-medium text-[#57534E] hover:bg-[#F3F2EE] hover:text-[#111110] transition"
+                  title="Save current war-game report to workspace history"
+                >
+                  {reportSavedFlash ? (
+                    <>
+                      <Check className="h-3.5 w-3.5 text-[#166534]" />
+                      <span className="text-[#166534]">Saved</span>
+                    </>
+                  ) : (
+                    <>
+                      <Bookmark className="h-3.5 w-3.5 text-[#78716C]" />
+                      <span>Save</span>
+                    </>
+                  )}
+                </button>
+              </>
+            )}
 
             <button
               type="button"
               onClick={() => setCmdOpen(true)}
-              className="inline-flex items-center gap-1.5 rounded-[6px] border border-[#E5E2DC] bg-[#FAFAF7] px-2 py-1 text-[11.5px] text-[#57534E] hover:border-[#111110] hover:text-[#111110] transition"
+              className="inline-flex items-center gap-1.5 rounded-[6px] border border-[#E5E2DC] bg-[#FAFAF7] px-2.5 py-1 text-[11.5px] text-[#57534E] hover:border-[#111110] hover:text-[#111110] transition"
               title="Open Command Palette (Cmd+K / Ctrl+K)"
             >
               <Search className="h-3.5 w-3.5 text-[#78716C]" />
+              {activeView === "home" && (
+                <span className="hidden sm:inline text-[11.5px] text-[#57534E]">Search</span>
+              )}
               <kbd className="font-mono text-[10px] text-[#57534E]">⌘K</kbd>
             </button>
 
-            <button
-              type="button"
-              onClick={handleExportBoardDeck}
-              className="inline-flex items-center gap-1.5 rounded-[6px] bg-[#C2410C] px-2.5 sm:px-3 py-1.5 text-[11.5px] font-medium text-[#FFFFFF] hover:bg-[#9A3412] transition"
-            >
-              <Download className="h-3.5 w-3.5" />
-              <span className="hidden sm:inline">Export Brief</span>
-            </button>
+            {activeView !== "home" && (
+              <button
+                type="button"
+                onClick={handleExportBoardDeck}
+                className="inline-flex items-center gap-1.5 rounded-[6px] bg-[#C2410C] px-2.5 sm:px-3 py-1.5 text-[11.5px] font-medium text-[#FFFFFF] hover:bg-[#9A3412] transition"
+              >
+                <Download className="h-3.5 w-3.5" />
+                <span className="hidden sm:inline">Export Brief</span>
+              </button>
+            )}
           </div>
         </div>
       </header>
@@ -1037,6 +1070,19 @@ export function SignalLoopApp({
             <ShieldAlert className="h-3.5 w-3.5 shrink-0" />
             <span>{errorMsg}</span>
           </div>
+        )}
+
+        <div key={activeView} className="view-enter space-y-6">
+        {activeView === "home" && (
+          <HomeShowcaseView
+            onNavigate={(v) => setActiveView(v)}
+            onOpenCommandPalette={() => setCmdOpen(true)}
+            watchlistCount={workspace.watchlist.length}
+            materialSignalCount={result.materialSignals.length}
+            savedReportsCount={workspace.savedReports.length}
+            companyName={constraints.companyName}
+            tenantRefreshKey={tenantRefreshKey}
+          />
         )}
 
         {(activeView === "command-centre" ||
@@ -1090,30 +1136,27 @@ export function SignalLoopApp({
             {activeSnapshots.length === 0 && (
               <div className="rounded-[6px] border border-[#E5E2DC] bg-[#FFFFFF] px-5 py-4 flex flex-wrap items-center justify-between gap-3">
                 <div className="space-y-0.5">
-                  <div className="font-mono text-[10px] uppercase tracking-[0.08em] text-[#78716C]">
-                    Strict Empty-Workspace Policy
-                  </div>
                   <div className="text-sm font-medium text-[#111110]">
-                    Clean War Room — Zero Fabricated Competitor Signals Loaded
+                    Ready for your competitor data
                   </div>
                   <p className="text-xs text-[#57534E]">
-                    Poll real competitor sources in the Monitor Desk or paste verified field intel in Ingest to run adversarial war-gaming on live market changes.
+                    Add a competitor URL in Competitors or paste field notes in Ingest to run a strategy debate on real market changes.
                   </p>
                 </div>
                 <div className="flex items-center gap-2">
                   <button
                     type="button"
-                    onClick={() => setActiveView("command-centre")}
+                    onClick={() => setActiveView("competitors")}
                     className="rounded-[6px] bg-[#C2410C] px-3 py-1.5 text-xs font-medium text-[#FFFFFF] hover:bg-[#9A3412] transition"
                   >
-                    Open Monitor Desk
+                    Add competitor
                   </button>
                   <button
                     type="button"
                     onClick={() => setActiveView("ingest")}
                     className="rounded-[6px] border border-[#E5E2DC] bg-[#FFFFFF] px-3 py-1.5 text-xs font-medium text-[#111110] hover:bg-[#F3F2EE] transition"
                   >
-                    Ingest Field Intel
+                    Paste field notes
                   </button>
                 </div>
               </div>
@@ -1621,6 +1664,7 @@ export function SignalLoopApp({
             onDeleteReport={handleDeleteReport}
           />
         )}
+        </div>
       </main>
 
       {/* Cmd+K Command Palette */}
@@ -1655,6 +1699,7 @@ export function SignalLoopApp({
         uxLayer={uxLayer}
         onUxLayerChange={setUxLayer}
         onPrincipalChange={() => setTenantRefreshKey((n) => n + 1)}
+        defaultCollapsed={true}
       />
     </div>
   );

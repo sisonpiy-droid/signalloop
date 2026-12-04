@@ -11,6 +11,7 @@ import {
   FileInput,
   FlaskConical,
   Globe,
+  Home,
   Network,
   Radar,
   Search,
@@ -22,6 +23,7 @@ import {
 } from "lucide-react";
 
 export type AppViewId =
+  | "home"
   | "command-centre"
   | "competitors"
   | "battlecards"
@@ -76,13 +78,40 @@ export function CommandPalette({
   const items: CommandItem[] = useMemo(
     () => [
       {
-        id: "nav-guide",
+        id: "nav-home",
         group: "Navigation",
-        label: "How to Use",
-        hint: "5-step quick start guide, capabilities & agent reference",
-        keywords: "how to use guide tutorial onboarding help walkthrough docs",
-        icon: BookOpen,
-        onSelect: () => onNavigate("guide"),
+        label: "Home",
+        hint: "Overview, live diff walkthrough & quick start",
+        keywords: "home overview start walkthrough landing studio",
+        icon: Home,
+        onSelect: () => onNavigate("home"),
+      },
+      {
+        id: "nav-command-centre",
+        group: "Navigation",
+        label: "Desk",
+        hint: "Company onboarding, live monitoring, verified signal timeline & measured impact",
+        keywords: "desk command centre onboarding monitor timeline signals impact",
+        icon: Radar,
+        onSelect: () => onNavigate("command-centre"),
+      },
+      {
+        id: "nav-competitors",
+        group: "Navigation",
+        label: "Competitors",
+        hint: "Monitored sources, honest source health, pricing & feature matrices",
+        keywords: "competitors sources matrix pricing feature health waf captcha",
+        icon: Globe,
+        onSelect: () => onNavigate("competitors"),
+      },
+      {
+        id: "nav-battlecards",
+        group: "Navigation",
+        label: "Battlecards",
+        hint: "Evidence-backed sales battlecards & weekly intelligence digest",
+        keywords: "battlecards sales objection weekly digest markdown evidence",
+        icon: ShieldCheck,
+        onSelect: () => onNavigate("battlecards"),
       },
       {
         id: "nav-war-room",
@@ -94,31 +123,13 @@ export function CommandPalette({
         onSelect: () => onNavigate("war-room"),
       },
       {
-        id: "nav-command-centre",
+        id: "nav-guide",
         group: "Navigation",
-        label: "Command Centre",
-        hint: "Company onboarding, live monitoring, verified signal timeline & measured impact",
-        keywords: "command centre home onboarding monitor timeline signals impact",
-        icon: Radar,
-        onSelect: () => onNavigate("command-centre"),
-      },
-      {
-        id: "nav-competitors",
-        group: "Navigation",
-        label: "Competitors & Matrix",
-        hint: "Monitored sources, honest source health, pricing & feature matrices",
-        keywords: "competitors sources matrix pricing feature health waf captcha",
-        icon: Globe,
-        onSelect: () => onNavigate("competitors"),
-      },
-      {
-        id: "nav-battlecards",
-        group: "Navigation",
-        label: "Battlecards & Digest",
-        hint: "Evidence-backed sales battlecards & weekly intelligence digest",
-        keywords: "battlecards sales objection weekly digest markdown evidence",
-        icon: ShieldCheck,
-        onSelect: () => onNavigate("battlecards"),
+        label: "Guide",
+        hint: "Step-by-step quick start guide, capabilities & reference",
+        keywords: "how to use guide tutorial onboarding help walkthrough docs",
+        icon: BookOpen,
+        onSelect: () => onNavigate("guide"),
       },
       {
         id: "nav-strategy-ops",

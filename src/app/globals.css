@@ -59,6 +59,221 @@
   border-color: #edeae4;
 }
 
+/* Senior-FE Editorial Motion Primitives */
+@keyframes editorialRise {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 14px, 0);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes diffWipe {
+  0% {
+    clip-path: inset(0 100% 0 0);
+    opacity: 0.7;
+  }
+  100% {
+    clip-path: inset(0 0% 0 0);
+    opacity: 1;
+  }
+}
+
+@keyframes viewEnter {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 8px, 0);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes cardReveal {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 10px, 0);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes progressFill {
+  0% {
+    transform: scaleX(0);
+  }
+  100% {
+    transform: scaleX(1);
+  }
+}
+
+.editorial-rise {
+  animation: editorialRise 600ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.editorial-rise-delay-1 {
+  animation-delay: 80ms;
+}
+
+.editorial-rise-delay-2 {
+  animation-delay: 160ms;
+}
+
+.editorial-rise-delay-3 {
+  animation-delay: 240ms;
+}
+
+.editorial-rise-delay-4 {
+  animation-delay: 320ms;
+}
+
+.diff-wipe {
+  animation: diffWipe 640ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.view-enter {
+  animation: viewEnter 280ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.card-reveal {
+  animation: cardReveal 480ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation-delay: var(--reveal-delay, 0ms);
+}
+
+.stage-progress-fill {
+  transform-origin: left center;
+  animation: progressFill 9000ms linear forwards;
+}
+
+/* Subtle Architectural Grid Backdrop */
+.editorial-grid-bg {
+  background-image:
+    linear-gradient(to right, rgba(229, 226, 220, 0.65) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(229, 226, 220, 0.65) 1px, transparent 1px);
+  background-size: 56px 56px;
+  mask-image: radial-gradient(ellipse 75% 70% at 50% 35%, #000 18%, transparent 80%);
+  -webkit-mask-image: radial-gradient(ellipse 75% 70% at 50% 35%, #000 18%, transparent 80%);
+}
+
+/* Tactile Spring Lift & Magnetic Button Utilities */
+.spring-lift {
+  transition:
+    transform 300ms cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 300ms cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 200ms ease,
+    background-color 200ms ease;
+}
+
+.spring-lift:hover {
+  transform: translate3d(0, -3px, 0);
+  box-shadow: 0 14px 32px -16px rgba(17, 17, 16, 0.14);
+}
+
+.spring-lift:active {
+  transform: translate3d(0, -1px, 0);
+}
+
+.magnetic-btn {
+  transition:
+    transform 240ms cubic-bezier(0.22, 1, 0.36, 1),
+    background-color 180ms ease,
+    border-color 180ms ease,
+    color 180ms ease,
+    box-shadow 240ms ease;
+}
+
+.magnetic-btn:hover {
+  transform: translate3d(0, -1.5px, 0);
+  box-shadow: 0 8px 20px -10px rgba(17, 17, 16, 0.22);
+}
+
+.magnetic-btn:active {
+  transform: translate3d(0, 0, 0) scale(0.985);
+}
+
+/* Tactile Range Slider (Swiss Instrument feel) */
+.sl-range {
+  -webkit-appearance: none;
+  appearance: none;
+  height: 4px;
+  border-radius: 9999px;
+  background: linear-gradient(
+    to right,
+    #c2410c 0%,
+    #c2410c var(--slider-pct, 50%),
+    #e5e2dc var(--slider-pct, 50%),
+    #e5e2dc 100%
+  );
+  outline: none;
+}
+
+.sl-range::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 18px;
+  height: 18px;
+  border-radius: 9999px;
+  background: #ffffff;
+  border: 2px solid #c2410c;
+  box-shadow: 0 2px 6px rgba(17, 17, 16, 0.14);
+  cursor: grab;
+  transition: transform 180ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 180ms ease;
+}
+
+.sl-range::-webkit-slider-thumb:hover {
+  transform: scale(1.12);
+  box-shadow: 0 3px 10px rgba(194, 65, 12, 0.24);
+}
+
+.sl-range::-webkit-slider-thumb:active {
+  cursor: grabbing;
+  transform: scale(1.04);
+}
+
+.sl-range::-moz-range-thumb {
+  width: 18px;
+  height: 18px;
+  border-radius: 9999px;
+  background: #ffffff;
+  border: 2px solid #c2410c;
+  box-shadow: 0 2px 6px rgba(17, 17, 16, 0.14);
+  cursor: grab;
+  transition: transform 180ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 180ms ease;
+}
+
+.sl-range::-moz-range-thumb:hover {
+  transform: scale(1.12);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .editorial-rise,
+  .diff-wipe,
+  .view-enter,
+  .card-reveal,
+  .stage-progress-fill {
+    animation: none !important;
+    opacity: 1 !important;
+    transform: none !important;
+    clip-path: none !important;
+  }
+
+  .spring-lift,
+  .spring-lift:hover,
+  .spring-lift:active,
+  .magnetic-btn,
+  .magnetic-btn:hover,
+  .magnetic-btn:active {
+    transition: none !important;
+    transform: none !important;
+  }
+}
+
 /* Swiss Editorial Paper & Ink scrollbars */
 ::-webkit-scrollbar {
   width: 6px;

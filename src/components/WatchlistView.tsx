@@ -180,25 +180,28 @@ export function WatchlistView({
   return (
     <div className="space-y-6">
       {/* Header */}
-      <div className="flex flex-wrap items-end justify-between gap-3">
+      <div className="flex flex-wrap items-end justify-between gap-3 border-b border-[#E5E2DC] pb-4">
         <div>
-          <h1 className="text-lg font-semibold tracking-tight text-[#f7f8f8]">
+          <span className="font-mono text-[10px] uppercase tracking-[0.08em] text-[#78716C]">
+            LIVE MONITOR &amp; SHA-256 DIFFING
+          </span>
+          <h1 className="font-display text-[24px] font-medium tracking-[-0.02em] text-[#111110] mt-0.5">
             Live Competitor Watchlist
           </h1>
-          <p className="text-[13px] text-[#8a8f98] mt-0.5">
+          <p className="text-[13px] text-[#57534E] mt-0.5 max-w-2xl">
             Fetch live HTML from competitor pricing, changelog, or careers pages (SSRF-guarded, 4.5s timeout),
             fingerprint with SHA-256, and diff subsequent captures directly into the War Room.
           </p>
         </div>
-        <div className="inline-flex items-center gap-2 rounded-md border border-white/[0.07] bg-[#0f1011] px-2.5 py-1.5 font-mono text-[11px] text-[#8a8f98]">
-          <ShieldCheck className="h-3.5 w-3.5 text-[#10b981]" />
+        <div className="inline-flex items-center gap-2 rounded-[6px] border border-[#E5E2DC] bg-[#FFFFFF] px-3 py-1.5 font-mono text-[11px] text-[#57534E]">
+          <ShieldCheck className="h-3.5 w-3.5 text-[#166534]" />
           SSRF Guard Active · {watchlist.length} Monitored URLs
         </div>
       </div>
 
       {scanError && (
-        <div className="flex items-center gap-2 rounded-lg border border-[#ef4444]/30 bg-[#ef4444]/10 px-3.5 py-2.5 text-xs text-[#f7f8f8]">
-          <AlertCircle className="h-4 w-4 text-[#ef4444] shrink-0" />
+        <div className="flex items-center gap-2 rounded-[6px] border border-[#FECACA] bg-[#FEF2F2] px-3.5 py-2.5 text-xs text-[#B91C1C]">
+          <AlertCircle className="h-4 w-4 shrink-0" />
           <span>{scanError}</span>
         </div>
       )}
@@ -206,10 +209,10 @@ export function WatchlistView({
       {/* Add URL Form */}
       <form
         onSubmit={handleAddTarget}
-        className="rounded-lg border border-white/[0.07] bg-[#0f1011] p-4 grid grid-cols-1 md:grid-cols-12 gap-3 items-end"
+        className="rounded-[6px] border border-[#E5E2DC] bg-[#FFFFFF] p-4 grid grid-cols-1 md:grid-cols-12 gap-3 items-end"
       >
         <div className="md:col-span-2">
-          <label className="block text-[11px] font-medium text-[#8a8f98] mb-1">
+          <label className="block font-mono text-[10px] uppercase text-[#57534E] mb-1">
             Competitor
           </label>
           <input
@@ -218,11 +221,11 @@ export function WatchlistView({
             value={competitor}
             onChange={(e) => setCompetitor(e.target.value)}
             required
-            className="w-full rounded-md border border-white/[0.07] bg-[#191a1b] px-2.5 py-1.5 text-xs text-[#f7f8f8] placeholder-[#62666d] focus:border-[#0ea5e9] focus:outline-none"
+            className="w-full rounded-[6px] border border-[#E5E2DC] bg-[#FAFAF7] px-2.5 py-1.5 text-xs text-[#111110] placeholder-[#78716C] focus:border-[#C2410C] focus:bg-[#FFFFFF] focus:outline-none"
           />
         </div>
         <div className="md:col-span-4">
-          <label className="block text-[11px] font-medium text-[#8a8f98] mb-1">
+          <label className="block font-mono text-[10px] uppercase text-[#57534E] mb-1">
             Live Target URL (https://)
           </label>
           <input
@@ -231,17 +234,17 @@ export function WatchlistView({
             value={url}
             onChange={(e) => setUrl(e.target.value)}
             required
-            className="w-full rounded-md border border-white/[0.07] bg-[#191a1b] px-2.5 py-1.5 font-mono text-xs text-[#f7f8f8] placeholder-[#62666d] focus:border-[#0ea5e9] focus:outline-none"
+            className="w-full rounded-[6px] border border-[#E5E2DC] bg-[#FAFAF7] px-2.5 py-1.5 font-mono text-xs text-[#111110] placeholder-[#78716C] focus:border-[#C2410C] focus:bg-[#FFFFFF] focus:outline-none"
           />
         </div>
         <div className="md:col-span-2">
-          <label className="block text-[11px] font-medium text-[#8a8f98] mb-1">
+          <label className="block font-mono text-[10px] uppercase text-[#57534E] mb-1">
             Category
           </label>
           <select
             value={category}
             onChange={(e) => setCategory(e.target.value as SignalCategory)}
-            className="w-full rounded-md border border-white/[0.07] bg-[#191a1b] px-2.5 py-1.5 text-xs text-[#f7f8f8] focus:border-[#0ea5e9] focus:outline-none"
+            className="w-full rounded-[6px] border border-[#E5E2DC] bg-[#FAFAF7] px-2.5 py-1.5 text-xs text-[#111110] focus:border-[#C2410C] focus:bg-[#FFFFFF] focus:outline-none"
           >
             {WATCH_CATEGORIES.map((c) => (
               <option key={c.value} value={c.value}>
@@ -251,7 +254,7 @@ export function WatchlistView({
           </select>
         </div>
         <div className="md:col-span-2">
-          <label className="block text-[11px] font-medium text-[#8a8f98] mb-1">
+          <label className="block font-mono text-[10px] uppercase text-[#57534E] mb-1">
             Monitor Label
           </label>
           <input
@@ -259,13 +262,13 @@ export function WatchlistView({
             placeholder="Pricing & Tiers"
             value={label}
             onChange={(e) => setLabel(e.target.value)}
-            className="w-full rounded-md border border-white/[0.07] bg-[#191a1b] px-2.5 py-1.5 text-xs text-[#f7f8f8] placeholder-[#62666d] focus:border-[#0ea5e9] focus:outline-none"
+            className="w-full rounded-[6px] border border-[#E5E2DC] bg-[#FAFAF7] px-2.5 py-1.5 text-xs text-[#111110] placeholder-[#78716C] focus:border-[#C2410C] focus:bg-[#FFFFFF] focus:outline-none"
           />
         </div>
         <div className="md:col-span-2">
           <button
             type="submit"
-            className="w-full inline-flex items-center justify-center gap-1.5 rounded-md bg-[#0ea5e9] px-3 py-1.5 text-xs font-medium text-[#08090a] hover:bg-[#38bdf8] transition"
+            className="w-full inline-flex items-center justify-center gap-1.5 rounded-[6px] bg-[#C2410C] px-3 py-1.5 text-xs font-medium text-[#FFFFFF] hover:bg-[#9A3412] transition"
           >
             <Plus className="h-3.5 w-3.5" />
             Add Target
@@ -285,10 +288,10 @@ export function WatchlistView({
               <div
                 key={item.id}
                 onClick={() => setSelectedId(item.id)}
-                className={`cursor-pointer rounded-lg border p-3.5 transition ${
+                className={`cursor-pointer rounded-[6px] border p-3.5 transition ${
                   isSelected
-                    ? "border-[#0ea5e9]/50 bg-[#191a1b]"
-                    : "border-white/[0.07] bg-[#0f1011] hover:bg-[#191a1b]/70"
+                    ? "border-[#C2410C] bg-[#FFFFFF]"
+                    : "border-[#E5E2DC] bg-[#FFFFFF] hover:border-[#111110]"
                 }`}
               >
                 <div className="flex items-start justify-between gap-2">
@@ -297,20 +300,20 @@ export function WatchlistView({
                       <span
                         className={`h-2 w-2 rounded-full shrink-0 ${
                           hasDiff
-                            ? "bg-[#f59e0b]"
+                            ? "bg-[#C2410C]"
                             : item.latestSnapshot
-                              ? "bg-[#10b981]"
-                              : "bg-[#62666d]"
+                              ? "bg-[#166534]"
+                              : "bg-[#A8A29E]"
                         }`}
                       />
-                      <span className="text-[13px] font-medium text-[#f7f8f8] truncate">
+                      <span className="text-[13px] font-semibold text-[#111110] truncate">
                         {item.competitor}
                       </span>
-                      <span className="rounded border border-white/[0.07] bg-white/[0.02] px-1.5 py-0.5 font-mono text-[10px] uppercase text-[#8a8f98]">
+                      <span className="rounded-[4px] border border-[#E5E2DC] bg-[#F3F2EE] px-1.5 py-0.5 font-mono text-[10px] uppercase text-[#57534E]">
                         {item.category}
                       </span>
                     </div>
-                    <div className="mt-1 font-mono text-[11px] text-[#8a8f98] truncate">
+                    <div className="mt-1 font-mono text-[11px] text-[#57534E] truncate">
                       {item.url}
                     </div>
                   </div>
@@ -320,17 +323,17 @@ export function WatchlistView({
                       e.stopPropagation();
                       handleRemove(item.id);
                     }}
-                    className="rounded p-1 text-[#62666d] hover:bg-[#222428] hover:text-[#ef4444] transition"
+                    className="rounded p-1 text-[#78716C] hover:bg-[#FEF2F2] hover:text-[#B91C1C] transition"
                     aria-label="Remove target"
                   >
                     <Trash2 className="h-3.5 w-3.5" />
                   </button>
                 </div>
 
-                <div className="mt-3 flex items-center justify-between gap-2 pt-2.5 border-t border-white/[0.05]">
-                  <div className="font-mono text-[10px] text-[#62666d]">
+                <div className="mt-3 flex items-center justify-between gap-2 pt-2.5 border-t border-[#EDEAE4]">
+                  <div className="font-mono text-[10px] text-[#78716C]">
                     {item.latestSnapshot ? (
-                      <span className="inline-flex items-center gap-1 text-[#8a8f98]">
+                      <span className="inline-flex items-center gap-1 text-[#57534E]">
                         <Fingerprint className="h-3 w-3" />
                         {item.latestSnapshot.contentHash.slice(0, 10)} · {item.history.length} snap
                       </span>
@@ -345,16 +348,16 @@ export function WatchlistView({
                       e.stopPropagation();
                       void handleCapture(item);
                     }}
-                    className="inline-flex items-center gap-1.5 rounded-md border border-white/[0.09] bg-white/[0.03] px-2.5 py-1 text-[11px] font-medium text-[#f7f8f8] hover:bg-[#222428] disabled:opacity-50 transition"
+                    className="inline-flex items-center gap-1.5 rounded-[6px] border border-[#E5E2DC] bg-[#FAFAF7] px-2.5 py-1 text-[11px] font-medium text-[#111110] hover:bg-[#F3F2EE] disabled:opacity-50 transition"
                   >
                     {isCapturing ? (
                       <>
-                        <Loader2 className="h-3 w-3 animate-spin text-[#38bdf8]" />
+                        <Loader2 className="h-3 w-3 animate-spin text-[#C2410C]" />
                         Fetching...
                       </>
                     ) : (
                       <>
-                        <RefreshCw className="h-3 w-3 text-[#38bdf8]" />
+                        <RefreshCw className="h-3 w-3 text-[#C2410C]" />
                         Capture Live Snapshot
                       </>
                     )}
@@ -366,18 +369,18 @@ export function WatchlistView({
         </div>
 
         {/* Right Inspector */}
-        <div className="lg:col-span-7 rounded-lg border border-white/[0.07] bg-[#0f1011] p-5 space-y-4">
+        <div className="lg:col-span-7 rounded-[6px] border border-[#E5E2DC] bg-[#FFFFFF] p-5 space-y-4">
           {!selectedItem ? (
-            <div className="py-16 text-center text-xs text-[#62666d]">
+            <div className="py-16 text-center text-xs text-[#78716C]">
               Add a competitor URL to start live snapshot monitoring.
             </div>
           ) : (
             <>
-              <div className="flex flex-wrap items-start justify-between gap-3 pb-3.5 border-b border-white/[0.06]">
+              <div className="flex flex-wrap items-start justify-between gap-3 pb-3.5 border-b border-[#E5E2DC]">
                 <div>
                   <div className="flex items-center gap-2">
-                    <Globe className="h-4 w-4 text-[#38bdf8]" />
-                    <h2 className="text-[15px] font-semibold text-[#f7f8f8]">
+                    <Globe className="h-4 w-4 text-[#57534E]" />
+                    <h2 className="font-display text-[18px] font-medium text-[#111110]">
                       {selectedItem.competitor} — {selectedItem.label}
                     </h2>
                   </div>
@@ -385,7 +388,7 @@ export function WatchlistView({
                     href={selectedItem.url}
                     target="_blank"
                     rel="noreferrer"
-                    className="mt-1 inline-flex items-center gap-1 font-mono text-[11px] text-[#8a8f98] hover:text-[#38bdf8]"
+                    className="mt-1 inline-flex items-center gap-1 font-mono text-[11px] text-[#57534E] hover:text-[#C2410C]"
                   >
                     {selectedItem.url}
                     <ExternalLink className="h-3 w-3" />
@@ -397,7 +400,7 @@ export function WatchlistView({
                     type="button"
                     disabled={capturingId === selectedItem.id}
                     onClick={() => void handleCapture(selectedItem)}
-                    className="inline-flex items-center gap-1.5 rounded-md bg-[#0ea5e9] px-3 py-1.5 text-xs font-medium text-[#08090a] hover:bg-[#38bdf8] disabled:opacity-50 transition"
+                    className="inline-flex items-center gap-1.5 rounded-[6px] bg-[#C2410C] px-3 py-1.5 text-xs font-medium text-[#FFFFFF] hover:bg-[#9A3412] disabled:opacity-50 transition"
                   >
                     {capturingId === selectedItem.id ? (
                       <Loader2 className="h-3.5 w-3.5 animate-spin" />
@@ -410,21 +413,21 @@ export function WatchlistView({
                     <button
                       type="button"
                       onClick={() => handlePipeSnapshotToWarRoom(selectedItem)}
-                      className="inline-flex items-center gap-1.5 rounded-md border border-white/[0.09] bg-[#191a1b] px-3 py-1.5 text-xs font-medium text-[#f7f8f8] hover:bg-[#222428] transition"
+                      className="inline-flex items-center gap-1.5 rounded-[6px] border border-[#E5E2DC] bg-[#FAFAF7] px-3 py-1.5 text-xs font-medium text-[#111110] hover:bg-[#F3F2EE] transition"
                     >
                       Send to War Room
-                      <ArrowRight className="h-3.5 w-3.5 text-[#38bdf8]" />
+                      <ArrowRight className="h-3.5 w-3.5 text-[#C2410C]" />
                     </button>
                   )}
                 </div>
               </div>
 
               {!selectedItem.latestSnapshot ? (
-                <div className="rounded-lg border border-dashed border-white/[0.08] bg-[#08090a] p-8 text-center space-y-2">
-                  <p className="text-[13px] font-medium text-[#d0d6e0]">
+                <div className="rounded-[6px] border border-dashed border-[#E5E2DC] bg-[#FAFAF7] p-8 text-center space-y-2">
+                  <p className="text-[13px] font-medium text-[#111110]">
                     Ready for Live HTML Capture
                   </p>
-                  <p className="text-xs text-[#8a8f98] max-w-md mx-auto">
+                  <p className="text-xs text-[#57534E] max-w-md mx-auto">
                     Click &ldquo;Capture Baseline&rdquo; to fetch live HTML on the server, extract
                     pricing tokens, headings, security/feature keywords, and compute a SHA-256
                     content fingerprint.
@@ -434,27 +437,27 @@ export function WatchlistView({
                 <div className="space-y-4">
                   {/* Snapshot Metrics Strip */}
                   <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
-                    <div className="rounded-md border border-white/[0.06] bg-[#191a1b] px-3 py-2">
-                      <div className="text-[10px] uppercase text-[#62666d]">HTTP Status</div>
-                      <div className="font-mono text-sm font-medium text-[#10b981] mt-0.5">
+                    <div className="rounded-[6px] border border-[#E5E2DC] bg-[#FAFAF7] px-3 py-2">
+                      <div className="font-mono text-[10px] uppercase text-[#78716C]">HTTP Status</div>
+                      <div className="font-mono text-sm font-semibold text-[#166534] mt-0.5 tabular-nums">
                         {selectedItem.latestSnapshot.httpStatus} OK
                       </div>
                     </div>
-                    <div className="rounded-md border border-white/[0.06] bg-[#191a1b] px-3 py-2">
-                      <div className="text-[10px] uppercase text-[#62666d]">Word Count</div>
-                      <div className="font-mono text-sm font-medium text-[#f7f8f8] mt-0.5">
-                        {selectedItem.latestSnapshot.wordCount.toLocaleString()}
+                    <div className="rounded-[6px] border border-[#E5E2DC] bg-[#FAFAF7] px-3 py-2">
+                      <div className="font-mono text-[10px] uppercase text-[#78716C]">Word Count</div>
+                      <div className="font-mono text-sm font-semibold text-[#111110] mt-0.5 tabular-nums">
+                        {selectedItem.latestSnapshot.wordCount.toLocaleString("en-US")}
                       </div>
                     </div>
-                    <div className="rounded-md border border-white/[0.06] bg-[#191a1b] px-3 py-2">
-                      <div className="text-[10px] uppercase text-[#62666d]">Price Tokens</div>
-                      <div className="font-mono text-sm font-medium text-[#38bdf8] mt-0.5">
+                    <div className="rounded-[6px] border border-[#E5E2DC] bg-[#FAFAF7] px-3 py-2">
+                      <div className="font-mono text-[10px] uppercase text-[#78716C]">Price Tokens</div>
+                      <div className="font-mono text-sm font-semibold text-[#C2410C] mt-0.5 tabular-nums">
                         {selectedItem.latestSnapshot.extractedPrices.length}
                       </div>
                     </div>
-                    <div className="rounded-md border border-white/[0.06] bg-[#191a1b] px-3 py-2">
-                      <div className="text-[10px] uppercase text-[#62666d]">SHA-256 Hash</div>
-                      <div className="font-mono text-xs font-medium text-[#d0d6e0] mt-1 truncate">
+                    <div className="rounded-[6px] border border-[#E5E2DC] bg-[#FAFAF7] px-3 py-2">
+                      <div className="font-mono text-[10px] uppercase text-[#78716C]">SHA-256 Hash</div>
+                      <div className="font-mono text-xs font-medium text-[#111110] mt-1 truncate">
                         {selectedItem.latestSnapshot.contentHash.slice(0, 14)}
                       </div>
                     </div>
@@ -462,36 +465,36 @@ export function WatchlistView({
 
                   {/* Diff Banner (if subsequent scan ran) */}
                   {selectedItem.lastDiff && (
-                    <div className="rounded-lg border border-white/[0.08] bg-[#191a1b] p-3.5 space-y-2.5">
+                    <div className="rounded-[6px] border border-[#E5E2DC] bg-[#FAFAF7] p-3.5 space-y-2.5">
                       <div className="flex flex-wrap items-center justify-between gap-2">
                         <div className="flex items-center gap-2">
                           <span
                             className={`h-2 w-2 rounded-full ${
-                              selectedItem.lastDiff.hasChanged ? "bg-[#f59e0b]" : "bg-[#10b981]"
+                              selectedItem.lastDiff.hasChanged ? "bg-[#C2410C]" : "bg-[#166534]"
                             }`}
                           />
-                          <span className="text-xs font-medium text-[#f7f8f8]">
+                          <span className="text-xs font-semibold text-[#111110]">
                             Live Snapshot Diff vs Baseline
                           </span>
                         </div>
                         <button
                           type="button"
                           onClick={() => handleSetBaselineToLatest(selectedItem)}
-                          className="font-mono text-[10px] text-[#8a8f98] hover:text-[#f7f8f8]"
+                          className="font-mono text-[10px] text-[#57534E] hover:text-[#111110] underline underline-offset-2"
                         >
                           Promote Latest to Baseline
                         </button>
                       </div>
-                      <p className="font-mono text-[11px] text-[#d0d6e0]">
+                      <p className="font-mono text-[11px] text-[#111110]">
                         {selectedItem.lastDiff.diffSummary}
                       </p>
                       {(selectedItem.lastDiff.addedPrices.length > 0 ||
                         selectedItem.lastDiff.removedPrices.length > 0) && (
                         <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 font-mono text-[11px]">
-                          <div className="rounded border border-white/[0.06] bg-[#08090a] p-2 text-[#10b981]">
+                          <div className="rounded-[4px] border border-[#BBF7D0] bg-[#F0FDF4] p-2 text-[#166534]">
                             + Prices: {selectedItem.lastDiff.addedPrices.join(", ") || "None"}
                           </div>
-                          <div className="rounded border border-white/[0.06] bg-[#08090a] p-2 text-[#ef4444]">
+                          <div className="rounded-[4px] border border-[#FECACA] bg-[#FEF2F2] p-2 text-[#B91C1C]">
                             - Prices: {selectedItem.lastDiff.removedPrices.join(", ") || "None"}
                           </div>
                         </div>
@@ -501,8 +504,8 @@ export function WatchlistView({
 
                   {/* Extracted Signals */}
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                    <div className="rounded-lg border border-white/[0.06] bg-[#08090a] p-3 space-y-2">
-                      <div className="text-[11px] font-medium text-[#8a8f98]">
+                    <div className="rounded-[6px] border border-[#E5E2DC] bg-[#FAFAF7] p-3 space-y-2">
+                      <div className="font-mono text-[10px] uppercase text-[#57534E]">
                         Extracted Pricing Tokens
                       </div>
                       <div className="flex flex-wrap gap-1.5">
@@ -510,21 +513,21 @@ export function WatchlistView({
                           selectedItem.latestSnapshot.extractedPrices.map((p, i) => (
                             <span
                               key={i}
-                              className="rounded border border-white/[0.08] bg-[#191a1b] px-2 py-0.5 font-mono text-[11px] text-[#f7f8f8]"
+                              className="rounded-[4px] border border-[#E5E2DC] bg-[#FFFFFF] px-2 py-0.5 font-mono text-[11px] text-[#111110]"
                             >
                               {p}
                             </span>
                           ))
                         ) : (
-                          <span className="text-xs text-[#62666d]">
+                          <span className="text-xs text-[#78716C]">
                             No currency/rate tokens detected on page
                           </span>
                         )}
                       </div>
                     </div>
 
-                    <div className="rounded-lg border border-white/[0.06] bg-[#08090a] p-3 space-y-2">
-                      <div className="text-[11px] font-medium text-[#8a8f98]">
+                    <div className="rounded-[6px] border border-[#E5E2DC] bg-[#FAFAF7] p-3 space-y-2">
+                      <div className="font-mono text-[10px] uppercase text-[#57534E]">
                         Security &amp; Feature Signals
                       </div>
                       <div className="flex flex-wrap gap-1.5">
@@ -538,32 +541,32 @@ export function WatchlistView({
                           ].map((k) => (
                             <span
                               key={k}
-                              className="rounded border border-white/[0.08] bg-[#191a1b] px-2 py-0.5 font-mono text-[10px] text-[#d0d6e0]"
+                              className="rounded-[4px] border border-[#E5E2DC] bg-[#FFFFFF] px-2 py-0.5 font-mono text-[10px] text-[#111110]"
                             >
                               {k}
                             </span>
                           ))
                         ) : (
-                          <span className="text-xs text-[#62666d]">No tier/security markers detected</span>
+                          <span className="text-xs text-[#78716C]">No tier/security markers detected</span>
                         )}
                       </div>
                     </div>
                   </div>
 
                   {/* Extracted Headings */}
-                  <div className="rounded-lg border border-white/[0.06] bg-[#08090a] p-3 space-y-1.5">
-                    <div className="text-[11px] font-medium text-[#8a8f98]">
+                  <div className="rounded-[6px] border border-[#E5E2DC] bg-[#FAFAF7] p-3 space-y-1.5">
+                    <div className="font-mono text-[10px] uppercase text-[#57534E]">
                       Page Headings ({selectedItem.latestSnapshot.extractedHeadings.length})
                     </div>
                     <div className="space-y-1 max-h-36 overflow-y-auto">
                       {selectedItem.latestSnapshot.extractedHeadings.length > 0 ? (
                         selectedItem.latestSnapshot.extractedHeadings.map((h, i) => (
-                          <div key={i} className="text-xs text-[#d0d6e0] truncate">
+                          <div key={i} className="text-xs text-[#111110] truncate">
                             · {h}
                           </div>
                         ))
                       ) : (
-                        <div className="text-xs text-[#62666d]">
+                        <div className="text-xs text-[#78716C]">
                           Page rendered via JS or no H1–H3 elements present.
                         </div>
                       )}
@@ -571,24 +574,24 @@ export function WatchlistView({
                   </div>
 
                   {/* Capture History */}
-                  <div className="space-y-1.5 pt-2 border-t border-white/[0.06]">
-                    <div className="flex items-center justify-between text-[11px] text-[#8a8f98]">
+                  <div className="space-y-1.5 pt-2 border-t border-[#E5E2DC]">
+                    <div className="flex items-center justify-between text-[11px] text-[#57534E]">
                       <span className="inline-flex items-center gap-1.5">
                         <Clock className="h-3 w-3" />
                         Snapshot History ({selectedItem.history.length})
                       </span>
-                      <span className="font-mono text-[10px] text-[#62666d]">
+                      <span className="font-mono text-[10px] text-[#78716C]">
                         Stored in browser workspace
                       </span>
                     </div>
-                    <div className="divide-y divide-white/[0.05] rounded-md border border-white/[0.06] bg-[#08090a]">
+                    <div className="divide-y divide-[#EDEAE4] rounded-[6px] border border-[#E5E2DC] bg-[#FAFAF7]">
                       {selectedItem.history.map((h, i) => (
                         <div
                           key={h.id}
-                          className="flex items-center justify-between px-3 py-1.5 font-mono text-[10px] text-[#8a8f98]"
+                          className="flex items-center justify-between px-3 py-1.5 font-mono text-[10px] text-[#57534E] tabular-nums"
                         >
                           <span className="inline-flex items-center gap-1.5">
-                            <CheckCircle2 className="h-3 w-3 text-[#10b981]" />
+                            <CheckCircle2 className="h-3 w-3 text-[#166534]" />
                             {i === 0 ? "Latest" : `Scan #${selectedItem.history.length - i}`} ·{" "}
                             {new Date(h.capturedAt).toLocaleTimeString()}
                           </span>

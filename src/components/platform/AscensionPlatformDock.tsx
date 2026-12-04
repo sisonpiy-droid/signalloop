@@ -599,7 +599,7 @@ export function AscensionPlatformDock({
   const pendingApprovals = runs.filter((r) => r.state === 'awaiting_approval').length;
   const inputCls =
     theme.mode === 'light'
-      ? 'w-full rounded-lg border border-stone-300 bg-white px-3 py-2 text-xs text-stone-900 placeholder:text-stone-400 focus:outline-none focus:ring-1 focus:ring-stone-500'
+      ? 'w-full rounded-[6px] border border-[#E5E2DC] bg-[#FFFFFF] px-3 py-2 text-xs text-[#111110] placeholder:text-[#78716C] focus:border-[#111110] focus:outline-none'
       : 'w-full rounded-lg border border-white/15 bg-black/30 px-3 py-2 text-xs text-white placeholder:text-white/40 focus:outline-none focus:ring-1 focus:ring-white/30';
 
   return (
@@ -609,24 +609,24 @@ export function AscensionPlatformDock({
         <button
           type="button"
           onClick={() => setDockCollapsed(false)}
-          className={`fixed bottom-4 right-4 z-40 inline-flex items-center gap-2 rounded-full border px-3.5 py-2 text-xs font-semibold shadow-2xl backdrop-blur-md transition hover:scale-[1.02] ${theme.accentBg} ${theme.accentText} ${theme.accentBorder}`}
+          className={`fixed bottom-4 right-4 z-40 inline-flex items-center gap-2 rounded-[6px] border px-3 py-2 text-xs font-medium shadow-[0_2px_10px_rgba(17,17,16,0.1)] transition ${theme.accentBg} ${theme.accentText} ${theme.accentBorder}`}
           title="Expand Ascension AI Platform Dock"
         >
           <Sparkles className="h-3.5 w-3.5" />
           <span>AI Dock</span>
           {pendingApprovals > 0 && (
-            <span className="rounded-full bg-amber-400 px-1.5 font-mono text-[9px] font-bold text-black">
+            <span className="rounded-[4px] bg-[#FFFBEB] px-1.5 font-mono text-[9px] font-semibold text-[#B45309]">
               {pendingApprovals}
             </span>
           )}
         </button>
       ) : (
       <div
-        className={`fixed bottom-4 right-4 z-40 flex flex-wrap items-center gap-1.5 rounded-2xl border px-2.5 py-2 shadow-2xl backdrop-blur-md ${theme.panelBg} ${theme.borderColor}`}
+        className={`fixed bottom-4 right-4 z-40 max-w-[calc(100vw-24px)] flex flex-wrap items-center gap-1.5 rounded-[8px] border px-2 py-1.5 shadow-[0_2px_12px_rgba(17,17,16,0.08)] ${theme.panelBg} ${theme.borderColor}`}
       >
         {/* Progressive Disclosure UX Layer Switch */}
         <div
-          className={`hidden sm:flex items-center rounded-xl border p-0.5 text-[10px] font-mono ${theme.cardBg} ${theme.borderColor}`}
+          className={`hidden sm:flex items-center rounded-[6px] border p-0.5 text-[10px] font-mono ${theme.cardBg} ${theme.borderColor}`}
           title="Progressive Disclosure Depth"
         >
           {(['executive', 'operator', 'advanced'] as UxLayer[]).map((layer) => (
@@ -634,7 +634,7 @@ export function AscensionPlatformDock({
               key={layer}
               type="button"
               onClick={() => onUxLayerChange(layer)}
-              className={`rounded-lg px-2 py-1 uppercase tracking-wider transition ${
+              className={`rounded-[4px] px-2 py-1 uppercase tracking-wider transition ${
                 uxLayer === layer
                   ? `${theme.accentBg} ${theme.accentText} font-semibold`
                   : `${theme.mutedText} hover:opacity-100`
@@ -648,10 +648,10 @@ export function AscensionPlatformDock({
         <button
           type="button"
           onClick={() => setDrawer(drawer === 'assistant' ? null : 'assistant')}
-          className={`inline-flex items-center gap-1.5 rounded-xl px-2.5 py-1.5 text-xs font-semibold transition ${
+          className={`inline-flex items-center gap-1.5 rounded-[6px] px-2.5 py-1.5 text-xs font-medium transition ${
             drawer === 'assistant'
               ? `${theme.accentBg} ${theme.accentText}`
-              : `${theme.cardBg} ${theme.primaryText} border ${theme.borderColor} hover:opacity-90`
+              : `${theme.cardBg} ${theme.primaryText} border ${theme.borderColor} hover:bg-[#F3F2EE]`
           }`}
         >
           <Bot className="h-3.5 w-3.5" />
@@ -661,10 +661,10 @@ export function AscensionPlatformDock({
         <button
           type="button"
           onClick={() => setDrawer(drawer === 'evidence' ? null : 'evidence')}
-          className={`inline-flex items-center gap-1.5 rounded-xl px-2.5 py-1.5 text-xs font-medium transition ${
+          className={`inline-flex items-center gap-1.5 rounded-[6px] px-2.5 py-1.5 text-xs font-medium transition ${
             drawer === 'evidence'
               ? `${theme.accentBg} ${theme.accentText}`
-              : `${theme.cardBg} ${theme.primaryText} border ${theme.borderColor} hover:opacity-90`
+              : `${theme.cardBg} ${theme.primaryText} border ${theme.borderColor} hover:bg-[#F3F2EE]`
           }`}
         >
           <FileCheck2 className="h-3.5 w-3.5" />
@@ -674,16 +674,16 @@ export function AscensionPlatformDock({
         <button
           type="button"
           onClick={() => setDrawer(drawer === 'ops' ? null : 'ops')}
-          className={`relative inline-flex items-center gap-1.5 rounded-xl px-2.5 py-1.5 text-xs font-medium transition ${
+          className={`relative inline-flex items-center gap-1.5 rounded-[6px] px-2.5 py-1.5 text-xs font-medium transition ${
             drawer === 'ops'
               ? `${theme.accentBg} ${theme.accentText}`
-              : `${theme.cardBg} ${theme.primaryText} border ${theme.borderColor} hover:opacity-90`
+              : `${theme.cardBg} ${theme.primaryText} border ${theme.borderColor} hover:bg-[#F3F2EE]`
           }`}
         >
           <Brain className="h-3.5 w-3.5" />
           <span className="hidden md:inline">Control &amp; Memory</span>
           {pendingApprovals > 0 && (
-            <span className="ml-0.5 rounded-full bg-amber-500 px-1.5 py-0.2 font-mono text-[9px] font-bold text-black">
+            <span className="ml-0.5 rounded-[4px] bg-[#FFFBEB] border border-[#FDE68A] px-1.5 py-0.2 font-mono text-[9px] font-semibold text-[#B45309]">
               {pendingApprovals}
             </span>
           )}
@@ -692,10 +692,10 @@ export function AscensionPlatformDock({
         <button
           type="button"
           onClick={() => setDrawer(drawer === 'org' ? null : 'org')}
-          className={`inline-flex items-center gap-1.5 rounded-xl px-2.5 py-1.5 text-xs font-medium transition ${
+          className={`inline-flex items-center gap-1.5 rounded-[6px] px-2.5 py-1.5 text-xs font-medium transition ${
             drawer === 'org'
               ? `${theme.accentBg} ${theme.accentText}`
-              : `${theme.cardBg} ${theme.primaryText} border ${theme.borderColor} hover:opacity-90`
+              : `${theme.cardBg} ${theme.primaryText} border ${theme.borderColor} hover:bg-[#F3F2EE]`
           }`}
           title="Organisation, Auth & RBAC"
         >
@@ -708,7 +708,7 @@ export function AscensionPlatformDock({
         <button
           type="button"
           onClick={() => setDockCollapsed(true)}
-          className={`rounded-xl border px-2 py-1.5 text-xs font-mono leading-none transition hover:opacity-80 ${theme.cardBg} ${theme.mutedText} ${theme.borderColor}`}
+          className={`rounded-[6px] border px-2 py-1.5 text-xs font-mono leading-none transition hover:bg-[#F3F2EE] ${theme.cardBg} ${theme.mutedText} ${theme.borderColor}`}
           title="Minimize platform dock"
           aria-label="Minimize platform dock"
         >
@@ -719,16 +719,15 @@ export function AscensionPlatformDock({
 
       {/* Slide-Over Enterprise Platform Drawer */}
       {drawer && (
-        <div className="fixed inset-0 z-50 flex justify-end bg-black/45 backdrop-blur-[2px]">
+        <div className="fixed inset-0 z-50 flex justify-end bg-[#111110]/30">
           <div
-            className={`relative flex h-full w-full max-w-2xl flex-col border-l shadow-2xl ${theme.panelBg} ${theme.borderColor} ${theme.primaryText}`}
+            className={`relative flex h-full w-full max-w-2xl flex-col border-l shadow-[0_0_24px_rgba(17,17,16,0.12)] ${theme.panelBg} ${theme.borderColor} ${theme.primaryText}`}
           >
             {/* Header */}
-            <div className={`flex items-center justify-between border-b px-5 py-4 ${theme.borderColor}`}>
+            <div className={`flex items-center justify-between border-b px-5 py-3.5 bg-[#F3F2EE] ${theme.borderColor}`}>
               <div>
                 <div className="flex items-center gap-2">
-                  <Sparkles className="h-4 w-4 opacity-80" />
-                  <h2 className="text-sm font-bold tracking-tight">
+                  <h2 className="font-display text-[17px] font-medium tracking-[-0.02em]">
                     {drawer === 'assistant' && `${appName} Context-Aware AI Workspace`}
                     {drawer === 'evidence' && 'Evidence & Provenance Inspector'}
                     {drawer === 'ops' && 'Agent Control Plane, Org Memory & Impact Ledger'}
@@ -743,7 +742,7 @@ export function AscensionPlatformDock({
               <button
                 type="button"
                 onClick={() => setDrawer(null)}
-                className={`rounded-lg border p-1.5 ${theme.cardBg} ${theme.borderColor}`}
+                className={`rounded-[6px] border p-1.5 hover:bg-[#FFFFFF] ${theme.cardBg} ${theme.borderColor}`}
                 aria-label="Close platform drawer"
               >
                 <X className="h-4 w-4" />
@@ -752,10 +751,10 @@ export function AscensionPlatformDock({
 
             {statusBanner && (
               <div
-                className={`mx-5 mt-3 rounded-lg border px-3 py-2 text-xs font-medium ${
+                className={`mx-5 mt-3 rounded-[6px] border px-3 py-2 text-xs font-medium ${
                   statusBanner.tone === 'ok'
-                    ? 'border-emerald-500/40 bg-emerald-500/15 text-emerald-500'
-                    : 'border-rose-500/40 bg-rose-500/15 text-rose-400'
+                    ? 'border-[#BBF7D0] bg-[#F0FDF4] text-[#166534]'
+                    : 'border-[#FECACA] bg-[#FEF2F2] text-[#B91C1C]'
                 }`}
               >
                 {statusBanner.text}
@@ -901,12 +900,12 @@ export function AscensionPlatformDock({
                         <div className="flex flex-wrap items-center justify-between gap-2">
                           <div className="flex items-center gap-1.5">
                             <span className="font-mono text-[10px] font-bold">{ev.id}</span>
-                            <span className={`rounded-full px-2 py-0.5 font-mono text-[9px] font-semibold ${
+                            <span className={`rounded-[4px] px-2 py-0.5 font-mono text-[9px] font-semibold ${
                               ev.classification === 'verified_fact'
-                                ? 'bg-emerald-500/20 text-emerald-500'
+                                ? 'bg-[#F0FDF4] text-[#166534] border border-[#BBF7D0]'
                                 : ev.classification === 'unknown' || ev.classification === 'assumption'
-                                  ? 'bg-amber-500/20 text-amber-500'
-                                  : 'bg-sky-500/20 text-sky-400'
+                                  ? 'bg-[#FFFBEB] text-[#B45309] border border-[#FDE68A]'
+                                  : 'bg-[#FFF7ED] text-[#C2410C] border border-[#FED7AA]'
                             }`}>
                               {CLASSIFICATION_LABELS[ev.classification]}
                             </span>
@@ -915,7 +914,7 @@ export function AscensionPlatformDock({
                             </span>
                           </div>
                           {ev.restrictedRoomId && (
-                            <span className="rounded bg-rose-500/15 px-1.5 py-0.5 font-mono text-[9px] text-rose-400">
+                            <span className="rounded-[4px] border border-[#FECACA] bg-[#FEF2F2] px-1.5 py-0.5 font-mono text-[9px] text-[#B91C1C]">
                               RESTRICTED: {ev.restrictedRoomId}
                             </span>
                           )}
@@ -1066,14 +1065,14 @@ export function AscensionPlatformDock({
                               <div className="flex items-center gap-2">
                                 <span className="font-mono text-[10px] font-bold">{r.id}</span>
                                 <span className="rounded bg-current/10 px-1.5 py-0.5 font-mono text-[9px]">{r.loopType}</span>
-                                <span className={`rounded-full px-2 py-0.5 font-mono text-[9px] font-semibold uppercase ${
+                                <span className={`rounded-[4px] px-2 py-0.5 font-mono text-[9px] font-semibold uppercase ${
                                   r.state === 'completed'
-                                    ? 'bg-emerald-500/20 text-emerald-500'
+                                    ? 'border border-[#BBF7D0] bg-[#F0FDF4] text-[#166534]'
                                     : r.state === 'awaiting_approval'
-                                      ? 'bg-amber-500/20 text-amber-500'
+                                      ? 'border border-[#FDE68A] bg-[#FFFBEB] text-[#B45309]'
                                       : r.state === 'dead_letter' || r.state === 'failed'
-                                        ? 'bg-rose-500/20 text-rose-400'
-                                        : 'bg-sky-500/20 text-sky-400'
+                                        ? 'border border-[#FECACA] bg-[#FEF2F2] text-[#B91C1C]'
+                                        : 'border border-[#FED7AA] bg-[#FFF7ED] text-[#C2410C]'
                                 }`}>
                                   {r.state.replace(/_/g, ' ')}
                                 </span>
@@ -1437,8 +1436,8 @@ export function AscensionPlatformDock({
                           <div key={n.id} className={`rounded-xl border p-3 text-xs ${theme.cardBg} ${theme.borderColor}`}>
                             <div className="flex items-center justify-between">
                               <span className="font-semibold">{n.title}</span>
-                              <span className={`font-mono text-[9px] uppercase ${
-                                n.severity === 'critical' ? 'text-rose-400' : 'text-amber-500'
+                              <span className={`font-mono text-[9px] font-semibold uppercase ${
+                                n.severity === 'critical' ? 'text-[#B91C1C]' : 'text-[#B45309]'
                               }`}>
                                 {n.severity}
                               </span>

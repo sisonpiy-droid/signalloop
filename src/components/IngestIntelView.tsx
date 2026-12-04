@@ -84,25 +84,28 @@ export function IngestIntelView({
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-end justify-between gap-3">
+      <div className="flex flex-wrap items-end justify-between gap-3 border-b border-[#E5E2DC] pb-4">
         <div>
-          <h1 className="text-lg font-semibold tracking-tight text-[#f7f8f8]">
+          <span className="font-mono text-[10px] uppercase tracking-[0.08em] text-[#78716C]">
+            STRUCTURED FIELD INGESTION
+          </span>
+          <h1 className="font-display text-[24px] font-medium tracking-[-0.02em] text-[#111110] mt-0.5">
             Ingest Competitive Intel
           </h1>
-          <p className="text-[13px] text-[#8a8f98] mt-0.5">
+          <p className="text-[13px] text-[#57534E] mt-0.5 max-w-2xl">
             Paste raw competitor release notes, pricing page text, G2 reviews, or Slack competitive notes.
             SignalLoop automatically structures diffs, filters cosmetic noise, and executes the 7-node War-Game.
           </p>
         </div>
 
-        <div className="inline-flex rounded-md border border-white/[0.07] bg-[#0f1011] p-0.5 text-xs">
+        <div className="inline-flex rounded-[6px] border border-[#E5E2DC] bg-[#F3F2EE] p-0.5 text-xs">
           <button
             type="button"
             onClick={() => setMode("raw")}
-            className={`rounded px-3 py-1 font-medium transition ${
+            className={`rounded-[4px] px-3 py-1 font-medium transition ${
               mode === "raw"
-                ? "bg-[#222428] text-[#f7f8f8]"
-                : "text-[#8a8f98] hover:text-[#d0d6e0]"
+                ? "bg-[#FFFFFF] text-[#111110] shadow-[0_1px_2px_rgba(17,17,16,0.06)]"
+                : "text-[#57534E] hover:text-[#111110]"
             }`}
           >
             Raw Intel / Multi-Note Paste
@@ -110,10 +113,10 @@ export function IngestIntelView({
           <button
             type="button"
             onClick={() => setMode("diff")}
-            className={`rounded px-3 py-1 font-medium transition ${
+            className={`rounded-[4px] px-3 py-1 font-medium transition ${
               mode === "diff"
-                ? "bg-[#222428] text-[#f7f8f8]"
-                : "text-[#8a8f98] hover:text-[#d0d6e0]"
+                ? "bg-[#FFFFFF] text-[#111110] shadow-[0_1px_2px_rgba(17,17,16,0.06)]"
+                : "text-[#57534E] hover:text-[#111110]"
             }`}
           >
             Before vs. After Diff
@@ -123,7 +126,7 @@ export function IngestIntelView({
 
       {/* Realistic Quick-Load Templates */}
       <div className="flex flex-wrap items-center gap-2">
-        <span className="text-[11px] font-medium text-[#62666d] uppercase tracking-wider">
+        <span className="font-mono text-[10px] font-medium text-[#78716C] uppercase tracking-[0.06em]">
           Load Example:
         </span>
         {SAMPLE_TEMPLATES.map((tpl) => (
@@ -131,9 +134,9 @@ export function IngestIntelView({
             key={tpl.id}
             type="button"
             onClick={() => applyTemplate(tpl)}
-            className="inline-flex items-center gap-1.5 rounded-md border border-white/[0.07] bg-[#0f1011] px-2.5 py-1 text-xs text-[#d0d6e0] hover:bg-[#191a1b] hover:text-[#f7f8f8] transition"
+            className="inline-flex items-center gap-1.5 rounded-[6px] border border-[#E5E2DC] bg-[#FFFFFF] px-2.5 py-1 text-xs text-[#111110] hover:border-[#111110] hover:bg-[#FAFAF7] transition"
           >
-            <Sparkles className="h-3 w-3 text-[#38bdf8]" />
+            <Sparkles className="h-3 w-3 text-[#C2410C]" />
             {tpl.label}
           </button>
         ))}
@@ -141,27 +144,27 @@ export function IngestIntelView({
 
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
         {/* Left: Ingestion Editor */}
-        <div className="lg:col-span-7 rounded-lg border border-white/[0.07] bg-[#0f1011] p-5 space-y-4">
+        <div className="lg:col-span-7 rounded-[6px] border border-[#E5E2DC] bg-[#FFFFFF] p-5 space-y-4">
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
             <div>
-              <label className="block text-[11px] font-medium text-[#8a8f98] mb-1">
+              <label className="block font-mono text-[10px] uppercase text-[#57534E] mb-1">
                 Competitor Name
               </label>
               <input
                 type="text"
                 value={competitor}
                 onChange={(e) => setCompetitor(e.target.value)}
-                className="w-full rounded-md border border-white/[0.07] bg-[#191a1b] px-2.5 py-1.5 text-xs text-[#f7f8f8] focus:border-[#0ea5e9] focus:outline-none"
+                className="w-full rounded-[6px] border border-[#E5E2DC] bg-[#FAFAF7] px-2.5 py-1.5 text-xs text-[#111110] focus:border-[#C2410C] focus:bg-[#FFFFFF] focus:outline-none"
               />
             </div>
             <div>
-              <label className="block text-[11px] font-medium text-[#8a8f98] mb-1">
+              <label className="block font-mono text-[10px] uppercase text-[#57534E] mb-1">
                 Default Category
               </label>
               <select
                 value={category}
                 onChange={(e) => setCategory(e.target.value as SignalCategory)}
-                className="w-full rounded-md border border-white/[0.07] bg-[#191a1b] px-2.5 py-1.5 text-xs text-[#f7f8f8] focus:border-[#0ea5e9] focus:outline-none"
+                className="w-full rounded-[6px] border border-[#E5E2DC] bg-[#FAFAF7] px-2.5 py-1.5 text-xs text-[#111110] focus:border-[#C2410C] focus:bg-[#FFFFFF] focus:outline-none"
               >
                 <option value="pricing">Pricing</option>
                 <option value="packaging">Packaging / Tiers</option>
@@ -173,7 +176,7 @@ export function IngestIntelView({
               </select>
             </div>
             <div>
-              <label className="block text-[11px] font-medium text-[#8a8f98] mb-1">
+              <label className="block font-mono text-[10px] uppercase text-[#57534E] mb-1">
                 Source URL (optional)
               </label>
               <input
@@ -181,7 +184,7 @@ export function IngestIntelView({
                 placeholder="https://..."
                 value={sourceUrl}
                 onChange={(e) => setSourceUrl(e.target.value)}
-                className="w-full rounded-md border border-white/[0.07] bg-[#191a1b] px-2.5 py-1.5 font-mono text-xs text-[#f7f8f8] placeholder-[#62666d] focus:border-[#0ea5e9] focus:outline-none"
+                className="w-full rounded-[6px] border border-[#E5E2DC] bg-[#FAFAF7] px-2.5 py-1.5 font-mono text-xs text-[#111110] placeholder-[#78716C] focus:border-[#C2410C] focus:bg-[#FFFFFF] focus:outline-none"
               />
             </div>
           </div>
@@ -189,19 +192,19 @@ export function IngestIntelView({
           {mode === "diff" ? (
             <div className="space-y-3">
               <div>
-                <label className="block text-[11px] font-medium text-[#8a8f98] mb-1">
+                <label className="block font-mono text-[10px] uppercase text-[#57534E] mb-1">
                   Field / Surface Name
                 </label>
                 <input
                   type="text"
                   value={fieldLabel}
                   onChange={(e) => setFieldLabel(e.target.value)}
-                  className="w-full rounded-md border border-white/[0.07] bg-[#191a1b] px-2.5 py-1.5 text-xs text-[#f7f8f8] focus:border-[#0ea5e9] focus:outline-none"
+                  className="w-full rounded-[6px] border border-[#E5E2DC] bg-[#FAFAF7] px-2.5 py-1.5 text-xs text-[#111110] focus:border-[#C2410C] focus:bg-[#FFFFFF] focus:outline-none"
                 />
               </div>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-[11px] font-medium text-[#8a8f98] mb-1">
+                  <label className="block font-mono text-[10px] uppercase text-[#57534E] mb-1">
                     Before (Baseline Text)
                   </label>
                   <textarea
@@ -209,11 +212,11 @@ export function IngestIntelView({
                     value={baselineText}
                     onChange={(e) => setBaselineText(e.target.value)}
                     placeholder="Paste previous pricing page copy, SLA terms, or plan matrix..."
-                    className="w-full rounded-md border border-white/[0.07] bg-[#08090a] p-3 font-mono text-xs text-[#d0d6e0] placeholder-[#62666d] focus:border-[#0ea5e9] focus:outline-none"
+                    className="w-full rounded-[6px] border border-[#E5E2DC] bg-[#FAFAF7] p-3 font-mono text-xs text-[#111110] placeholder-[#78716C] focus:border-[#C2410C] focus:bg-[#FFFFFF] focus:outline-none"
                   />
                 </div>
                 <div>
-                  <label className="block text-[11px] font-medium text-[#8a8f98] mb-1">
+                  <label className="block font-mono text-[10px] uppercase text-[#57534E] mb-1">
                     After (Current Observed Text)
                   </label>
                   <textarea
@@ -221,14 +224,14 @@ export function IngestIntelView({
                     value={rawText}
                     onChange={(e) => setRawText(e.target.value)}
                     placeholder="Paste updated pricing copy, new tier limits, or announcement..."
-                    className="w-full rounded-md border border-white/[0.07] bg-[#08090a] p-3 font-mono text-xs text-[#f7f8f8] placeholder-[#62666d] focus:border-[#0ea5e9] focus:outline-none"
+                    className="w-full rounded-[6px] border border-[#E5E2DC] bg-[#FAFAF7] p-3 font-mono text-xs text-[#111110] placeholder-[#78716C] focus:border-[#C2410C] focus:bg-[#FFFFFF] focus:outline-none"
                   />
                 </div>
               </div>
             </div>
           ) : (
             <div>
-              <label className="block text-[11px] font-medium text-[#8a8f98] mb-1">
+              <label className="block font-mono text-[10px] uppercase text-[#57534E] mb-1">
                 Raw Competitive Notes (one signal per line, bullet, or paragraph)
               </label>
               <textarea
@@ -236,18 +239,18 @@ export function IngestIntelView({
                 value={rawText}
                 onChange={(e) => setRawText(e.target.value)}
                 placeholder="Paste release notes, Slack #competitive-intel threads, G2 reviews, or pricing updates..."
-                className="w-full rounded-md border border-white/[0.07] bg-[#08090a] p-3 font-mono text-xs text-[#f7f8f8] placeholder-[#62666d] leading-relaxed focus:border-[#0ea5e9] focus:outline-none"
+                className="w-full rounded-[6px] border border-[#E5E2DC] bg-[#FAFAF7] p-3 font-mono text-xs text-[#111110] placeholder-[#78716C] leading-relaxed focus:border-[#C2410C] focus:bg-[#FFFFFF] focus:outline-none"
               />
             </div>
           )}
 
-          <div className="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-white/[0.06]">
-            <label className="inline-flex items-center gap-2 text-xs text-[#8a8f98] cursor-pointer">
+          <div className="flex flex-wrap items-center justify-between gap-3 pt-3 border-t border-[#E5E2DC]">
+            <label className="inline-flex items-center gap-2 text-xs text-[#57534E] cursor-pointer">
               <input
                 type="checkbox"
                 checked={replacePreset}
                 onChange={(e) => setReplacePreset(e.target.checked)}
-                className="rounded border-white/20 bg-[#191a1b] accent-[#0ea5e9]"
+                className="rounded border-[#E5E2DC] accent-[#C2410C]"
               />
               Run strictly on ingested intel (isolate from preset signals)
             </label>
@@ -256,7 +259,7 @@ export function IngestIntelView({
               type="button"
               disabled={isRunning || structuredPreview.length === 0}
               onClick={() => onRunIngestedAnalysis(structuredPreview, replacePreset)}
-              className="inline-flex items-center gap-2 rounded-md bg-[#0ea5e9] px-4 py-2 text-xs font-medium text-[#08090a] hover:bg-[#38bdf8] disabled:opacity-50 transition"
+              className="inline-flex items-center gap-2 rounded-[6px] bg-[#C2410C] px-4 py-2 text-xs font-medium text-[#FFFFFF] hover:bg-[#9A3412] disabled:opacity-50 transition"
             >
               <FileInput className="h-3.5 w-3.5" />
               Run 7-Node War-Game ({structuredPreview.length} items)
@@ -266,41 +269,41 @@ export function IngestIntelView({
         </div>
 
         {/* Right: Auto-Structured Diff Preview */}
-        <div className="lg:col-span-5 rounded-lg border border-white/[0.07] bg-[#0f1011] p-5 space-y-3">
-          <div className="flex items-center justify-between pb-2.5 border-b border-white/[0.06]">
+        <div className="lg:col-span-5 rounded-[6px] border border-[#E5E2DC] bg-[#FFFFFF] p-5 space-y-3">
+          <div className="flex items-center justify-between pb-2.5 border-b border-[#E5E2DC]">
             <div className="flex items-center gap-2">
-              <Layers className="h-4 w-4 text-[#38bdf8]" />
-              <h2 className="text-sm font-medium text-[#f7f8f8]">
+              <Layers className="h-4 w-4 text-[#57534E]" />
+              <h2 className="font-display text-[17px] font-medium text-[#111110]">
                 Auto-Structured Diff Queue
               </h2>
             </div>
-            <span className="font-mono text-[11px] text-[#8a8f98]">
+            <span className="font-mono text-[11px] text-[#57534E] tabular-nums">
               {structuredPreview.length} detected
             </span>
           </div>
 
           <div className="space-y-2.5 max-h-[420px] overflow-y-auto pr-1">
             {structuredPreview.length === 0 ? (
-              <div className="py-12 text-center text-xs text-[#62666d]">
+              <div className="py-12 text-center text-xs text-[#78716C]">
                 Paste competitive text on the left to preview structured diffs.
               </div>
             ) : (
               structuredPreview.map((item) => (
                 <div
                   key={item.id}
-                  className="rounded-md border border-white/[0.06] bg-[#191a1b] p-3 space-y-1.5"
+                  className="rounded-[6px] border border-[#E5E2DC] bg-[#FAFAF7] p-3 space-y-1.5"
                 >
                   <div className="flex items-center justify-between gap-2">
-                    <span className="text-xs font-medium text-[#f7f8f8] truncate">
+                    <span className="text-xs font-semibold text-[#111110] truncate">
                       {item.competitor} · {item.field}
                     </span>
-                    <span className="rounded border border-white/[0.08] bg-[#08090a] px-1.5 py-0.5 font-mono text-[10px] uppercase text-[#8a8f98] shrink-0">
+                    <span className="rounded-[4px] border border-[#E5E2DC] bg-[#FFFFFF] px-1.5 py-0.5 font-mono text-[10px] uppercase text-[#57534E] shrink-0">
                       {item.category}
                     </span>
                   </div>
                   <div className="font-mono text-[11px] space-y-0.5">
-                    <div className="text-[#8a8f98] truncate">- {item.baselineValue}</div>
-                    <div className="text-[#d0d6e0] line-clamp-2">+ {item.currentValue}</div>
+                    <div className="text-[#78716C] truncate">- {item.baselineValue}</div>
+                    <div className="text-[#111110] line-clamp-2">+ {item.currentValue}</div>
                   </div>
                 </div>
               ))

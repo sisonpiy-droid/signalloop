@@ -115,14 +115,18 @@ export function CalibrationView({
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-end justify-between gap-3">
+      <div className="flex flex-wrap items-end justify-between gap-3 border-b border-[#E5E2DC] pb-4">
         <div>
-          <h1 className="text-lg font-semibold tracking-tight text-[#f7f8f8]">
+          <span className="font-mono text-[10px] uppercase tracking-[0.08em] text-[#78716C]">
+            ATTRIBUTION WEIGHTS &amp; SYSTEM MANDATES
+          </span>
+          <h1 className="font-display text-[24px] font-medium tracking-[-0.02em] text-[#111110] mt-0.5">
             Calibration &amp; Prompt Inspector
           </h1>
-          <p className="text-[13px] text-[#8a8f98] mt-0.5">
+          <p className="text-[13px] text-[#57534E] mt-0.5">
             Customize the 4-factor Signal-vs-Noise attribution weights enforced live on{" "}
-            <code className="text-[#d0d6e0]">POST /api/analyze</code> and inspect exact agent system prompts.
+            <code className="font-mono text-[#111110] bg-[#F3F2EE] px-1 py-0.5 rounded-[4px]">POST /api/analyze</code>{" "}
+            and inspect exact agent system prompts.
           </p>
         </div>
 
@@ -130,16 +134,16 @@ export function CalibrationView({
           <button
             type="button"
             onClick={handleReset}
-            className="inline-flex items-center gap-1.5 rounded-md border border-white/[0.08] bg-[#0f1011] px-3 py-1.5 text-xs text-[#d0d6e0] hover:bg-[#191a1b] transition"
+            className="inline-flex items-center gap-1.5 rounded-[6px] border border-[#E5E2DC] bg-[#FFFFFF] px-3 py-1.5 text-xs text-[#111110] hover:bg-[#FAFAF7] transition"
           >
-            <RotateCcw className="h-3.5 w-3.5" />
+            <RotateCcw className="h-3.5 w-3.5 text-[#57534E]" />
             Reset Defaults
           </button>
           <button
             type="button"
             disabled={isRunning}
             onClick={handleApply}
-            className="inline-flex items-center gap-1.5 rounded-md bg-[#0ea5e9] px-3.5 py-1.5 text-xs font-medium text-[#08090a] hover:bg-[#38bdf8] disabled:opacity-50 transition"
+            className="inline-flex items-center gap-1.5 rounded-[6px] bg-[#C2410C] px-3.5 py-1.5 text-xs font-medium text-[#FFFFFF] hover:bg-[#9A3412] disabled:opacity-50 transition"
           >
             {savedFlash ? (
               <>
@@ -157,15 +161,15 @@ export function CalibrationView({
       </div>
 
       {/* 4-Factor Weight Calibration */}
-      <section className="rounded-lg border border-white/[0.07] bg-[#0f1011] p-5 space-y-5">
-        <div className="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-white/[0.06]">
+      <section className="rounded-[6px] border border-[#E5E2DC] bg-[#FFFFFF] p-5 space-y-5">
+        <div className="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-[#E5E2DC]">
           <div className="flex items-center gap-2">
-            <Sliders className="h-4 w-4 text-[#38bdf8]" />
+            <Sliders className="h-4 w-4 text-[#57534E]" />
             <div>
-              <h2 className="text-sm font-medium text-[#f7f8f8]">
+              <h2 className="font-display text-[17px] font-medium text-[#111110]">
                 4-Factor Signal Attribution Weights
               </h2>
-              <p className="text-xs text-[#8a8f98]">
+              <p className="text-xs text-[#57534E]">
                 Weights auto-normalize to 100% before computing composite materiality scores (signal threshold ≥ 55).
               </p>
             </div>
@@ -177,7 +181,7 @@ export function CalibrationView({
                 key={preset.label}
                 type="button"
                 onClick={() => setDraftWeights({ ...preset.weights })}
-                className="rounded-md border border-white/[0.07] bg-[#191a1b] px-2.5 py-1 text-[11px] text-[#d0d6e0] hover:bg-[#222428] transition"
+                className="rounded-[6px] border border-[#E5E2DC] bg-[#FAFAF7] px-2.5 py-1 text-[11px] text-[#111110] hover:border-[#111110] hover:bg-[#FFFFFF] transition"
                 title={preset.desc}
               >
                 {preset.label}
@@ -193,11 +197,11 @@ export function CalibrationView({
             return (
               <div
                 key={row.key}
-                className="rounded-md border border-white/[0.06] bg-[#191a1b] p-3.5 space-y-2"
+                className="rounded-[6px] border border-[#E5E2DC] bg-[#FAFAF7] p-3.5 space-y-2"
               >
                 <div className="flex items-center justify-between gap-2">
-                  <span className="text-xs font-medium text-[#f7f8f8]">{row.label}</span>
-                  <span className="font-mono text-xs font-medium text-[#38bdf8]">
+                  <span className="text-xs font-semibold text-[#111110]">{row.label}</span>
+                  <span className="font-mono text-xs font-semibold text-[#C2410C] tabular-nums">
                     {normPct}% normalized
                   </span>
                 </div>
@@ -212,50 +216,50 @@ export function CalibrationView({
                       [row.key]: Number(e.target.value) / 100,
                     }))
                   }
-                  className="w-full accent-[#0ea5e9] cursor-pointer"
+                  className="w-full accent-[#C2410C] cursor-pointer"
                 />
-                <p className="text-[11px] text-[#8a8f98]">{row.description}</p>
+                <p className="text-[11px] text-[#57534E]">{row.description}</p>
               </div>
             );
           })}
         </div>
 
         {/* Live Formula Bar */}
-        <div className="rounded-md border border-white/[0.06] bg-[#08090a] px-3.5 py-2.5 font-mono text-[11px] text-[#8a8f98] overflow-x-auto">
-          <span className="text-[#62666d]">Materiality = </span>
-          <span className="text-[#f7f8f8]">{normalized.revenueImpact.toFixed(2)}</span>·Rev +{" "}
-          <span className="text-[#f7f8f8]">{normalized.moatThreat.toFixed(2)}</span>·Moat +{" "}
-          <span className="text-[#f7f8f8]">{normalized.executionVelocity.toFixed(2)}</span>·Vel +{" "}
-          <span className="text-[#f7f8f8]">{normalized.evidenceStrength.toFixed(2)}</span>·Evid +{" "}
-          <span className="text-[#ef4444]">0.65·NoisePenalty</span>
+        <div className="rounded-[6px] border border-[#E5E2DC] bg-[#F3F2EE] px-3.5 py-2.5 font-mono text-[11px] text-[#57534E] overflow-x-auto tabular-nums">
+          <span className="text-[#78716C]">Materiality = </span>
+          <span className="font-semibold text-[#111110]">{normalized.revenueImpact.toFixed(2)}</span>·Rev +{" "}
+          <span className="font-semibold text-[#111110]">{normalized.moatThreat.toFixed(2)}</span>·Moat +{" "}
+          <span className="font-semibold text-[#111110]">{normalized.executionVelocity.toFixed(2)}</span>·Vel +{" "}
+          <span className="font-semibold text-[#111110]">{normalized.evidenceStrength.toFixed(2)}</span>·Evid +{" "}
+          <span className="font-semibold text-[#B91C1C]">0.65·NoisePenalty</span>
         </div>
       </section>
 
       {/* Debate Prompt Inspector */}
-      <section className="rounded-lg border border-white/[0.07] bg-[#0f1011] overflow-hidden">
-        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-white/[0.06] px-5 py-3.5">
+      <section className="rounded-[6px] border border-[#E5E2DC] bg-[#FFFFFF] overflow-hidden">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#E5E2DC] bg-[#F3F2EE] px-5 py-3.5">
           <div className="flex items-center gap-2">
-            <Terminal className="h-4 w-4 text-[#38bdf8]" />
+            <Terminal className="h-4 w-4 text-[#57534E]" />
             <div>
-              <h2 className="text-sm font-medium text-[#f7f8f8]">
+              <h2 className="font-display text-[17px] font-medium text-[#111110]">
                 3-Agent &amp; Judge Prompt Inspector
               </h2>
-              <p className="text-xs text-[#8a8f98]">
+              <p className="text-xs text-[#57534E]">
                 Exact system mandates executed in Nodes 4–6, plus optional workspace-level directive overrides.
               </p>
             </div>
           </div>
 
-          <div className="inline-flex rounded-md border border-white/[0.07] bg-[#08090a] p-0.5 text-xs">
+          <div className="inline-flex rounded-[6px] border border-[#E5E2DC] bg-[#FFFFFF] p-0.5 text-xs">
             {(["offense", "defense", "fieldReality", "judge"] as const).map((id) => (
               <button
                 key={id}
                 type="button"
                 onClick={() => setActiveAgent(id)}
-                className={`rounded px-2.5 py-1 font-medium transition ${
+                className={`rounded-[4px] px-2.5 py-1 font-medium transition ${
                   activeAgent === id
-                    ? "bg-[#222428] text-[#f7f8f8]"
-                    : "text-[#8a8f98] hover:text-[#d0d6e0]"
+                    ? "bg-[#111110] text-[#FFFFFF]"
+                    : "text-[#57534E] hover:text-[#111110]"
                 }`}
               >
                 {id === "offense"
@@ -273,20 +277,20 @@ export function CalibrationView({
         <div className="p-5 space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div>
-              <div className="text-sm font-medium text-[#f7f8f8]">{promptSpec.title}</div>
-              <div className="text-xs text-[#8a8f98]">{promptSpec.objective}</div>
+              <div className="text-sm font-semibold text-[#111110]">{promptSpec.title}</div>
+              <div className="text-xs text-[#57534E]">{promptSpec.objective}</div>
             </div>
-            <span className="rounded border border-white/[0.07] bg-[#191a1b] px-2 py-0.5 font-mono text-[10px] text-[#8a8f98]">
+            <span className="rounded-[4px] border border-[#E5E2DC] bg-[#FAFAF7] px-2 py-0.5 font-mono text-[10px] text-[#57534E]">
               {promptSpec.role}
             </span>
           </div>
 
-          <pre className="rounded-md border border-white/[0.06] bg-[#08090a] p-4 font-mono text-[11.5px] text-[#d0d6e0] whitespace-pre-wrap leading-relaxed">
+          <pre className="rounded-[6px] border border-[#E5E2DC] bg-[#F3F2EE] p-4 font-mono text-[11.5px] text-[#111110] whitespace-pre-wrap leading-relaxed">
             {promptSpec.systemPrompt}
           </pre>
 
           <div>
-            <label className="block text-[11px] font-medium text-[#8a8f98] mb-1.5">
+            <label className="block font-mono text-[10px] uppercase text-[#57534E] mb-1.5">
               Optional Custom Directive Appendix for {promptSpec.title} (forwarded to live LLM providers)
             </label>
             <textarea
@@ -299,7 +303,7 @@ export function CalibrationView({
                 }))
               }
               placeholder="e.g. Never recommend discounting below $49/seat; emphasize SOC 2 Type II readiness in EMEA."
-              className="w-full rounded-md border border-white/[0.07] bg-[#191a1b] px-3 py-2 text-xs text-[#f7f8f8] placeholder-[#62666d] focus:border-[#0ea5e9] focus:outline-none"
+              className="w-full rounded-[6px] border border-[#E5E2DC] bg-[#FAFAF7] px-3 py-2 text-xs text-[#111110] placeholder-[#78716C] focus:border-[#C2410C] focus:bg-[#FFFFFF] focus:outline-none"
             />
           </div>
         </div>

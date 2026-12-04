@@ -3,47 +3,46 @@
 @tailwind utilities;
 
 :root {
-  --font-jakarta: "Plus Jakarta Sans", var(--font-inter), system-ui, sans-serif;
+  --font-display: "Newsreader", Georgia, Cambria, "Times New Roman", serif;
+  --font-sans: "Geist", "IBM Plex Sans", -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+
+  --sl-paper: #fafaf7;
+  --sl-sheet: #ffffff;
+  --sl-inset: #f3f2ee;
+  --sl-ink: #111110;
+  --sl-ink-secondary: #57534e;
+  --sl-ink-muted: #78716c;
+  --sl-rule: #e5e2dc;
+  --sl-accent: #c2410c;
+  --sl-accent-hover: #9a3412;
 }
 
 @layer base {
   html {
-    background-color: #060a18;
-    color: #f8fafc;
-    font-feature-settings: "cv01", "ss03";
+    background-color: #fafaf7;
+    color: #111110;
   }
 
   body {
-    background-color: #060a18;
-    background-image:
-      radial-gradient(
-        ellipse 80% 45% at 50% -10%,
-        rgba(56, 189, 248, 0.12),
-        rgba(245, 158, 11, 0.05),
-        transparent
-      ),
-      radial-gradient(
-        ellipse 60% 35% at 85% 8%,
-        rgba(167, 139, 250, 0.06),
-        transparent
-      );
-    background-attachment: fixed;
-    color: #f8fafc;
-    font-family: var(--font-inter), system-ui, -apple-system, sans-serif;
+    background-color: #fafaf7;
+    color: #111110;
+    font-family: var(--font-sans);
     font-feature-settings: "cv01", "ss03";
   }
 
   h1,
   h2,
-  h3,
   .font-display {
-    font-family: var(--font-jakarta), var(--font-inter), system-ui, sans-serif;
+    font-family: var(--font-display);
+    letter-spacing: -0.02em;
+    line-height: 1.15;
   }
 
   code,
   pre,
   .font-mono {
-    font-family: var(--font-jetbrains-mono), ui-monospace, SFMono-Regular, monospace;
+    font-family: var(--font-mono);
     font-variant-numeric: tabular-nums;
   }
 }
@@ -53,28 +52,28 @@
 }
 
 .hairline-border {
-  border-color: #1e2b4d;
+  border-color: #e5e2dc;
 }
 
 .hairline-border-subtle {
-  border-color: rgba(30, 43, 77, 0.65);
+  border-color: #edeae4;
 }
 
-/* Sapphire & Gold scrollbars */
+/* Swiss Editorial Paper & Ink scrollbars */
 ::-webkit-scrollbar {
   width: 6px;
   height: 6px;
 }
 
 ::-webkit-scrollbar-track {
-  background: #060a18;
+  background: #fafaf7;
 }
 
 ::-webkit-scrollbar-thumb {
-  background: rgba(56, 189, 248, 0.24);
+  background: #d6d3cd;
   border-radius: 3px;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: rgba(245, 158, 11, 0.45);
+  background: #c2410c;
 }

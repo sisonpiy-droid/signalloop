@@ -332,29 +332,29 @@ export function StrategyCharts({ result, variant = "full" }: StrategyChartsProps
   const scenarioPalette = (idx: number, recommended: boolean) => {
     if (recommended) {
       return {
-        fill: "url(#sl-gold-bar)",
-        solid: "#F59E0B",
-        text: "#FBBF24",
+        fill: "#C2410C",
+        solid: "#C2410C",
+        text: "#C2410C",
       };
     }
     if (idx === 0) {
       return {
-        fill: "url(#sl-rose-bar)",
-        solid: "#FB7185",
-        text: "#FDA4AF",
+        fill: "#111110",
+        solid: "#111110",
+        text: "#111110",
       };
     }
     if (idx === 1) {
       return {
-        fill: "url(#sl-cyan-bar)",
-        solid: "#38BDF8",
-        text: "#7DD3FC",
+        fill: "#57534E",
+        solid: "#57534E",
+        text: "#57534E",
       };
     }
     return {
-      fill: "url(#sl-violet-bar)",
-      solid: "#A78BFA",
-      text: "#C4B5FD",
+      fill: "#A8A29E",
+      solid: "#A8A29E",
+      text: "#57534E",
     };
   };
 
@@ -363,20 +363,20 @@ export function StrategyCharts({ result, variant = "full" }: StrategyChartsProps
       {/* Row 1: Threat Radar + 90-Day Multi-Scenario Projection */}
       <div className="grid grid-cols-1 xl:grid-cols-12 gap-4">
         {/* 1. Competitive Threat Radar (5-Axis SVG Polygon) */}
-        <section className="xl:col-span-5 rounded-xl border border-[#1E2B4D] bg-[#0C1226]/90 backdrop-blur-md p-5 flex flex-col justify-between shadow-[0_12px_40px_-24px_rgba(56,189,248,0.35)]">
-          <div className="flex items-start justify-between gap-2 pb-3 border-b border-[#1E2B4D]/80">
+        <section className="xl:col-span-5 rounded-[6px] border border-[#E5E2DC] bg-[#FFFFFF] p-5 flex flex-col justify-between">
+          <div className="flex items-start justify-between gap-2 pb-3 border-b border-[#E5E2DC]">
             <div>
               <div className="flex items-center gap-2">
-                <RadarIcon className="h-4 w-4 text-[#38BDF8]" />
-                <h2 className="font-display text-sm font-semibold text-[#F8FAFC]">
+                <RadarIcon className="h-4 w-4 text-[#57534E]" />
+                <h2 className="font-display text-[17px] font-medium text-[#111110]">
                   Competitive Threat Radar
                 </h2>
               </div>
-              <p className="text-[11.5px] text-[#7C8DB5] mt-0.5">
+              <p className="text-[11.5px] text-[#57534E] mt-0.5">
                 5-axis vector intensity across active market signals
               </p>
             </div>
-            <span className="rounded-md border border-[#F59E0B]/35 bg-[#F59E0B]/10 px-2 py-0.5 font-mono text-[10px] font-semibold text-[#FBBF24] tabular-nums shrink-0">
+            <span className="rounded-[4px] border border-[#FED7AA] bg-[#FFF7ED] px-2 py-0.5 font-mono text-[10px] font-semibold text-[#C2410C] tabular-nums shrink-0">
               INDEX {result.headlinePattern.threatScore}/100
             </span>
           </div>
@@ -388,24 +388,6 @@ export function StrategyCharts({ result, variant = "full" }: StrategyChartsProps
               role="img"
               aria-label="5-Axis Competitive Threat Radar Chart"
             >
-              <defs>
-                <linearGradient id="sl-radar-fill" x1="0%" y1="0%" x2="100%" y2="100%">
-                  <stop offset="0%" stopColor="#38BDF8" stopOpacity="0.34" />
-                  <stop offset="100%" stopColor="#F59E0B" stopOpacity="0.28" />
-                </linearGradient>
-                <linearGradient id="sl-radar-stroke" x1="0%" y1="0%" x2="100%" y2="100%">
-                  <stop offset="0%" stopColor="#38BDF8" />
-                  <stop offset="100%" stopColor="#FBBF24" />
-                </linearGradient>
-                <filter id="sl-glow" x="-40%" y="-40%" width="180%" height="180%">
-                  <feGaussianBlur stdDeviation="2.5" result="blur" />
-                  <feMerge>
-                    <feMergeNode in="blur" />
-                    <feMergeNode in="SourceGraphic" />
-                  </feMerge>
-                </filter>
-              </defs>
-
               {/* Concentric pentagon rings */}
               {gridRings.map((ring) => {
                 const r = (ring / 100) * radarMaxR;
@@ -419,15 +401,15 @@ export function StrategyCharts({ result, variant = "full" }: StrategyChartsProps
                   <g key={ring}>
                     <polygon
                       points={pts}
-                      fill={ring === 100 ? "rgba(8,14,32,0.55)" : "none"}
-                      stroke={ring === 100 ? "#24345C" : "rgba(30,43,77,0.8)"}
-                      strokeWidth={ring === 100 ? "1.2" : "0.9"}
+                      fill={ring === 100 ? "#FAFAF7" : "none"}
+                      stroke={ring === 100 ? "#D6D3CD" : "#E5E2DC"}
+                      strokeWidth={ring === 100 ? "1.1" : "0.9"}
                       strokeDasharray={ring === 50 ? "3,3" : undefined}
                     />
                     <text
                       x={radarCx + 4}
                       y={radarCy - r + 3}
-                      fill="#53648E"
+                      fill="#78716C"
                       fontSize="8"
                     >
                       {ring}
@@ -446,42 +428,34 @@ export function StrategyCharts({ result, variant = "full" }: StrategyChartsProps
                     y1={radarCy}
                     x2={end.x}
                     y2={end.y}
-                    stroke="#1E2B4D"
+                    stroke="#E5E2DC"
                     strokeWidth="1"
                   />
                 );
               })}
 
-              {/* Animated Data Polygon + Vertices */}
+              {/* Data Polygon + Vertices */}
               <g ref={radarPolyRef}>
                 <polygon
                   points={polygonPoints}
-                  fill="url(#sl-radar-fill)"
-                  stroke="url(#sl-radar-stroke)"
-                  strokeWidth="2.2"
+                  fill="rgba(194,65,12,0.12)"
+                  stroke="#C2410C"
+                  strokeWidth="2"
                   strokeLinejoin="round"
-                  filter="url(#sl-glow)"
                 />
                 {dataVertices.map((pt, idx) => {
                   const score = radarAxes[idx].score;
                   const isHigh = score >= 75;
                   return (
-                    <g key={radarAxes[idx].key}>
-                      <circle
-                        cx={pt.x}
-                        cy={pt.y}
-                        r="7"
-                        fill={isHigh ? "rgba(245,158,11,0.2)" : "rgba(56,189,248,0.2)"}
-                      />
-                      <circle
-                        cx={pt.x}
-                        cy={pt.y}
-                        r="3.8"
-                        fill={isHigh ? "#FBBF24" : "#38BDF8"}
-                        stroke="#060A18"
-                        strokeWidth="1.4"
-                      />
-                    </g>
+                    <circle
+                      key={radarAxes[idx].key}
+                      cx={pt.x}
+                      cy={pt.y}
+                      r="3.8"
+                      fill={isHigh ? "#C2410C" : "#111110"}
+                      stroke="#FFFFFF"
+                      strokeWidth="1.5"
+                    />
                   );
                 })}
               </g>
@@ -508,7 +482,7 @@ export function StrategyCharts({ result, variant = "full" }: StrategyChartsProps
                     <text
                       x={labelPt.x}
                       y={labelPt.y + dyAdjust}
-                      fill="#CBD5E1"
+                      fill="#57534E"
                       fontSize="9.5"
                       fontWeight="500"
                       textAnchor={anchor}
@@ -518,7 +492,7 @@ export function StrategyCharts({ result, variant = "full" }: StrategyChartsProps
                     <text
                       x={labelPt.x}
                       y={labelPt.y + dyAdjust + 12}
-                      fill={axis.score >= 75 ? "#FBBF24" : "#38BDF8"}
+                      fill={axis.score >= 75 ? "#C2410C" : "#111110"}
                       fontSize="9.5"
                       fontWeight="600"
                       textAnchor={anchor}
@@ -531,53 +505,53 @@ export function StrategyCharts({ result, variant = "full" }: StrategyChartsProps
             </svg>
           </div>
 
-          <div className="pt-2.5 border-t border-[#1E2B4D]/80 flex flex-wrap items-center justify-between gap-2 font-mono text-[10px] text-[#7C8DB5]">
+          <div className="pt-2.5 border-t border-[#E5E2DC] flex flex-wrap items-center justify-between gap-2 font-mono text-[10px] text-[#78716C]">
             <span className="inline-flex items-center gap-1.5">
-              <span className="h-2 w-2 rounded-full bg-[#FBBF24]" />
+              <span className="h-2 w-2 rounded-full bg-[#C2410C]" />
               Peak Vector:{" "}
-              <strong className="text-[#F8FAFC]">
+              <strong className="text-[#111110]">
                 {[...radarAxes].sort((a, b) => b.score - a.score)[0]?.label}
               </strong>
             </span>
-            <span className="text-[#38BDF8]">
+            <span className="text-[#57534E]">
               {result.headlinePattern.archetype.replace(/-/g, " ").toUpperCase()}
             </span>
           </div>
         </section>
 
         {/* 2. 90-Day Multi-Scenario Grouped Projection Chart */}
-        <section className="xl:col-span-7 rounded-xl border border-[#1E2B4D] bg-[#0C1226]/90 backdrop-blur-md p-5 flex flex-col justify-between shadow-[0_12px_40px_-24px_rgba(245,158,11,0.28)]">
-          <div className="flex flex-wrap items-start justify-between gap-3 pb-3 border-b border-[#1E2B4D]/80">
+        <section className="xl:col-span-7 rounded-[6px] border border-[#E5E2DC] bg-[#FFFFFF] p-5 flex flex-col justify-between">
+          <div className="flex flex-wrap items-start justify-between gap-3 pb-3 border-b border-[#E5E2DC]">
             <div>
               <div className="flex items-center gap-2">
-                <BarChart3 className="h-4 w-4 text-[#FBBF24]" />
-                <h2 className="font-display text-sm font-semibold text-[#F8FAFC]">
+                <BarChart3 className="h-4 w-4 text-[#57534E]" />
+                <h2 className="font-display text-[17px] font-medium text-[#111110]">
                   90-Day Multi-Scenario Trajectory Matrix
                 </h2>
               </div>
-              <p className="text-[11.5px] text-[#7C8DB5] mt-0.5">
+              <p className="text-[11.5px] text-[#57534E] mt-0.5">
                 Live comparison across ARR Lift, Win-Rate Shift, CAC Delta &amp; Runway Risk — updates with What-If controls
               </p>
             </div>
 
-            <div className="flex flex-wrap items-center gap-2.5 font-mono text-[10px]">
+            <div className="flex flex-wrap items-center gap-2 font-mono text-[10px]">
               {scenarios.map((sc, idx) => {
                 const pal = scenarioPalette(idx, sc.recommended);
                 return (
                   <span
                     key={sc.id}
-                    className={`inline-flex items-center gap-1.5 rounded-md border px-2 py-0.5 ${
+                    className={`inline-flex items-center gap-1.5 rounded-[4px] border px-2 py-0.5 ${
                       sc.recommended
-                        ? "border-[#F59E0B]/45 bg-[#F59E0B]/12 text-[#FBBF24]"
-                        : "border-[#1E2B4D] bg-[#080E20] text-[#CBD5E1]"
+                        ? "border-[#FED7AA] bg-[#FFF7ED] text-[#C2410C] font-semibold"
+                        : "border-[#E5E2DC] bg-[#FAFAF7] text-[#57534E]"
                     }`}
                   >
                     <span
-                      className="h-2 w-2 rounded-sm"
+                      className="h-2 w-2 rounded-[2px]"
                       style={{ backgroundColor: pal.solid }}
                     />
                     {sc.label}
-                    {sc.recommended ? " ★" : ""}
+                    {sc.recommended ? " (REC)" : ""}
                   </span>
                 );
               })}
@@ -591,25 +565,6 @@ export function StrategyCharts({ result, variant = "full" }: StrategyChartsProps
               role="img"
               aria-label="90-Day Multi-Scenario Grouped Projection Chart"
             >
-              <defs>
-                <linearGradient id="sl-gold-bar" x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="0%" stopColor="#FBBF24" />
-                  <stop offset="100%" stopColor="#D97706" stopOpacity="0.85" />
-                </linearGradient>
-                <linearGradient id="sl-cyan-bar" x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="0%" stopColor="#38BDF8" />
-                  <stop offset="100%" stopColor="#0284C7" stopOpacity="0.8" />
-                </linearGradient>
-                <linearGradient id="sl-violet-bar" x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="0%" stopColor="#A78BFA" />
-                  <stop offset="100%" stopColor="#7C3AED" stopOpacity="0.8" />
-                </linearGradient>
-                <linearGradient id="sl-rose-bar" x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="0%" stopColor="#FB7185" />
-                  <stop offset="100%" stopColor="#E11D48" stopOpacity="0.8" />
-                </linearGradient>
-              </defs>
-
               {/* Horizontal gridlines */}
               {[0, 25, 50, 75, 100].map((pct) => {
                 const y = 198 - (pct / 100) * 158;
@@ -620,8 +575,8 @@ export function StrategyCharts({ result, variant = "full" }: StrategyChartsProps
                       y1={y}
                       x2="604"
                       y2={y}
-                      stroke={pct === 0 ? "#2A3B66" : "rgba(30,43,77,0.75)"}
-                      strokeWidth={pct === 0 ? "1.2" : "1"}
+                      stroke={pct === 0 ? "#D6D3CD" : "#EDEAE4"}
+                      strokeWidth={pct === 0 ? "1.1" : "0.9"}
                       strokeDasharray={pct === 0 ? undefined : "3,4"}
                     />
                   </g>
@@ -637,15 +592,14 @@ export function StrategyCharts({ result, variant = "full" }: StrategyChartsProps
 
                   return (
                     <g key={metric.key}>
-                      {/* Subtle metric backdrop pill */}
                       <rect
                         x={clusterX - 6}
                         y="26"
                         width={barW * 3 + gap * 2 + 12}
                         height="172"
-                        rx="8"
-                        fill="rgba(8,14,32,0.45)"
-                        stroke="rgba(30,43,77,0.55)"
+                        rx="4"
+                        fill="#FAFAF7"
+                        stroke="#E5E2DC"
                         strokeWidth="1"
                       />
 
@@ -665,10 +619,8 @@ export function StrategyCharts({ result, variant = "full" }: StrategyChartsProps
                               y={y}
                               width={barW}
                               height={normH}
-                              rx="4"
+                              rx="2"
                               fill={pal.fill}
-                              stroke={sc.recommended ? "#FDE68A" : "transparent"}
-                              strokeWidth={sc.recommended ? "1" : "0"}
                             />
                             <text
                               x={x + barW / 2}
@@ -684,11 +636,10 @@ export function StrategyCharts({ result, variant = "full" }: StrategyChartsProps
                         );
                       })}
 
-                      {/* Cluster X-axis title */}
                       <text
                         x={clusterX + (barW * 3 + gap * 2) / 2}
                         y="220"
-                        fill="#F8FAFC"
+                        fill="#111110"
                         fontSize="11"
                         fontWeight="600"
                         textAnchor="middle"
@@ -698,7 +649,7 @@ export function StrategyCharts({ result, variant = "full" }: StrategyChartsProps
                       <text
                         x={clusterX + (barW * 3 + gap * 2) / 2}
                         y="235"
-                        fill="#7C8DB5"
+                        fill="#78716C"
                         fontSize="8.5"
                         textAnchor="middle"
                       >
@@ -715,16 +666,16 @@ export function StrategyCharts({ result, variant = "full" }: StrategyChartsProps
             </svg>
           </div>
 
-          <div className="pt-2.5 border-t border-[#1E2B4D]/80 flex flex-wrap items-center justify-between gap-2 font-mono text-[10px] text-[#7C8DB5] tabular-nums">
+          <div className="pt-2.5 border-t border-[#E5E2DC] flex flex-wrap items-center justify-between gap-2 font-mono text-[10px] text-[#78716C] tabular-nums">
             <span className="inline-flex items-center gap-1.5">
-              <Activity className="h-3 w-3 text-[#FBBF24]" />
-              Constraints: <strong className="text-[#F8FAFC]">{result.constraints.stage}</strong> ·{" "}
-              <strong className="text-[#38BDF8]">{result.constraints.priority}</strong> ·{" "}
-              <strong className="text-[#FBBF24]">{result.constraints.runwayMonths}m runway</strong>
+              <Activity className="h-3 w-3 text-[#C2410C]" />
+              Constraints: <strong className="text-[#111110]">{result.constraints.stage}</strong> ·{" "}
+              <strong className="text-[#111110]">{result.constraints.priority}</strong> ·{" "}
+              <strong className="text-[#C2410C]">{result.constraints.runwayMonths}m runway</strong>
             </span>
             <span>
               Recommended Payback:{" "}
-              <strong className="text-[#34D399]">
+              <strong className="text-[#166534]">
                 {scenarios.find((s) => s.recommended)?.paybackMonths ?? scenarios[1]?.paybackMonths}m
               </strong>
             </span>
@@ -734,35 +685,35 @@ export function StrategyCharts({ result, variant = "full" }: StrategyChartsProps
 
       {/* Row 2 (Full Mode Only): 4-Factor Signal Attribution Stacked Breakdown Chart */}
       {variant === "full" && attributionRows.length > 0 && (
-        <section className="rounded-xl border border-[#1E2B4D] bg-[#0C1226]/90 backdrop-blur-md p-5 space-y-4 shadow-[0_12px_40px_-24px_rgba(167,139,250,0.3)]">
-          <div className="flex flex-wrap items-start justify-between gap-3 pb-3 border-b border-[#1E2B4D]/80">
+        <section className="rounded-[6px] border border-[#E5E2DC] bg-[#FFFFFF] p-5 space-y-4">
+          <div className="flex flex-wrap items-start justify-between gap-3 pb-3 border-b border-[#E5E2DC]">
             <div>
               <div className="flex items-center gap-2">
-                <Layers className="h-4 w-4 text-[#A78BFA]" />
-                <h2 className="font-display text-sm font-semibold text-[#F8FAFC]">
+                <Layers className="h-4 w-4 text-[#57534E]" />
+                <h2 className="font-display text-[17px] font-medium text-[#111110]">
                   4-Factor Signal Attribution Stacked Breakdown
                 </h2>
               </div>
-              <p className="text-[11.5px] text-[#7C8DB5] mt-0.5">
+              <p className="text-[11.5px] text-[#57534E] mt-0.5">
                 Weighted factor contribution across top material signals vs. filtered cosmetic PR noise (signal gate = 55)
               </p>
             </div>
 
-            <div className="flex flex-wrap items-center gap-3 font-mono text-[10px] text-[#CBD5E1]">
+            <div className="flex flex-wrap items-center gap-3 font-mono text-[10px] text-[#57534E]">
               <span className="inline-flex items-center gap-1.5">
-                <span className="h-2.5 w-2.5 rounded-sm bg-[#F59E0B]" />
+                <span className="h-2.5 w-2.5 rounded-[2px] bg-[#C2410C]" />
                 Revenue ({Math.round(result.appliedWeights.revenueImpact * 100)}%)
               </span>
               <span className="inline-flex items-center gap-1.5">
-                <span className="h-2.5 w-2.5 rounded-sm bg-[#A78BFA]" />
+                <span className="h-2.5 w-2.5 rounded-[2px] bg-[#111110]" />
                 Moat ({Math.round(result.appliedWeights.moatThreat * 100)}%)
               </span>
               <span className="inline-flex items-center gap-1.5">
-                <span className="h-2.5 w-2.5 rounded-sm bg-[#38BDF8]" />
+                <span className="h-2.5 w-2.5 rounded-[2px] bg-[#78716C]" />
                 Velocity ({Math.round(result.appliedWeights.executionVelocity * 100)}%)
               </span>
               <span className="inline-flex items-center gap-1.5">
-                <span className="h-2.5 w-2.5 rounded-sm bg-[#34D399]" />
+                <span className="h-2.5 w-2.5 rounded-[2px] bg-[#166534]" />
                 Evidence ({Math.round(result.appliedWeights.evidenceStrength * 100)}%)
               </span>
             </div>
@@ -775,7 +726,6 @@ export function StrategyCharts({ result, variant = "full" }: StrategyChartsProps
               role="img"
               aria-label="4-Factor Signal Attribution Stacked Breakdown Chart"
             >
-              {/* Scale gridlines (0, 25, 55 threshold, 75, 100) */}
               {[0, 25, 55, 75, 100].map((tick) => {
                 const chartLeft = 250;
                 const chartWidth = 590;
@@ -790,14 +740,14 @@ export function StrategyCharts({ result, variant = "full" }: StrategyChartsProps
                       y1="14"
                       x2={x}
                       y2={chartBottom}
-                      stroke={isThreshold ? "#FB7185" : "rgba(30,43,77,0.85)"}
-                      strokeWidth={isThreshold ? "1.4" : "1"}
+                      stroke={isThreshold ? "#B91C1C" : "#E5E2DC"}
+                      strokeWidth={isThreshold ? "1.3" : "1"}
                       strokeDasharray={isThreshold ? "4,3" : "2,4"}
                     />
                     <text
                       x={x}
                       y={chartBottom + 16}
-                      fill={isThreshold ? "#FB7185" : "#53648E"}
+                      fill={isThreshold ? "#B91C1C" : "#78716C"}
                       fontSize="9"
                       fontWeight={isThreshold ? "600" : "400"}
                       textAnchor="middle"
@@ -808,7 +758,6 @@ export function StrategyCharts({ result, variant = "full" }: StrategyChartsProps
                 );
               })}
 
-              {/* Stacked horizontal bars */}
               <g ref={attrBarsRef}>
                 {attributionRows.map((row, idx) => {
                   const chartLeft = 250;
@@ -825,11 +774,10 @@ export function StrategyCharts({ result, variant = "full" }: StrategyChartsProps
 
                   return (
                     <g key={row.id}>
-                      {/* Row label */}
                       <text
                         x="238"
                         y={y + 13}
-                        fill={row.isNoise ? "#FB7185" : "#F8FAFC"}
+                        fill={row.isNoise ? "#B91C1C" : "#111110"}
                         fontSize="10.5"
                         fontWeight={row.isNoise ? "500" : "600"}
                         textAnchor="end"
@@ -837,57 +785,54 @@ export function StrategyCharts({ result, variant = "full" }: StrategyChartsProps
                         {row.shortLabel}
                       </text>
 
-                      {/* Background track */}
                       <rect
                         x={chartLeft}
                         y={y}
                         width={chartWidth}
                         height={barH}
-                        rx="4"
-                        fill={row.isNoise ? "rgba(251,113,133,0.08)" : "rgba(8,14,32,0.75)"}
-                        stroke={row.isNoise ? "rgba(251,113,133,0.3)" : "#1E2B4D"}
+                        rx="3"
+                        fill={row.isNoise ? "#FEF2F2" : "#F3F2EE"}
+                        stroke={row.isNoise ? "#FECACA" : "#E5E2DC"}
                         strokeWidth="1"
                       />
 
-                      {/* Animated 4-segment stacked bar */}
                       <g className="attr-row-group" opacity={row.isNoise ? 0.65 : 1}>
                         <rect
                           x={chartLeft}
                           y={y + 1}
                           width={Math.max(0, wRev)}
                           height={barH - 2}
-                          rx="3"
-                          fill="#F59E0B"
+                          rx="2"
+                          fill="#C2410C"
                         />
                         <rect
                           x={chartLeft + wRev}
                           y={y + 1}
                           width={Math.max(0, wMoat)}
                           height={barH - 2}
-                          fill="#A78BFA"
+                          fill="#111110"
                         />
                         <rect
                           x={chartLeft + wRev + wMoat}
                           y={y + 1}
                           width={Math.max(0, wVel)}
                           height={barH - 2}
-                          fill="#38BDF8"
+                          fill="#78716C"
                         />
                         <rect
                           x={chartLeft + wRev + wMoat + wVel}
                           y={y + 1}
                           width={Math.max(0, wEvid)}
                           height={barH - 2}
-                          rx="3"
-                          fill="#34D399"
+                          rx="2"
+                          fill="#166534"
                         />
                       </g>
 
-                      {/* Right score badge */}
                       <text
                         x={chartLeft + chartWidth + 14}
                         y={y + 13.5}
-                        fill={row.isNoise ? "#FB7185" : "#FBBF24"}
+                        fill={row.isNoise ? "#B91C1C" : "#111110"}
                         fontSize="11"
                         fontWeight="700"
                       >

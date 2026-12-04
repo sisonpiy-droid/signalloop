@@ -9,6 +9,7 @@ import {
   Bookmark,
   Building2,
   Check,
+  ChevronDown,
   Cpu,
   Download,
   FileInput,
@@ -81,15 +82,15 @@ import {
 import type { UxLayer } from "@/lib/platform/types";
 
 const SIGNALLOOP_PLATFORM_THEME: PlatformTheme = {
-  mode: "dark",
-  accentBg: "bg-gradient-to-r from-[#F59E0B] to-[#FBBF24]",
-  accentText: "text-[#060A18]",
-  accentBorder: "border-[#F59E0B]/50",
-  panelBg: "bg-[#080D1F]/95",
-  cardBg: "bg-[#0C1226]",
-  borderColor: "border-[#1E2B4D]",
-  primaryText: "text-[#F8FAFC]",
-  mutedText: "text-[#7C8DB5]",
+  mode: "light",
+  accentBg: "bg-[#C2410C] hover:bg-[#9A3412]",
+  accentText: "text-[#FFFFFF]",
+  accentBorder: "border-[#C2410C]",
+  panelBg: "bg-[#FFFFFF]",
+  cardBg: "bg-[#FAFAF7]",
+  borderColor: "border-[#E5E2DC]",
+  primaryText: "text-[#111110]",
+  mutedText: "text-[#57534E]",
 };
 
 interface SignalLoopAppProps {
@@ -99,23 +100,34 @@ interface SignalLoopAppProps {
 
 type WarRoomDrilldown = "overview" | "charts" | "telemetry" | "signals" | "debate" | "artifacts";
 
-const NAV_TABS: Array<{
+const PRIMARY_NAV_TABS: Array<{
   id: AppViewId;
   label: string;
   icon: React.ComponentType<{ className?: string }>;
 }> = [
-  { id: "command-centre", label: "Command Centre", icon: Radar },
-  { id: "competitors", label: "Competitors & Matrix", icon: Globe },
-  { id: "battlecards", label: "Battlecards & Digest", icon: Bookmark },
+  { id: "command-centre", label: "Desk", icon: Radar },
+  { id: "competitors", label: "Competitors", icon: Globe },
+  { id: "battlecards", label: "Battlecards", icon: Bookmark },
   { id: "war-room", label: "War Room", icon: Activity },
-  { id: "strategy-ops", label: "Win-Loss & Experiments", icon: FlaskConical },
-  { id: "ingest", label: "Ingest Intel", icon: FileInput },
+  { id: "strategy-ops", label: "Win-Loss", icon: FlaskConical },
+  { id: "ingest", label: "Ingest", icon: FileInput },
   { id: "integrations", label: "Integrations", icon: Webhook },
+];
+
+const SECONDARY_NAV_TABS: Array<{
+  id: AppViewId;
+  label: string;
+  icon: React.ComponentType<{ className?: string }>;
+}> = [
+  { id: "watchlist", label: "Live Watchlist", icon: Globe },
   { id: "calibration", label: "Calibration", icon: Sliders },
-  { id: "evals", label: "Evals", icon: BarChart3 },
+  { id: "evals", label: "Research & Evals", icon: BarChart3 },
   { id: "architecture", label: "Architecture", icon: Network },
+  { id: "guide", label: "Methodology", icon: BookOpen },
   { id: "settings", label: "Settings", icon: Settings },
 ];
+
+const NAV_TABS = [...PRIMARY_NAV_TABS, ...SECONDARY_NAV_TABS];
 
 export function SignalLoopApp({
   initialResult,
@@ -127,6 +139,7 @@ export function SignalLoopApp({
   const [tenantRefreshKey, setTenantRefreshKey] = useState(0);
   const [settingsTab, setSettingsTab] = useState<"models" | "workspace" | "reports">("models");
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [toolsMenuOpen, setToolsMenuOpen] = useState(false);
   const [cmdOpen, setCmdOpen] = useState(false);
 
   const [selectedPresetId, setSelectedPresetId] = useState(initialPresetId || "custom");
@@ -178,19 +191,19 @@ export function SignalLoopApp({
     setWorkspaceHydrated(true);
   }, []);
 
-  // GSAP subtle editorial fade-in on view/tab transition
+  // Keep canvas immediately crisp at full opacity on view transitions (zero dim opacity traps)
   useEffect(() => {
+    setToolsMenuOpen(false);
     if (prefersReducedMotion() || !mainCanvasRef.current) return;
     const ctx = gsap.context(() => {
       gsap.fromTo(
         mainCanvasRef.current,
-        { opacity: 0.2, y: 10 },
+        { y: 4 },
         {
-          opacity: 1,
           y: 0,
-          duration: 0.36,
+          duration: 0.22,
           ease: "power2.out",
-          clearProps: "transform,opacity",
+          clearProps: "transform",
         }
       );
     }, mainCanvasRef);
@@ -638,16 +651,18 @@ export function SignalLoopApp({
   const highlightedSignalIds = new Set(activePattern?.supportingSignalIds ?? []);
 
   const urgencyDot = (u: ScoredSignal["urgency"]) => {
-    if (u === "High") return "bg-[#FB7185]";
-    if (u === "Med") return "bg-[#F59E0B]";
-    return "bg-[#53648E]";
+    if (u === "High") return "bg-[#B91C1C]";
+    if (u === "Med") return "bg-[#B45309]";
+    return "bg-[#78716C]";
   };
 
   const activeEngineLabel =
     result.mode === "live-llm" ? result.providerUsed : "Local Engine V3";
 
+  const activeSecondaryTab = SECONDARY_NAV_TABS.find((t) => t.id === activeView);
+
   return (
-    <div className="min-h-screen text-[#F8FAFC] flex flex-col">
+    <div className="min-h-screen bg-[#FAFAF7] text-[#111110] flex flex-col overflow-x-hidden">
       {/* Mobile Slide-Over Navigation Drawer (< lg) */}
       <div
         className={`fixed inset-0 z-50 lg:hidden transition-opacity duration-200 ${
@@ -656,85 +671,64 @@ export function SignalLoopApp({
         aria-hidden={!mobileMenuOpen}
       >
         <div
-          className="absolute inset-0 bg-[#030612]/80 backdrop-blur-sm"
+          className="absolute inset-0 bg-[#111110]/30"
           onClick={() => setMobileMenuOpen(false)}
         />
         <div
-          className={`relative w-[280px] max-w-[85vw] h-full bg-[#080D1F] border-r border-[#1E2B4D] shadow-2xl flex flex-col justify-between transition-transform duration-200 ease-out ${
+          className={`relative w-[280px] max-w-[85vw] h-full bg-[#FFFFFF] border-r border-[#E5E2DC] flex flex-col justify-between transition-transform duration-200 ease-out ${
             mobileMenuOpen ? "translate-x-0" : "-translate-x-full"
           }`}
           onClick={(e) => e.stopPropagation()}
         >
           <div className="overflow-y-auto">
             {/* Mobile Drawer Brand Header */}
-            <div className="flex items-center justify-between px-4 py-3.5 border-b border-[#1E2B4D]/80">
+            <div className="flex items-center justify-between px-4 h-[52px] border-b border-[#E5E2DC]">
               <button
                 type="button"
                 onClick={() => {
                   setActiveView("command-centre");
                   setMobileMenuOpen(false);
                 }}
-                className="flex items-center gap-2.5 text-left"
+                className="flex items-baseline gap-2 text-left"
               >
-                <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-gradient-to-br from-[#F59E0B] via-[#FBBF24] to-[#38BDF8] text-[#060A18] shadow-[0_0_20px_-4px_rgba(245,158,11,0.75)]">
-                  <Radar className="h-4 w-4" />
-                </div>
-                <div>
-                  <div className="flex items-center gap-1.5">
-                    <span className="font-display text-sm font-bold tracking-tight text-[#F8FAFC]">
-                      SignalLoop
-                    </span>
-                    <span className="rounded border border-[#F59E0B]/40 bg-[#F59E0B]/12 px-1 py-0.2 font-mono text-[9px] font-semibold text-[#FBBF24]">
-                      3.0
-                    </span>
-                  </div>
-                  <div className="font-mono text-[9.5px] text-[#7C8DB5]">
-                    STRATEGY TERMINAL
-                  </div>
-                </div>
+                <span className="font-display text-[19px] font-medium tracking-[-0.025em] text-[#111110]">
+                  SignalLoop
+                </span>
+                <span className="font-mono text-[10px] uppercase tracking-[0.08em] text-[#78716C]">
+                  DESK V3
+                </span>
               </button>
               <button
                 type="button"
                 onClick={() => setMobileMenuOpen(false)}
-                className="rounded-lg p-1.5 text-[#7C8DB5] hover:bg-[#111A36] hover:text-[#F8FAFC] transition"
+                className="rounded-[6px] p-1.5 text-[#57534E] hover:bg-[#F3F2EE] hover:text-[#111110] transition"
                 aria-label="Close navigation"
               >
                 <X className="h-4 w-4" />
               </button>
             </div>
 
-            {/* Mobile Company Badge + Market Switcher */}
-            <div className="p-3 space-y-2.5 border-b border-[#1E2B4D]/70 bg-[#060A18]/50">
+            {/* Mobile Workspace Badge */}
+            <div className="p-3 space-y-2 border-b border-[#E5E2DC] bg-[#FAFAF7]">
               <button
                 type="button"
                 onClick={openCompanyProfile}
-                className="w-full flex items-center justify-between gap-2 rounded-lg border border-[#F59E0B]/35 bg-[#0C1226] px-3 py-2 text-left hover:border-[#F59E0B]/60 transition"
+                className="w-full flex items-center justify-between gap-2 rounded-[6px] border border-[#E5E2DC] bg-[#FFFFFF] px-3 py-2 text-left hover:border-[#111110] transition"
               >
                 <div className="min-w-0">
-                  <div className="flex items-center gap-1.5 text-xs font-semibold text-[#F8FAFC] truncate">
-                    <Building2 className="h-3.5 w-3.5 text-[#FBBF24] shrink-0" />
+                  <div className="flex items-center gap-1.5 text-xs font-medium text-[#111110] truncate">
+                    <Building2 className="h-3.5 w-3.5 text-[#57534E] shrink-0" />
                     <span className="truncate">{constraints.companyName}</span>
                   </div>
-                  <div className="mt-0.5 font-mono text-[10px] text-[#7C8DB5]">
+                  <div className="mt-0.5 font-mono text-[10px] text-[#78716C]">
                     {constraints.stage} · {constraints.runwayMonths}m runway · Edit profile
                   </div>
                 </div>
               </button>
-
-              <button
-                type="button"
-                onClick={() => {
-                  setActiveView("command-centre");
-                  setMobileMenuOpen(false);
-                }}
-                className="w-full rounded-lg border border-[#1E2B4D] bg-[#0C1226] px-2.5 py-1.5 text-left text-xs text-[#38BDF8] hover:border-[#38BDF8]/50 transition"
-              >
-                Command Centre · Live Verified Intel
-              </button>
             </div>
 
             {/* Mobile Navigation Links */}
-            <nav className="p-3 space-y-1">
+            <nav className="p-3 space-y-0.5">
               {NAV_TABS.map((item) => {
                 const Icon = item.icon;
                 const active = activeView === item.id;
@@ -746,26 +740,20 @@ export function SignalLoopApp({
                       setActiveView(item.id);
                       setMobileMenuOpen(false);
                     }}
-                    className={`relative w-full flex items-center gap-2.5 rounded-lg px-3 py-2 text-[13px] font-medium transition ${
+                    className={`w-full flex items-center gap-2.5 rounded-[6px] px-3 py-2 text-[13px] font-medium transition ${
                       active
-                        ? "bg-[#111A36] text-[#F8FAFC] border border-[#2A3B66]"
-                        : "text-[#7C8DB5] hover:bg-[#0C1226] hover:text-[#F8FAFC] border border-transparent"
+                        ? "bg-[#F3F2EE] text-[#111110]"
+                        : "text-[#57534E] hover:bg-[#FAFAF7] hover:text-[#111110]"
                     }`}
                   >
-                    {active && (
-                      <span
-                        aria-hidden="true"
-                        className="absolute left-0 top-2 bottom-2 w-[3px] rounded-r bg-gradient-to-b from-[#F59E0B] to-[#38BDF8]"
-                      />
-                    )}
                     <Icon
-                      className={`h-4 w-4 shrink-0 ${
-                        active ? "text-[#FBBF24]" : "text-[#53648E]"
+                      className={`h-3.5 w-3.5 shrink-0 ${
+                        active ? "text-[#C2410C]" : "text-[#78716C]"
                       }`}
                     />
                     <span className="truncate">{item.label}</span>
                     {item.id === "watchlist" && (
-                      <span className="ml-auto rounded border border-[#1E2B4D] bg-[#060A18] px-1.5 py-0.5 font-mono text-[10px] text-[#38BDF8]">
+                      <span className="ml-auto rounded-[4px] border border-[#E5E2DC] bg-[#FFFFFF] px-1.5 py-0.5 font-mono text-[10px] text-[#57534E] tabular-nums">
                         {workspace.watchlist.length}
                       </span>
                     )}
@@ -775,8 +763,8 @@ export function SignalLoopApp({
             </nav>
           </div>
 
-          {/* Drawer Footer: Model Engine + Save Run */}
-          <div className="border-t border-[#1E2B4D]/80 p-3 space-y-2 bg-[#060A18]/60">
+          {/* Drawer Footer */}
+          <div className="border-t border-[#E5E2DC] p-3 space-y-2 bg-[#FAFAF7]">
             <button
               type="button"
               onClick={() => {
@@ -784,14 +772,14 @@ export function SignalLoopApp({
                 setActiveView("settings");
                 setMobileMenuOpen(false);
               }}
-              className="w-full rounded-lg border border-[#1E2B4D] bg-[#0C1226] px-3 py-2 text-left hover:border-[#38BDF8]/50 transition"
+              className="w-full rounded-[6px] border border-[#E5E2DC] bg-[#FFFFFF] px-3 py-2 text-left hover:border-[#111110] transition"
             >
-              <div className="flex items-center gap-2 text-[11px] font-medium text-[#F8FAFC] truncate">
-                <span className="h-2 w-2 rounded-full bg-[#34D399] shrink-0" />
+              <div className="flex items-center gap-2 text-[11px] font-medium text-[#111110] truncate">
+                <span className="h-1.5 w-1.5 rounded-full bg-[#166534] shrink-0" />
                 <span className="truncate">{activeEngineLabel}</span>
               </div>
-              <div className="mt-0.5 font-mono text-[10px] text-[#7C8DB5] truncate">
-                {workspace.savedReports.length} saved runs · Tap to configure
+              <div className="mt-0.5 font-mono text-[10px] text-[#78716C] truncate">
+                {workspace.savedReports.length} saved runs · Configure engine
               </div>
             </button>
 
@@ -801,16 +789,16 @@ export function SignalLoopApp({
                 handleSaveReport();
                 setMobileMenuOpen(false);
               }}
-              className="w-full inline-flex items-center justify-center gap-1.5 rounded-lg border border-[#2A3B66] bg-[#0C1226] px-3 py-2 text-xs font-medium text-[#CBD5E1] hover:bg-[#111A36] transition"
+              className="w-full inline-flex items-center justify-center gap-1.5 rounded-[6px] border border-[#E5E2DC] bg-[#FFFFFF] px-3 py-2 text-xs font-medium text-[#111110] hover:bg-[#F3F2EE] transition"
             >
               {reportSavedFlash ? (
                 <>
-                  <Check className="h-3.5 w-3.5 text-[#34D399]" />
+                  <Check className="h-3.5 w-3.5 text-[#166534]" />
                   Run Archived
                 </>
               ) : (
                 <>
-                  <Bookmark className="h-3.5 w-3.5 text-[#FBBF24]" />
+                  <Bookmark className="h-3.5 w-3.5 text-[#57534E]" />
                   Save Current Run
                 </>
               )}
@@ -819,214 +807,234 @@ export function SignalLoopApp({
         </div>
       </div>
 
-      {/* Two-Tier Executive Terminal Header (Desktop + Mobile) */}
-      <header className="sticky top-0 z-30 bg-[#080D1F]/90 backdrop-blur-md border-b border-[#1E2B4D]/80 shadow-[0_12px_36px_-22px_rgba(0,0,0,0.9)]">
-        {/* Tier 1: Brand Bar */}
-        <div className="w-full max-w-[1380px] mx-auto px-4 sm:px-6 lg:px-8 h-14 flex items-center justify-between gap-3">
-          {/* Left Cluster: Mobile Menu + Emblem + Company Badge + Market Switcher */}
-          <div className="flex items-center gap-2.5 sm:gap-3 min-w-0">
-            <button
-              type="button"
-              onClick={() => setMobileMenuOpen(true)}
-              className="lg:hidden rounded-lg border border-[#1E2B4D] bg-[#0C1226] p-1.5 text-[#CBD5E1] hover:border-[#38BDF8]/50 hover:text-[#F8FAFC] transition"
-              aria-label="Open menu"
+      {/* Razor-Sharp 52px Sticky Editorial Header */}
+      <header className="sticky top-0 z-30 h-[52px] bg-[#FFFFFF] border-b border-[#E5E2DC]">
+        <div className="w-full max-w-[1400px] mx-auto px-4 sm:px-6 lg:px-8 h-full flex items-center justify-between gap-3">
+          {/* Left: Mobile Menu + Editorial Typographic Wordmark + Primary Hairline Nav */}
+          <div className="flex items-center gap-4 lg:gap-6 h-full min-w-0">
+            <div className="flex items-center gap-2.5 shrink-0">
+              <button
+                type="button"
+                onClick={() => setMobileMenuOpen(true)}
+                className="lg:hidden rounded-[6px] border border-[#E5E2DC] bg-[#FFFFFF] p-1.5 text-[#57534E] hover:bg-[#F3F2EE] hover:text-[#111110] transition"
+                aria-label="Open menu"
+              >
+                <Menu className="h-4 w-4" />
+              </button>
+
+              <button
+                type="button"
+                onClick={() => setActiveView("command-centre")}
+                className="flex items-baseline gap-2 shrink-0 focus:outline-none group"
+                title="SignalLoop Competitive Intelligence Desk"
+              >
+                <span className="font-display text-[19px] font-medium tracking-[-0.025em] text-[#111110] group-hover:text-[#C2410C] transition">
+                  SignalLoop
+                </span>
+                <span className="hidden sm:inline-block h-3 w-px bg-[#E5E2DC]" />
+                <span className="hidden sm:inline font-mono text-[10px] uppercase tracking-[0.08em] text-[#78716C]">
+                  DIFF DESK · V3
+                </span>
+              </button>
+            </div>
+
+            {/* Flat Underline Hairline Navigation Tabs (Desktop >= lg) */}
+            <nav
+              aria-label="Primary desk navigation"
+              className="hidden lg:flex items-stretch h-full gap-0.5 min-w-0"
             >
-              <Menu className="h-4 w-4" />
-            </button>
+              {PRIMARY_NAV_TABS.map((tab) => {
+                const active = activeView === tab.id;
+                return (
+                  <button
+                    key={tab.id}
+                    type="button"
+                    onClick={() => setActiveView(tab.id)}
+                    className={`relative inline-flex items-center px-2.5 xl:px-3 text-[12.5px] font-medium whitespace-nowrap transition shrink-0 ${
+                      active
+                        ? "text-[#111110]"
+                        : "text-[#57534E] hover:text-[#111110]"
+                    }`}
+                  >
+                    <span>{tab.label}</span>
+                    {active && (
+                      <span
+                        aria-hidden="true"
+                        className="absolute inset-x-2 bottom-0 h-[2px] bg-[#C2410C]"
+                      />
+                    )}
+                  </button>
+                );
+              })}
 
-            {/* SignalLoop Brand Emblem */}
-            <button
-              type="button"
-              onClick={() => setActiveView("command-centre")}
-              className="flex items-center gap-2.5 shrink-0 group focus:outline-none"
-              title="SignalLoop Command Centre"
-            >
-              <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-gradient-to-br from-[#F59E0B] via-[#FBBF24] to-[#38BDF8] text-[#060A18] shadow-[0_0_22px_-4px_rgba(245,158,11,0.7)] group-hover:brightness-110 transition">
-                <Radar className="h-4 w-4" />
+              {/* Compact Desk Tools Dropdown for Secondary Views */}
+              <div className="relative flex items-stretch shrink-0">
+                <button
+                  type="button"
+                  onClick={() => setToolsMenuOpen((o) => !o)}
+                  aria-expanded={toolsMenuOpen}
+                  className={`relative inline-flex items-center gap-1 px-2.5 xl:px-3 text-[12.5px] font-medium whitespace-nowrap transition ${
+                    activeSecondaryTab
+                      ? "text-[#111110]"
+                      : "text-[#57534E] hover:text-[#111110]"
+                  }`}
+                >
+                  <span>{activeSecondaryTab ? activeSecondaryTab.label : "More"}</span>
+                  <ChevronDown
+                    className={`h-3 w-3 transition-transform ${
+                      toolsMenuOpen ? "rotate-180 text-[#C2410C]" : "text-[#78716C]"
+                    }`}
+                  />
+                  {activeSecondaryTab && (
+                    <span
+                      aria-hidden="true"
+                      className="absolute inset-x-2 bottom-0 h-[2px] bg-[#C2410C]"
+                    />
+                  )}
+                </button>
+
+                {toolsMenuOpen && (
+                  <>
+                    <div
+                      className="fixed inset-0 z-30"
+                      onClick={() => setToolsMenuOpen(false)}
+                    />
+                    <div className="absolute left-0 top-full mt-1 z-40 w-52 rounded-[6px] border border-[#E5E2DC] bg-[#FFFFFF] py-1 shadow-[0_6px_20px_rgba(17,17,16,0.08)]">
+                      {SECONDARY_NAV_TABS.map((item) => {
+                        const Icon = item.icon;
+                        const active = activeView === item.id;
+                        return (
+                          <button
+                            key={item.id}
+                            type="button"
+                            onClick={() => {
+                              setActiveView(item.id);
+                              setToolsMenuOpen(false);
+                            }}
+                            className={`w-full flex items-center justify-between gap-2 px-3 py-2 text-left text-[12.5px] transition ${
+                              active
+                                ? "bg-[#F3F2EE] font-medium text-[#111110]"
+                                : "text-[#57534E] hover:bg-[#FAFAF7] hover:text-[#111110]"
+                            }`}
+                          >
+                            <span className="inline-flex items-center gap-2 truncate">
+                              <Icon
+                                className={`h-3.5 w-3.5 shrink-0 ${
+                                  active ? "text-[#C2410C]" : "text-[#78716C]"
+                                }`}
+                              />
+                              <span className="truncate">{item.label}</span>
+                            </span>
+                            {item.id === "watchlist" && (
+                              <span className="font-mono text-[10px] text-[#78716C] tabular-nums">
+                                {workspace.watchlist.length}
+                              </span>
+                            )}
+                          </button>
+                        );
+                      })}
+                      <div className="my-1 border-t border-[#E5E2DC]" />
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setSettingsTab("models");
+                          setActiveView("settings");
+                          setToolsMenuOpen(false);
+                        }}
+                        className="w-full flex items-center gap-2 px-3 py-1.5 text-left font-mono text-[10.5px] text-[#57534E] hover:bg-[#FAFAF7] hover:text-[#111110]"
+                      >
+                        <Cpu className="h-3 w-3 text-[#166534] shrink-0" />
+                        <span className="truncate">{activeEngineLabel}</span>
+                      </button>
+                    </div>
+                  </>
+                )}
               </div>
-              <div className="hidden sm:block text-left">
-                <div className="flex items-center gap-1.5 leading-none">
-                  <span className="font-display text-[14px] font-bold tracking-tight text-[#F8FAFC]">
-                    SignalLoop
-                  </span>
-                  <span className="rounded border border-[#F59E0B]/40 bg-[#F59E0B]/12 px-1.5 py-0.5 font-mono text-[9px] font-semibold text-[#FBBF24]">
-                    3.0
-                  </span>
-                </div>
-              </div>
-            </button>
+            </nav>
+          </div>
 
-            <div className="hidden md:block h-5 w-px bg-[#1E2B4D]" />
-
-            {/* Customized Company Badge (Company Name · Stage · Runway months) */}
+          {/* Right Cluster: Compact Workspace Indicator + Save + Cmd+K + Export Brief */}
+          <div className="flex items-center gap-2 shrink-0">
             <button
               type="button"
               onClick={openCompanyProfile}
-              title="Click to customize your company name, stage, runway & positioning moat"
-              className="hidden md:inline-flex items-center gap-2 rounded-lg border border-[#F59E0B]/35 bg-[#0C1226]/95 px-2.5 py-1.5 text-xs hover:border-[#F59E0B]/65 hover:bg-[#111A36] transition max-w-[260px]"
+              title="Edit company profile, stage, runway and positioning moat"
+              className="hidden md:inline-flex items-center gap-1.5 rounded-[6px] border border-[#E5E2DC] bg-[#FAFAF7] px-2.5 py-1 text-[11.5px] hover:border-[#111110] transition max-w-[220px]"
             >
-              <Building2 className="h-3.5 w-3.5 text-[#FBBF24] shrink-0" />
-              <span className="font-medium text-[#F8FAFC] truncate">
+              <span className="h-1.5 w-1.5 rounded-full bg-[#166534] shrink-0" />
+              <span className="font-medium text-[#111110] truncate">
                 {constraints.companyName}
               </span>
-              <span className="text-[#53648E]">·</span>
-              <span className="font-mono text-[10.5px] text-[#38BDF8] shrink-0">
-                {constraints.stage}
-              </span>
-              <span className="text-[#53648E]">·</span>
+              <span className="text-[#E5E2DC]">|</span>
               <span
-                className={`font-mono text-[10.5px] font-semibold tabular-nums shrink-0 ${
+                className={`font-mono text-[10.5px] tabular-nums shrink-0 ${
                   constraints.runwayMonths <= 9
-                    ? "text-[#FB7185]"
+                    ? "text-[#B91C1C]"
                     : constraints.runwayMonths <= 14
-                      ? "text-[#FBBF24]"
-                      : "text-[#34D399]"
+                      ? "text-[#B45309]"
+                      : "text-[#57534E]"
                 }`}
               >
                 {constraints.runwayMonths}m
               </span>
             </button>
 
-            {/* Live Workspace Mode Pill (Zero Fabricated Presets) */}
-            <button
-              type="button"
-              onClick={() => setActiveView("command-centre")}
-              className="hidden sm:inline-flex items-center gap-1.5 rounded-lg border border-emerald-500/35 bg-emerald-500/10 px-2.5 py-1.5 font-mono text-[10.5px] text-emerald-300 hover:bg-emerald-500/15 transition"
-              title="Strict Empty-Workspace Policy: live verified intelligence only"
-            >
-              <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" />
-              Verified Intel Mode
-            </button>
-          </div>
-
-          {/* Right Cluster: Model Status Pill + Save Run + Cmd+K + Export Board Deck */}
-          <div className="flex items-center gap-2 shrink-0">
-            {/* Model Engine Status Pill */}
-            <button
-              type="button"
-              onClick={() => {
-                setSettingsTab("models");
-                setActiveView("settings");
-              }}
-              title={`Active inference engine: ${result.providerUsed}. Click to switch provider or bring your own API key.`}
-              className="hidden xl:inline-flex items-center gap-1.5 rounded-lg border border-[#1E2B4D] bg-[#0C1226] px-2.5 py-1.5 font-mono text-[10.5px] text-[#CBD5E1] hover:border-[#38BDF8]/50 hover:text-[#F8FAFC] transition max-w-[175px]"
-            >
-              <span className="h-1.5 w-1.5 rounded-full bg-[#34D399] shadow-[0_0_8px_#34D399] shrink-0" />
-              <Cpu className="h-3 w-3 text-[#38BDF8] shrink-0" />
-              <span className="truncate">{activeEngineLabel}</span>
-            </button>
-
-            {/* Save Run */}
             <button
               type="button"
               onClick={handleSaveReport}
-              className="hidden md:inline-flex items-center gap-1.5 rounded-lg border border-[#1E2B4D] bg-[#0C1226] px-2.5 py-1.5 text-xs text-[#CBD5E1] hover:border-[#2A3B66] hover:bg-[#111A36] hover:text-[#F8FAFC] transition"
+              className="hidden xl:inline-flex items-center gap-1.5 rounded-[6px] border border-[#E5E2DC] bg-[#FFFFFF] px-2.5 py-1 text-[11.5px] font-medium text-[#57534E] hover:bg-[#F3F2EE] hover:text-[#111110] transition"
               title="Save current war-game report to workspace history"
             >
               {reportSavedFlash ? (
                 <>
-                  <Check className="h-3.5 w-3.5 text-[#34D399]" />
-                  <span className="text-[#34D399]">Saved</span>
+                  <Check className="h-3.5 w-3.5 text-[#166534]" />
+                  <span className="text-[#166534]">Saved</span>
                 </>
               ) : (
                 <>
-                  <Bookmark className="h-3.5 w-3.5 text-[#7C8DB5]" />
-                  <span>Save Run</span>
+                  <Bookmark className="h-3.5 w-3.5 text-[#78716C]" />
+                  <span>Save</span>
                 </>
               )}
             </button>
 
-            {/* Cmd+K Command Palette Trigger */}
             <button
               type="button"
               onClick={() => setCmdOpen(true)}
-              className="inline-flex items-center gap-2 rounded-lg border border-[#1E2B4D] bg-[#0C1226] px-2.5 py-1.5 text-xs text-[#7C8DB5] hover:border-[#38BDF8]/50 hover:bg-[#111A36] hover:text-[#F8FAFC] transition"
+              className="inline-flex items-center gap-1.5 rounded-[6px] border border-[#E5E2DC] bg-[#FAFAF7] px-2 py-1 text-[11.5px] text-[#57534E] hover:border-[#111110] hover:text-[#111110] transition"
               title="Open Command Palette (Cmd+K / Ctrl+K)"
             >
-              <Search className="h-3.5 w-3.5 text-[#38BDF8]" />
-              <span className="hidden sm:inline">Command</span>
-              <kbd className="rounded border border-[#2A3B66] bg-[#060A18] px-1.5 py-0.2 font-mono text-[10px] text-[#FBBF24]">
-                ⌘K
-              </kbd>
+              <Search className="h-3.5 w-3.5 text-[#78716C]" />
+              <kbd className="font-mono text-[10px] text-[#57534E]">⌘K</kbd>
             </button>
 
-            {/* Export Board Deck Gold-Accent Button */}
             <button
               type="button"
               onClick={handleExportBoardDeck}
-              className="inline-flex items-center gap-1.5 rounded-lg bg-gradient-to-r from-[#F59E0B] to-[#FBBF24] px-3 py-1.5 text-xs font-semibold text-[#060A18] hover:brightness-110 shadow-[0_6px_20px_-6px_rgba(245,158,11,0.75)] transition"
+              className="inline-flex items-center gap-1.5 rounded-[6px] bg-[#C2410C] px-2.5 sm:px-3 py-1.5 text-[11.5px] font-medium text-[#FFFFFF] hover:bg-[#9A3412] transition"
             >
               <Download className="h-3.5 w-3.5" />
-              <span className="hidden sm:inline">Export Board Deck</span>
+              <span className="hidden sm:inline">Export Brief</span>
             </button>
           </div>
-        </div>
-
-        {/* Tier 2: Segmented Executive Navigation Ribbon (Desktop >= lg) */}
-        <div className="hidden lg:block border-t border-[#1E2B4D]/65 bg-[#060A18]/55">
-          <nav
-            aria-label="Primary terminal navigation"
-            className="w-full max-w-[1380px] mx-auto px-4 sm:px-6 lg:px-8 flex items-center gap-1 overflow-x-auto"
-          >
-            {NAV_TABS.map((tab) => {
-              const Icon = tab.icon;
-              const active = activeView === tab.id;
-              return (
-                <button
-                  key={tab.id}
-                  type="button"
-                  onClick={() => setActiveView(tab.id)}
-                  className={`relative inline-flex items-center gap-2 px-3.5 py-2.5 text-[12.5px] font-medium whitespace-nowrap transition ${
-                    active
-                      ? "text-[#F8FAFC] bg-[#0C1226]/70"
-                      : "text-[#7C8DB5] hover:text-[#F8FAFC] hover:bg-[#0C1226]/40"
-                  }`}
-                >
-                  <Icon
-                    className={`h-3.5 w-3.5 shrink-0 transition ${
-                      active ? "text-[#FBBF24]" : "text-[#53648E]"
-                    }`}
-                  />
-                  <span>{tab.label}</span>
-                  {tab.id === "watchlist" && (
-                    <span
-                      className={`rounded px-1.5 py-0.2 font-mono text-[10px] tabular-nums ${
-                        active
-                          ? "bg-[#38BDF8]/15 text-[#38BDF8] border border-[#38BDF8]/35"
-                          : "bg-[#0C1226] text-[#7C8DB5] border border-[#1E2B4D]"
-                      }`}
-                    >
-                      {workspace.watchlist.length}
-                    </span>
-                  )}
-                  {active && (
-                    <span
-                      aria-hidden="true"
-                      className="absolute inset-x-1.5 bottom-0 h-[2px] rounded-full bg-gradient-to-r from-[#F59E0B] via-[#FBBF24] to-[#38BDF8] shadow-[0_0_10px_rgba(245,158,11,0.75)]"
-                    />
-                  )}
-                </button>
-              );
-            })}
-          </nav>
         </div>
       </header>
 
       {/* Main Scrollable Canvas */}
       <main
         ref={mainCanvasRef}
-        className="flex-1 w-full max-w-[1380px] mx-auto px-4 sm:px-6 lg:px-8 pt-6 pb-24 space-y-5"
+        className="flex-1 w-full max-w-[1400px] mx-auto px-4 sm:px-6 lg:px-8 pt-6 pb-24 space-y-6"
       >
         {result.fallbackReason && activeView === "war-room" && (
-          <div className="rounded-xl border border-[#F59E0B]/35 bg-[#F59E0B]/10 px-4 py-2.5 text-xs text-[#F8FAFC] flex items-center gap-2">
-            <AlertCircle className="h-3.5 w-3.5 shrink-0 text-[#FBBF24]" />
+          <div className="rounded-[6px] border border-[#FDE68A] bg-[#FFFBEB] px-4 py-2.5 text-xs text-[#B45309] flex items-center gap-2">
+            <AlertCircle className="h-3.5 w-3.5 shrink-0" />
             <span className="font-mono text-[11px]">{result.fallbackReason}</span>
           </div>
         )}
 
         {errorMsg && (
-          <div className="rounded-xl border border-[#FB7185]/40 bg-[#FB7185]/10 px-4 py-2.5 text-xs text-[#F8FAFC] flex items-center gap-2">
-            <ShieldAlert className="h-3.5 w-3.5 shrink-0 text-[#FB7185]" />
+          <div className="rounded-[6px] border border-[#FECACA] bg-[#FEF2F2] px-4 py-2.5 text-xs text-[#B91C1C] flex items-center gap-2">
+            <ShieldAlert className="h-3.5 w-3.5 shrink-0" />
             <span>{errorMsg}</span>
           </div>
         )}
@@ -1080,56 +1088,60 @@ export function SignalLoopApp({
         {activeView === "war-room" && (
           <>
             {activeSnapshots.length === 0 && (
-              <div className="rounded-xl border border-[#38BDF8]/35 bg-[#0C1226]/95 px-5 py-4 flex flex-wrap items-center justify-between gap-3">
+              <div className="rounded-[6px] border border-[#E5E2DC] bg-[#FFFFFF] px-5 py-4 flex flex-wrap items-center justify-between gap-3">
                 <div className="space-y-0.5">
-                  <div className="text-xs font-semibold text-white">
+                  <div className="font-mono text-[10px] uppercase tracking-[0.08em] text-[#78716C]">
+                    Strict Empty-Workspace Policy
+                  </div>
+                  <div className="text-sm font-medium text-[#111110]">
                     Clean War Room — Zero Fabricated Competitor Signals Loaded
                   </div>
-                  <p className="text-xs text-slate-400">
-                    Poll real competitor sources in the Command Centre or paste verified field intel in Ingest Intel to run adversarial war-gaming on real market changes.
+                  <p className="text-xs text-[#57534E]">
+                    Poll real competitor sources in the Monitor Desk or paste verified field intel in Ingest to run adversarial war-gaming on live market changes.
                   </p>
                 </div>
                 <div className="flex items-center gap-2">
                   <button
                     type="button"
                     onClick={() => setActiveView("command-centre")}
-                    className="rounded-lg bg-[#38BDF8] px-3 py-1.5 text-xs font-semibold text-[#060A18]"
+                    className="rounded-[6px] bg-[#C2410C] px-3 py-1.5 text-xs font-medium text-[#FFFFFF] hover:bg-[#9A3412] transition"
                   >
-                    Open Command Centre
+                    Open Monitor Desk
                   </button>
                   <button
                     type="button"
                     onClick={() => setActiveView("ingest")}
-                    className="rounded-lg border border-[#2A3B66] bg-[#080E20] px-3 py-1.5 text-xs text-slate-200"
+                    className="rounded-[6px] border border-[#E5E2DC] bg-[#FFFFFF] px-3 py-1.5 text-xs font-medium text-[#111110] hover:bg-[#F3F2EE] transition"
                   >
                     Ingest Field Intel
                   </button>
                 </div>
               </div>
             )}
+
             {/* 1. Executive Verdict Hero + 3-Scenario 90-Day Comparison */}
             <ExecutiveVerdictHero result={result} isUpdating={isRunning} />
 
             {/* 2. Live What-If Constraint Bar */}
-            <section className="rounded-xl border border-[#1E2B4D] bg-[#0C1226]/90 backdrop-blur-md px-4 sm:px-5 py-3.5 flex flex-col xl:flex-row xl:items-center justify-between gap-3.5 shadow-[0_12px_36px_-24px_rgba(56,189,248,0.3)]">
+            <section className="rounded-[6px] border border-[#E5E2DC] bg-[#FFFFFF] px-4 sm:px-5 py-3 flex flex-col xl:flex-row xl:items-center justify-between gap-3.5">
               <div className="flex flex-wrap items-center gap-4 flex-1">
                 <div className="flex items-center gap-2 shrink-0">
                   {isRunning ? (
-                    <Loader2 className="h-3.5 w-3.5 animate-spin text-[#FBBF24]" />
+                    <Loader2 className="h-3.5 w-3.5 animate-spin text-[#C2410C]" />
                   ) : (
-                    <SlidersHorizontal className="h-3.5 w-3.5 text-[#FBBF24]" />
+                    <SlidersHorizontal className="h-3.5 w-3.5 text-[#57534E]" />
                   )}
-                  <span className="font-display text-xs font-semibold text-[#F8FAFC]">
+                  <span className="font-mono text-[11px] font-medium uppercase tracking-[0.06em] text-[#111110]">
                     What-If Controls
                   </span>
                 </div>
 
-                <div className="hidden sm:block h-5 w-px bg-[#1E2B4D]" />
+                <div className="hidden sm:block h-4 w-px bg-[#E5E2DC]" />
 
                 {/* Stage */}
                 <div className="flex items-center gap-2">
-                  <span className="font-mono text-[10px] uppercase text-[#7C8DB5]">Stage</span>
-                  <div className="inline-flex rounded-lg border border-[#1E2B4D] bg-[#080E20] p-0.5">
+                  <span className="font-mono text-[10px] uppercase text-[#78716C]">Stage</span>
+                  <div className="inline-flex rounded-[6px] border border-[#E5E2DC] bg-[#F3F2EE] p-0.5">
                     {(["Seed", "Series A", "Growth"] as CompanyStage[]).map((stage) => (
                       <button
                         key={stage}
@@ -1137,10 +1149,10 @@ export function SignalLoopApp({
                         onClick={() =>
                           handleChangeConstraintsLive({ ...constraints, stage }, { debounce: false })
                         }
-                        className={`rounded-md px-2.5 py-1 text-[11px] font-medium transition ${
+                        className={`rounded-[4px] px-2.5 py-1 text-[11px] font-medium transition ${
                           constraints.stage === stage
-                            ? "bg-[#162140] text-[#F8FAFC] shadow-sm"
-                            : "text-[#7C8DB5] hover:text-[#CBD5E1]"
+                            ? "bg-[#FFFFFF] text-[#111110] shadow-[0_1px_2px_rgba(17,17,16,0.06)]"
+                            : "text-[#57534E] hover:text-[#111110]"
                         }`}
                       >
                         {stage}
@@ -1151,8 +1163,8 @@ export function SignalLoopApp({
 
                 {/* Priority */}
                 <div className="flex items-center gap-2">
-                  <span className="font-mono text-[10px] uppercase text-[#7C8DB5]">Priority</span>
-                  <div className="inline-flex rounded-lg border border-[#1E2B4D] bg-[#080E20] p-0.5">
+                  <span className="font-mono text-[10px] uppercase text-[#78716C]">Priority</span>
+                  <div className="inline-flex rounded-[6px] border border-[#E5E2DC] bg-[#F3F2EE] p-0.5">
                     {(["Growth", "Balanced", "Margin"] as PriorityKPI[]).map((priority) => (
                       <button
                         key={priority}
@@ -1163,10 +1175,10 @@ export function SignalLoopApp({
                             { debounce: false }
                           )
                         }
-                        className={`rounded-md px-2.5 py-1 text-[11px] font-medium transition ${
+                        className={`rounded-[4px] px-2.5 py-1 text-[11px] font-medium transition ${
                           constraints.priority === priority
-                            ? "bg-[#162140] text-[#FBBF24] shadow-sm"
-                            : "text-[#7C8DB5] hover:text-[#CBD5E1]"
+                            ? "bg-[#FFFFFF] text-[#C2410C] shadow-[0_1px_2px_rgba(17,17,16,0.06)]"
+                            : "text-[#57534E] hover:text-[#111110]"
                         }`}
                       >
                         {priority}
@@ -1177,7 +1189,7 @@ export function SignalLoopApp({
 
                 {/* Runway Slider */}
                 <div className="flex items-center gap-2.5 min-w-[205px] max-w-[260px] flex-1">
-                  <span className="font-mono text-[10px] uppercase text-[#7C8DB5] shrink-0">
+                  <span className="font-mono text-[10px] uppercase text-[#78716C] shrink-0">
                     Runway
                   </span>
                   <input
@@ -1192,15 +1204,15 @@ export function SignalLoopApp({
                       )
                     }
                     aria-label="Runway in months"
-                    className="w-full accent-[#F59E0B] cursor-pointer"
+                    className="w-full accent-[#C2410C] cursor-pointer"
                   />
                   <span
                     className={`font-mono text-xs font-semibold w-9 text-right tabular-nums shrink-0 ${
                       constraints.runwayMonths <= 9
-                        ? "text-[#FB7185]"
+                        ? "text-[#B91C1C]"
                         : constraints.runwayMonths <= 14
-                          ? "text-[#FBBF24]"
-                          : "text-[#34D399]"
+                          ? "text-[#B45309]"
+                          : "text-[#166534]"
                     }`}
                   >
                     {constraints.runwayMonths}m
@@ -1209,7 +1221,7 @@ export function SignalLoopApp({
               </div>
 
               {/* 1-Click Drilldown Switcher */}
-              <div className="inline-flex rounded-lg border border-[#1E2B4D] bg-[#080E20] p-0.5 text-[11px] shrink-0 overflow-x-auto">
+              <div className="inline-flex rounded-[6px] border border-[#E5E2DC] bg-[#F3F2EE] p-0.5 text-[11px] shrink-0 overflow-x-auto">
                 {(
                   [
                     { id: "overview", label: "Full Brief" },
@@ -1224,10 +1236,10 @@ export function SignalLoopApp({
                     key={d.id}
                     type="button"
                     onClick={() => setDrilldown(d.id)}
-                    className={`rounded-md px-2.5 py-1 font-medium whitespace-nowrap transition ${
+                    className={`rounded-[4px] px-2.5 py-1 font-medium whitespace-nowrap transition ${
                       drilldown === d.id
-                        ? "bg-[#162140] text-[#FBBF24]"
-                        : "text-[#7C8DB5] hover:text-[#F8FAFC]"
+                        ? "bg-[#FFFFFF] text-[#C2410C] shadow-[0_1px_2px_rgba(17,17,16,0.06)]"
+                        : "text-[#57534E] hover:text-[#111110]"
                     }`}
                   >
                     {d.label}
@@ -1236,7 +1248,7 @@ export function SignalLoopApp({
               </div>
             </section>
 
-            {/* 3. Interactive Strategy Charts (Threat Radar + 90-Day Scenario Trajectory + 4-Factor Stack) */}
+            {/* 3. Interactive Strategy Charts */}
             {(drilldown === "overview" || drilldown === "charts") && (
               <StrategyCharts result={result} variant="full" />
             )}
@@ -1253,15 +1265,15 @@ export function SignalLoopApp({
 
             {/* 5. Cross-Signal Compound Patterns + 4-Factor Attribution Matrix */}
             {(drilldown === "overview" || drilldown === "signals") && (
-              <section className="rounded-xl border border-[#1E2B4D] bg-[#0C1226]/90 backdrop-blur-md overflow-hidden">
-                <div className="border-b border-[#1E2B4D]/80 bg-[#080E20]/60 px-5 py-3.5 flex flex-wrap items-center justify-between gap-3">
-                  <div className="flex items-center gap-2">
-                    <GitCompareArrows className="h-4 w-4 text-[#38BDF8]" />
+              <section className="rounded-[6px] border border-[#E5E2DC] bg-[#FFFFFF] overflow-hidden">
+                <div className="border-b border-[#E5E2DC] bg-[#F3F2EE] px-5 py-3.5 flex flex-wrap items-center justify-between gap-3">
+                  <div className="flex items-center gap-2.5">
+                    <GitCompareArrows className="h-4 w-4 text-[#57534E]" />
                     <div>
-                      <h2 className="font-display text-sm font-semibold text-[#F8FAFC]">
+                      <h2 className="font-display text-[17px] font-medium text-[#111110]">
                         Compound Threat Patterns &amp; 4-Factor Signal Attribution
                       </h2>
-                      <p className="text-xs text-[#7C8DB5] font-mono tabular-nums">
+                      <p className="text-[11px] text-[#57534E] font-mono tabular-nums mt-0.5">
                         Active Weights: Rev {Math.round(result.appliedWeights.revenueImpact * 100)}% ·
                         Moat {Math.round(result.appliedWeights.moatThreat * 100)}% · Vel{" "}
                         {Math.round(result.appliedWeights.executionVelocity * 100)}% · Evid{" "}
@@ -1270,26 +1282,26 @@ export function SignalLoopApp({
                     </div>
                   </div>
 
-                  <div className="inline-flex rounded-lg border border-[#1E2B4D] bg-[#080E20] p-0.5 font-mono text-[11px]">
+                  <div className="inline-flex rounded-[6px] border border-[#E5E2DC] bg-[#FFFFFF] p-0.5 font-mono text-[11px]">
                     <button
                       type="button"
                       onClick={() => setSignalBucket("material")}
-                      className={`inline-flex items-center gap-1.5 rounded-md px-3 py-1 transition ${
+                      className={`inline-flex items-center gap-1.5 rounded-[4px] px-3 py-1 transition ${
                         signalBucket === "material"
-                          ? "bg-[#162140] text-[#F8FAFC]"
-                          : "text-[#7C8DB5] hover:text-[#CBD5E1]"
+                          ? "bg-[#F3F2EE] text-[#111110] font-medium"
+                          : "text-[#57534E] hover:text-[#111110]"
                       }`}
                     >
-                      <Filter className="h-3 w-3 text-[#34D399]" />
+                      <Filter className="h-3 w-3 text-[#166534]" />
                       Material ({result.materialSignals.length})
                     </button>
                     <button
                       type="button"
                       onClick={() => setSignalBucket("noise")}
-                      className={`inline-flex items-center gap-1.5 rounded-md px-3 py-1 transition ${
+                      className={`inline-flex items-center gap-1.5 rounded-[4px] px-3 py-1 transition ${
                         signalBucket === "noise"
-                          ? "bg-[#162140] text-[#F8FAFC]"
-                          : "text-[#7C8DB5] hover:text-[#CBD5E1]"
+                          ? "bg-[#F3F2EE] text-[#111110] font-medium"
+                          : "text-[#57534E] hover:text-[#111110]"
                       }`}
                     >
                       Noise Blocked ({result.filteredNoise.length})
@@ -1299,22 +1311,22 @@ export function SignalLoopApp({
 
                 {/* Compound Patterns Strip */}
                 {result.patterns.length > 0 && (
-                  <div className="border-b border-[#1E2B4D]/80 bg-[#080E20]/45 px-5 py-3.5 space-y-2.5">
+                  <div className="border-b border-[#E5E2DC] bg-[#FAFAF7] px-5 py-3.5 space-y-2.5">
                     <div className="flex items-center justify-between text-[11px]">
-                      <span className="font-mono uppercase tracking-wider text-[#7C8DB5]">
+                      <span className="font-mono uppercase tracking-[0.06em] text-[#78716C]">
                         Synthesized Compound Patterns (click to highlight contributing diffs)
                       </span>
                       {highlightedPatternId && (
                         <button
                           type="button"
                           onClick={() => setHighlightedPatternId(null)}
-                          className="font-mono text-[10px] text-[#38BDF8] hover:underline"
+                          className="font-mono text-[10px] text-[#C2410C] hover:underline"
                         >
                           Clear filter
                         </button>
                       )}
                     </div>
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-2.5">
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
                       {result.patterns.map((pat) => {
                         const isSelected = highlightedPatternId === pat.id;
                         return (
@@ -1326,33 +1338,33 @@ export function SignalLoopApp({
                                 prev === pat.id ? null : pat.id
                               )
                             }
-                            className={`text-left rounded-lg border p-3 transition ${
+                            className={`text-left rounded-[6px] border p-3.5 transition ${
                               isSelected
-                                ? "border-[#F59E0B]/55 bg-[#111A36]"
-                                : "border-[#1E2B4D] bg-[#0C1226] hover:border-[#2A3B66] hover:bg-[#111A36]/70"
+                                ? "border-[#C2410C] bg-[#FFF7ED]"
+                                : "border-[#E5E2DC] bg-[#FFFFFF] hover:border-[#111110]"
                             }`}
                           >
                             <div className="flex items-center justify-between gap-2">
-                              <span className="font-display text-xs font-semibold text-[#F8FAFC]">
+                              <span className="text-[13px] font-semibold text-[#111110]">
                                 {pat.name}
                               </span>
-                              <span className="font-mono text-[10px] font-semibold text-[#FB7185] tabular-nums shrink-0">
+                              <span className="font-mono text-[10.5px] font-semibold text-[#B91C1C] tabular-nums shrink-0">
                                 Threat {pat.threatScore}/100
                               </span>
                             </div>
-                            <p className="text-[11px] text-[#CBD5E1]/85 mt-1 leading-relaxed">
+                            <p className="text-[11.5px] text-[#57534E] mt-1 leading-relaxed">
                               {pat.strategicImplication}
                             </p>
                             <div className="mt-2 flex flex-wrap items-center gap-1.5 font-mono text-[10px]">
                               {pat.channelsCorrelated.map((ch) => (
                                 <span
                                   key={ch}
-                                  className="rounded border border-[#1E2B4D] bg-[#080E20] px-1.5 py-0.5 uppercase text-[#38BDF8]"
+                                  className="rounded-[4px] border border-[#E5E2DC] bg-[#F3F2EE] px-1.5 py-0.5 uppercase text-[#57534E]"
                                 >
                                   {ch}
                                 </span>
                               ))}
-                              <span className="text-[#7C8DB5]">
+                              <span className="text-[#78716C]">
                                 · {pat.supportingSignalIds.length} signal(s)
                               </span>
                             </div>
@@ -1364,9 +1376,9 @@ export function SignalLoopApp({
                 )}
 
                 {/* Signals List */}
-                <div className="divide-y divide-[#1E2B4D]/70">
+                <div className="divide-y divide-[#E5E2DC]">
                   {displayedSignals.length === 0 ? (
-                    <div className="p-8 text-center font-mono text-xs text-[#7C8DB5]">
+                    <div className="p-8 text-center font-mono text-xs text-[#78716C]">
                       No entries in this bucket for the current dataset.
                     </div>
                   ) : (
@@ -1379,7 +1391,7 @@ export function SignalLoopApp({
                         <div
                           key={sig.id}
                           className={`px-5 py-4 space-y-3 transition ${
-                            isHighlighted ? "bg-[#111A36]" : "hover:bg-[#111A36]/45"
+                            isHighlighted ? "bg-[#FFF7ED]" : "hover:bg-[#FAFAF7]"
                           }`}
                         >
                           <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
@@ -1388,42 +1400,42 @@ export function SignalLoopApp({
                                 <span
                                   className={`h-1.5 w-1.5 rounded-full ${urgencyDot(sig.urgency)}`}
                                 />
-                                <span className="font-medium text-[13px] text-[#F8FAFC]">
+                                <span className="font-medium text-[13px] text-[#111110]">
                                   {sig.competitor}
                                 </span>
-                                <span className="rounded border border-[#1E2B4D] bg-[#080E20] px-1.5 py-0.5 font-mono text-[9px] uppercase text-[#7C8DB5]">
+                                <span className="rounded-[4px] border border-[#E5E2DC] bg-[#F3F2EE] px-1.5 py-0.5 font-mono text-[9.5px] uppercase text-[#57534E]">
                                   {sig.category}
                                 </span>
                               </div>
-                              <div className="text-xs text-[#CBD5E1]">{sig.field}</div>
-                              <div className="font-mono text-[10px] text-[#38BDF8]">
+                              <div className="text-xs text-[#57534E]">{sig.field}</div>
+                              <div className="font-mono text-[10px] text-[#C2410C]">
                                 {sig.attribution.dominantDriver}
                               </div>
                             </div>
 
                             <div className="lg:col-span-6 space-y-2">
-                              <div className="rounded-lg border border-[#1E2B4D] bg-[#080E20] p-2.5 font-mono text-[11px] space-y-1">
-                                <div className="text-[#7C8DB5]">
-                                  <span className="inline-block w-4 text-[#FB7185]">-</span>
+                              <div className="rounded-[6px] border border-[#E5E2DC] overflow-hidden font-mono text-[11px]">
+                                <div className="bg-[#FEF2F2] px-2.5 py-1.5 text-[#B91C1C]">
+                                  <span className="inline-block w-4 font-semibold">-</span>
                                   {sig.before}
                                 </div>
-                                <div className="text-[#F8FAFC]">
-                                  <span className="inline-block w-4 text-[#34D399]">+</span>
+                                <div className="bg-[#F0FDF4] px-2.5 py-1.5 text-[#166534] border-t border-[#E5E2DC]">
+                                  <span className="inline-block w-4 font-semibold">+</span>
                                   {sig.after}
                                 </div>
                               </div>
-                              <p className="text-xs text-[#CBD5E1]/80 leading-relaxed">
+                              <p className="text-xs text-[#57534E] leading-relaxed">
                                 {sig.evidenceSnippet}
                               </p>
                             </div>
 
                             <div className="lg:col-span-3 flex lg:flex-col items-end justify-between gap-2">
                               <div className="flex items-center gap-1.5 font-mono text-[10px] tabular-nums">
-                                <span className="rounded border border-[#1E2B4D] bg-[#111A36] px-2 py-0.5 uppercase text-[#CBD5E1]">
+                                <span className="rounded-[4px] border border-[#E5E2DC] bg-[#F3F2EE] px-2 py-0.5 uppercase text-[#57534E]">
                                   {sig.urgency}
                                 </span>
                                 {sig.deltaPercent !== null && (
-                                  <span className="rounded border border-[#F59E0B]/35 bg-[#F59E0B]/10 px-2 py-0.5 text-[#FBBF24]">
+                                  <span className="rounded-[4px] border border-[#FED7AA] bg-[#FFF7ED] px-2 py-0.5 text-[#C2410C] font-medium">
                                     {sig.deltaPercent > 0 ? "+" : ""}
                                     {sig.deltaPercent}%
                                   </span>
@@ -1432,27 +1444,27 @@ export function SignalLoopApp({
 
                               <div className="w-full max-w-[185px] space-y-1.5">
                                 <div className="flex justify-between font-mono text-[11px] tabular-nums">
-                                  <span className="text-[#7C8DB5]">Materiality</span>
-                                  <span className="text-[#F8FAFC] font-medium">
+                                  <span className="text-[#78716C]">Materiality</span>
+                                  <span className="text-[#111110] font-semibold">
                                     {sig.materialityScore}/100
                                   </span>
                                 </div>
-                                <div className="h-1.5 w-full rounded-full bg-[#1E2B4D] overflow-hidden">
+                                <div className="h-1.5 w-full rounded-full bg-[#E5E2DC] overflow-hidden">
                                   <div
                                     className={`h-full rounded-full ${
                                       sig.classification === "signal"
-                                        ? "bg-gradient-to-r from-[#F59E0B] to-[#38BDF8]"
-                                        : "bg-[#53648E]"
+                                        ? "bg-[#C2410C]"
+                                        : "bg-[#78716C]"
                                     }`}
                                     style={{ width: `${sig.materialityScore}%` }}
                                   />
                                 </div>
-                                <div className="flex items-center justify-between gap-2 font-mono text-[10px] text-[#7C8DB5]">
+                                <div className="flex items-center justify-between gap-2 font-mono text-[10px] text-[#78716C]">
                                   <button
                                     type="button"
                                     onClick={() => openEvidenceInspector(sig.competitor)}
                                     title={`Inspect ${sig.competitor} evidence provenance`}
-                                    className="text-[#34D399] hover:text-[#6EE7B7] hover:underline transition cursor-pointer"
+                                    className="text-[#166534] hover:underline transition cursor-pointer"
                                   >
                                     Conf {sig.evidenceConfidence}% · Provenance
                                   </button>
@@ -1464,7 +1476,7 @@ export function SignalLoopApp({
                                         [sig.id]: !prev[sig.id],
                                       }))
                                     }
-                                    className="text-[#38BDF8] hover:underline"
+                                    className="text-[#C2410C] hover:underline"
                                   >
                                     {showAttr ? "Hide factors" : "Factors"}
                                   </button>
@@ -1474,42 +1486,42 @@ export function SignalLoopApp({
                           </div>
 
                           {showAttr && (
-                            <div className="rounded-lg border border-[#1E2B4D] bg-[#080E20] p-3 space-y-2">
+                            <div className="rounded-[6px] border border-[#E5E2DC] bg-[#FAFAF7] p-3 space-y-2">
                               <div className="flex flex-wrap items-center justify-between gap-2 font-mono text-[10px]">
-                                <span className="uppercase text-[#FBBF24]">
+                                <span className="uppercase font-medium text-[#111110]">
                                   4-Factor Attribution Breakdown
                                 </span>
-                                <span className="text-[#7C8DB5]">{sig.attribution.explanation}</span>
+                                <span className="text-[#57534E]">{sig.attribution.explanation}</span>
                               </div>
                               <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 font-mono text-[10px] tabular-nums">
                                 {[
                                   {
                                     label: `Revenue (${Math.round(sig.attribution.weights.revenueImpact * 100)}%)`,
                                     val: sig.attribution.revenueImpact,
-                                    color: "bg-[#F59E0B]",
+                                    color: "bg-[#C2410C]",
                                   },
                                   {
                                     label: `Moat (${Math.round(sig.attribution.weights.moatThreat * 100)}%)`,
                                     val: sig.attribution.moatThreat,
-                                    color: "bg-[#A78BFA]",
+                                    color: "bg-[#111110]",
                                   },
                                   {
                                     label: `Velocity (${Math.round(sig.attribution.weights.executionVelocity * 100)}%)`,
                                     val: sig.attribution.executionVelocity,
-                                    color: "bg-[#38BDF8]",
+                                    color: "bg-[#78716C]",
                                   },
                                   {
                                     label: `Evidence (${Math.round(sig.attribution.weights.evidenceStrength * 100)}%)`,
                                     val: sig.attribution.evidenceStrength,
-                                    color: "bg-[#34D399]",
+                                    color: "bg-[#166534]",
                                   },
                                 ].map((f) => (
                                   <div key={f.label} className="space-y-1">
-                                    <div className="flex justify-between text-[#7C8DB5]">
+                                    <div className="flex justify-between text-[#57534E]">
                                       <span className="truncate">{f.label}</span>
-                                      <span className="text-[#F8FAFC]">{f.val}</span>
+                                      <span className="text-[#111110] font-medium">{f.val}</span>
                                     </div>
-                                    <div className="h-1.5 rounded-full bg-[#1E2B4D] overflow-hidden">
+                                    <div className="h-1.5 rounded-full bg-[#E5E2DC] overflow-hidden">
                                       <div
                                         className={`h-full rounded-full ${f.color}`}
                                         style={{ width: `${f.val}%` }}

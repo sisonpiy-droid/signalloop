@@ -297,31 +297,31 @@ export function CommandPalette({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-start justify-center bg-[#030612]/80 pt-[12vh] px-4 backdrop-blur-sm"
+      className="fixed inset-0 z-50 flex items-start justify-center bg-[#111110]/30 pt-[12vh] px-4"
       onClick={onClose}
     >
       <div
-        className="w-full max-w-[580px] rounded-xl border border-[#2A3B66] bg-[#0C1226] shadow-[0_24px_80px_-20px_rgba(0,0,0,0.9)] overflow-hidden"
+        className="w-full max-w-[580px] rounded-[8px] border border-[#E5E2DC] bg-[#FFFFFF] shadow-[0_8px_28px_rgba(17,17,16,0.12)] overflow-hidden"
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="flex items-center gap-2.5 border-b border-[#1E2B4D] px-4 py-3">
-          <Search className="h-4 w-4 text-[#FBBF24] shrink-0" />
+        <div className="flex items-center gap-2.5 border-b border-[#E5E2DC] px-4 py-3">
+          <Search className="h-4 w-4 text-[#C2410C] shrink-0" />
           <input
             ref={inputRef}
             type="text"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder="Type a command, view, or market workspace..."
-            className="w-full bg-transparent text-[14px] text-[#F8FAFC] placeholder-[#53648E] focus:outline-none"
+            placeholder="Jump to view, action, or desk command..."
+            className="w-full bg-transparent text-[14px] text-[#111110] placeholder-[#78716C] focus:outline-none"
           />
-          <kbd className="rounded border border-[#1E2B4D] bg-[#080E20] px-1.5 py-0.5 font-mono text-[10px] text-[#7C8DB5]">
+          <kbd className="rounded-[4px] border border-[#E5E2DC] bg-[#F3F2EE] px-1.5 py-0.5 font-mono text-[10px] text-[#57534E]">
             ESC
           </kbd>
         </div>
 
         <div className="max-h-[380px] overflow-y-auto py-2">
           {filtered.length === 0 ? (
-            <div className="px-4 py-8 text-center text-xs text-[#7C8DB5]">
+            <div className="px-4 py-8 text-center text-xs text-[#78716C]">
               No matching commands for &ldquo;{query}&rdquo;
             </div>
           ) : (
@@ -330,7 +330,7 @@ export function CommandPalette({
               if (groupItems.length === 0) return null;
               return (
                 <div key={groupName} className="mb-1.5">
-                  <div className="px-4 py-1 font-mono text-[10px] font-semibold uppercase tracking-wider text-[#53648E]">
+                  <div className="px-4 py-1 font-mono text-[10px] font-medium uppercase tracking-[0.08em] text-[#78716C]">
                     {groupName}
                   </div>
                   {groupItems.map((item) => {
@@ -347,22 +347,24 @@ export function CommandPalette({
                           onClose();
                         }}
                         className={`w-full flex items-center justify-between gap-3 px-4 py-2 text-left transition ${
-                          isSelected ? "bg-[#162140] text-[#F8FAFC]" : "text-[#CBD5E1] hover:bg-[#111A36]"
+                          isSelected
+                            ? "bg-[#F3F2EE] text-[#111110]"
+                            : "text-[#111110] hover:bg-[#FAFAF7]"
                         }`}
                       >
                         <div className="flex items-center gap-2.5 min-w-0">
                           <Icon
                             className={`h-3.5 w-3.5 shrink-0 ${
-                              isSelected ? "text-[#FBBF24]" : "text-[#38BDF8]"
+                              isSelected ? "text-[#C2410C]" : "text-[#78716C]"
                             }`}
                           />
                           <div className="min-w-0">
                             <div className="text-[13px] font-medium truncate">{item.label}</div>
-                            <div className="text-[11px] text-[#7C8DB5] truncate">{item.hint}</div>
+                            <div className="text-[11px] text-[#57534E] truncate">{item.hint}</div>
                           </div>
                         </div>
                         {isSelected && (
-                          <CornerDownLeft className="h-3.5 w-3.5 text-[#FBBF24] shrink-0" />
+                          <CornerDownLeft className="h-3.5 w-3.5 text-[#C2410C] shrink-0" />
                         )}
                       </button>
                     );
@@ -373,12 +375,14 @@ export function CommandPalette({
           )}
         </div>
 
-        <div className="flex items-center justify-between border-t border-[#1E2B4D] bg-[#080E20] px-4 py-2 text-[11px] text-[#7C8DB5]">
-          <div className="flex items-center gap-3">
+        <div className="flex items-center justify-between border-t border-[#E5E2DC] bg-[#F3F2EE] px-4 py-2 text-[11px] text-[#57534E]">
+          <div className="flex items-center gap-3 font-mono text-[10px]">
             <span>↑↓ Navigate</span>
             <span>↵ Execute</span>
           </div>
-          <span className="font-mono text-[10px] text-[#FBBF24]">SignalLoop Terminal</span>
+          <span className="font-mono text-[10px] uppercase tracking-wider text-[#78716C]">
+            SignalLoop Desk
+          </span>
         </div>
       </div>
     </div>

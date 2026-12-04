@@ -85,24 +85,33 @@ interface WorkspacePayload {
 function healthBadge(status: SourceHealthStatus): { label: string; cls: string } {
   switch (status) {
     case "ok":
-      return { label: "OK", cls: "border-emerald-500/40 bg-emerald-500/12 text-emerald-300" };
+      return { label: "OK", cls: "border-[#BBF7D0] bg-[#F0FDF4] text-[#166534]" };
     case "degraded_js_shell":
-      return { label: "JS SHELL", cls: "border-amber-500/40 bg-amber-500/12 text-amber-300" };
+      return { label: "JS SHELL", cls: "border-[#FDE68A] bg-[#FFFBEB] text-[#B45309]" };
     case "blocked_waf":
-      return { label: "WAF BLOCKED", cls: "border-rose-500/40 bg-rose-500/12 text-rose-300" };
+      return { label: "WAF BLOCKED", cls: "border-[#FECACA] bg-[#FEF2F2] text-[#B91C1C]" };
     case "blocked_captcha":
-      return { label: "CAPTCHA BLOCKED", cls: "border-rose-500/40 bg-rose-500/12 text-rose-300" };
+      return { label: "CAPTCHA BLOCKED", cls: "border-[#FECACA] bg-[#FEF2F2] text-[#B91C1C]" };
     case "blocked_auth_or_paywall":
-      return { label: "AUTH / PAYWALL", cls: "border-amber-500/40 bg-amber-500/12 text-amber-300" };
+      return { label: "AUTH / PAYWALL", cls: "border-[#FDE68A] bg-[#FFFBEB] text-[#B45309]" };
     case "ssrf_blocked":
-      return { label: "SSRF BLOCKED", cls: "border-rose-500/40 bg-rose-500/12 text-rose-300" };
+      return { label: "SSRF BLOCKED", cls: "border-[#FECACA] bg-[#FEF2F2] text-[#B91C1C]" };
     case "source_error":
-      return { label: "SOURCE ERROR", cls: "border-rose-500/40 bg-rose-500/12 text-rose-300" };
+      return { label: "SOURCE ERROR", cls: "border-[#FECACA] bg-[#FEF2F2] text-[#B91C1C]" };
     case "idle":
     default:
-      return { label: "IDLE", cls: "border-slate-600/50 bg-slate-800/60 text-slate-300" };
+      return { label: "IDLE", cls: "border-[#E5E2DC] bg-[#F3F2EE] text-[#57534E]" };
   }
 }
+
+const RETRIEVAL_LAYERS = [
+  { layer: "L1", name: "SSRF-Guarded HTTP", desc: "Public DNS + RFC1918 / metadata block" },
+  { layer: "L2", name: "JSON-LD & OpenGraph", desc: "Structured price/offer metadata parser" },
+  { layer: "L3", name: "JS Render Adapter", desc: "Flags SPA shells cleanly; optional renderer" },
+  { layer: "L4", name: "Structured Feeds", desc: "GitHub Releases, RSS/Atom, job feeds" },
+  { layer: "L5", name: "Canonical SHA-256", desc: "Strips nonces, build IDs & timestamps" },
+  { layer: "L6", name: "Honest Source Health", desc: "Reports WAF/CAPTCHA walls; zero bypass" },
+];
 
 export function CommandCentreView({
   section = "overview",
@@ -127,8 +136,9 @@ export function CommandCentreView({
   const [authName, setAuthName] = useState("");
   const [authOrg, setAuthOrg] = useState("");
 
-  // Company Onboarding Form
+  // Company Onboarding Form & Inline Add Competitor Toggle
   const [showCompanyForm, setShowCompanyForm] = useState(false);
+  const [showAddRivalForm, setShowAddRivalForm] = useState(false);
   const [compName, setCompName] = useState("");
   const [compDomain, setCompDomain] = useState("");
   const [compStage, setCompStage] = useState<CompanyStage>("Seed");
@@ -503,540 +513,799 @@ export function CommandCentreView({
   const totalBattlecardAdoptions = battlecards.reduce((a, b) => a + (b.adoptionCount || 0), 0);
 
   const steps = [
-    { num: "01", label: "Add Your Company", done: onboarding.hasCompany },
-    { num: "02", label: "Add Competitors", done: onboarding.hasCompetitors },
-    { num: "03", label: "Select Sources", done: onboarding.hasSources },
-    { num: "04", label: "Start Monitoring", done: onboarding.hasSnapshots },
-    { num: "05", label: "Verified Changes", done: onboarding.hasVerifiedChanges },
+    {
+      num: "01",
+      label: "Configure Company Profile",
+      detail: data?.companyProfile?.companyName || "Set stage, runway & positioning moat",
+      done: onboarding.hasCompany,
+      action: () => setShowCompanyForm(true),
+    },
+    {
+      num: "02",
+      label: "Add Competitor to Monitor",
+      detail: competitors.length > 0 ? `${competitors.length} tracked` : "Define direct or adjacent rivals",
+      done: onboarding.hasCompetitors,
+      action: () => setShowAddRivalForm(true),
+    },
+    {
+      num: "03",
+      label: "Attach Public Sources",
+      detail: `${data?.sourceHealthSummary.totalSources ?? 0} URL(s) / feeds configured`,
+      done: onboarding.hasSources,
+      action: () => setShowAddRivalForm(true),
+    },
+    {
+      num: "04",
+      label: "Capture Baseline Snapshot",
+      detail: "SHA-256 fingerprint + price tokens",
+      done: onboarding.hasSnapshots,
+      action: () => {
+        if (authenticated && onboarding.hasSources) void handlePoll();
+        else setShowAddRivalForm(true);
+      },
+    },
+    {
+      num: "05",
+      label: "Surface Verified Market Diffs",
+      detail: `${timeline.length} verified structural change(s)`,
+      done: onboarding.hasVerifiedChanges,
+      action: () => {
+        if (authenticated && onboarding.hasSources) void handlePoll();
+      },
+    },
   ];
+
+  const completedStepCount = steps.filter((s) => s.done).length;
+
+  const inputCls =
+    "w-full rounded-[6px] border border-[#E5E2DC] bg-[#FFFFFF] px-3 py-2 text-xs text-[#111110] placeholder-[#78716C] focus:border-[#111110] focus:outline-none";
 
   return (
     <div className="space-y-6">
       {/* Top Status Banner */}
       {notice && (
         <div
-          className={`rounded-xl border px-4 py-2.5 text-xs flex items-center justify-between gap-3 ${
+          className={`rounded-[6px] border px-4 py-2.5 text-xs flex items-center justify-between gap-3 ${
             notice.ok
-              ? "border-emerald-500/35 bg-emerald-500/10 text-emerald-100"
-              : "border-rose-500/40 bg-rose-500/10 text-rose-100"
+              ? "border-[#BBF7D0] bg-[#F0FDF4] text-[#166534]"
+              : "border-[#FECACA] bg-[#FEF2F2] text-[#B91C1C]"
           }`}
         >
           <span className="inline-flex items-center gap-2">
             {notice.ok ? (
-              <CheckCircle2 className="h-4 w-4 text-emerald-400 shrink-0" />
+              <CheckCircle2 className="h-4 w-4 shrink-0" />
             ) : (
-              <ShieldAlert className="h-4 w-4 text-rose-400 shrink-0" />
+              <ShieldAlert className="h-4 w-4 shrink-0" />
             )}
             {notice.text}
           </span>
           <button
             type="button"
             onClick={() => setNotice(null)}
-            className="text-[10px] font-mono opacity-75 hover:opacity-100"
+            className="text-[10px] font-mono uppercase opacity-75 hover:opacity-100"
           >
-            DISMISS
+            Dismiss
           </button>
         </div>
       )}
 
-      {/* Unauthenticated First-Visit Gate (Strict Multi-Tenant Security) */}
-      {!loading && !authenticated && (
-        <section className="rounded-2xl border border-[#F59E0B]/40 bg-[#0C1226]/95 p-5 sm:p-6 space-y-4">
-          <div className="flex flex-wrap items-start justify-between gap-3">
-            <div>
-              <span className="inline-flex items-center gap-1.5 rounded-full border border-[#F59E0B]/35 bg-[#F59E0B]/10 px-2.5 py-0.5 font-mono text-[10px] font-semibold uppercase tracking-wider text-[#FBBF24]">
-                <Lock className="h-3 w-3" />
-                Tenant-Isolated Workspace Required
-              </span>
-              <h2 className="mt-2 font-display text-lg font-bold text-white">
-                Create Your Private Competitive Intelligence Workspace
-              </h2>
-              <p className="mt-0.5 text-xs text-slate-400 max-w-2xl">
-                Every new workspace starts completely clean — zero fabricated competitors, zero fake signals, zero fake ROI numbers.
-                Sign up or sign in to persist your company, monitored sources, SHA-256 snapshots, and battlecards.
-              </p>
-            </div>
-            <div className="inline-flex rounded-lg border border-[#1E2B4D] bg-[#060A18] p-0.5 text-xs">
-              <button
-                type="button"
-                onClick={() => setAuthMode("register")}
-                className={`rounded-md px-3 py-1 font-medium ${
-                  authMode === "register" ? "bg-[#162140] text-[#FBBF24]" : "text-slate-400"
-                }`}
-              >
-                Create Workspace
-              </button>
-              <button
-                type="button"
-                onClick={() => setAuthMode("login")}
-                className={`rounded-md px-3 py-1 font-medium ${
-                  authMode === "login" ? "bg-[#162140] text-[#FBBF24]" : "text-slate-400"
-                }`}
-              >
-                Sign In
-              </button>
-            </div>
-          </div>
-
-          <form onSubmit={handleAuthSubmit} className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
-            {authMode === "register" && (
-              <>
-                <input
-                  type="text"
-                  required
-                  value={authOrg}
-                  onChange={(e) => setAuthOrg(e.target.value)}
-                  placeholder="Organisation Name"
-                  className="rounded-lg border border-[#1E2B4D] bg-[#080E20] px-3 py-2 text-xs text-white placeholder-slate-500"
-                />
-                <input
-                  type="text"
-                  required
-                  value={authName}
-                  onChange={(e) => setAuthName(e.target.value)}
-                  placeholder="Your Name"
-                  className="rounded-lg border border-[#1E2B4D] bg-[#080E20] px-3 py-2 text-xs text-white placeholder-slate-500"
-                />
-              </>
-            )}
-            <input
-              type="email"
-              required
-              value={authEmail}
-              onChange={(e) => setAuthEmail(e.target.value)}
-              placeholder="Work Email"
-              className="rounded-lg border border-[#1E2B4D] bg-[#080E20] px-3 py-2 text-xs text-white placeholder-slate-500"
-            />
-            <input
-              type="password"
-              required
-              minLength={8}
-              value={authPassword}
-              onChange={(e) => setAuthPassword(e.target.value)}
-              placeholder="Password (8+ chars)"
-              className="rounded-lg border border-[#1E2B4D] bg-[#080E20] px-3 py-2 text-xs text-white placeholder-slate-500"
-            />
-            <button
-              type="submit"
-              disabled={busyAction === "auth"}
-              className="inline-flex items-center justify-center gap-1.5 rounded-lg bg-gradient-to-r from-[#F59E0B] to-[#FBBF24] px-4 py-2 text-xs font-semibold text-[#060A18] hover:brightness-110 disabled:opacity-50"
-            >
-              {busyAction === "auth" ? (
-                <Loader2 className="h-3.5 w-3.5 animate-spin" />
-              ) : (
-                <UserPlus className="h-3.5 w-3.5" />
-              )}
-              {authMode === "register" ? "Launch Clean Workspace" : "Sign In"}
-            </button>
-          </form>
-        </section>
-      )}
-
-      {/* OVERVIEW SECTION: Onboarding Stepper + Live Monitoring + Verified Signal Feed + Honest Impact */}
+      {/* OVERVIEW SECTION: Monitor + Compare Asymmetric Editorial Desk */}
       {section === "overview" && (
         <>
-          <section className="rounded-2xl border border-[#1E2B4D] bg-[#0C1226]/90 p-5 sm:p-6 space-y-5">
-            <div className="flex flex-wrap items-start justify-between gap-4">
-              <div className="space-y-1.5">
-                <div className="inline-flex items-center gap-2 rounded-full border border-[#38BDF8]/35 bg-[#38BDF8]/10 px-3 py-0.5 font-mono text-[10px] font-semibold uppercase tracking-wider text-[#38BDF8]">
-                  <Radar className="h-3 w-3" />
-                  SignalLoop V3 · Competitive Intelligence Command Centre
+          {/* Left-Aligned Editorial Masthead + Direct Primary Action */}
+          <section className="border-b border-[#E5E2DC] pb-5">
+            <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-4">
+              <div className="space-y-1.5 max-w-3xl">
+                <div className="flex flex-wrap items-center gap-2 font-mono text-[10.5px] uppercase tracking-[0.08em] text-[#78716C]">
+                  <span className="inline-flex items-center gap-1.5 text-[#166534]">
+                    <span className="h-1.5 w-1.5 rounded-full bg-[#166534]" />
+                    Verified Intel Desk
+                  </span>
+                  <span className="text-[#E5E2DC]">/</span>
+                  <span>Strict Empty-Workspace Policy</span>
+                  {data?.orgName && (
+                    <>
+                      <span className="text-[#E5E2DC]">/</span>
+                      <span className="text-[#57534E]">{data.orgName}</span>
+                    </>
+                  )}
                 </div>
-                <h1 className="font-display text-2xl font-bold tracking-tight text-white">
+
+                <h1 className="font-display text-[28px] sm:text-[32px] font-medium tracking-[-0.02em] text-[#111110] leading-[1.15]">
                   {data?.companyProfile?.companyName
-                    ? `${data.companyProfile.companyName} — Live Competitive Watch`
-                    : "Verified Competitive Intelligence — Zero Fabricated Data"}
+                    ? `${data.companyProfile.companyName} — Competitive Diff Desk`
+                    : "Competitive Intelligence & Market Diff Desk"}
                 </h1>
-                <p className="text-xs text-slate-400 max-w-2xl">
-                  6-layer ethical retrieval (SSRF HTTP → JSON-LD/OpenGraph → JS render adapter → GitHub/RSS/Job APIs → noise-stripped SHA-256 diffing → honest WAF/CAPTCHA reporting).
+
+                <p className="text-[13.5px] text-[#57534E] leading-relaxed">
+                  Monitor competitor pricing, changelogs, docs, GitHub releases, and RSS feeds with canonical SHA-256 diffing, 4-factor materiality attribution, and honest WAF/CAPTCHA reporting.
                 </p>
               </div>
 
-              <div className="flex flex-wrap items-center gap-2">
+              <div className="flex flex-wrap items-center gap-2 shrink-0">
                 <button
                   type="button"
-                  onClick={() => setShowCompanyForm((v) => !v)}
-                  className="inline-flex items-center gap-1.5 rounded-lg border border-[#2A3B66] bg-[#080E20] px-3 py-2 text-xs font-medium text-white hover:border-[#38BDF8]/60 transition"
+                  onClick={() => {
+                    setShowAddRivalForm((v) => !v);
+                    setShowCompanyForm(false);
+                  }}
+                  className="inline-flex items-center gap-1.5 rounded-[6px] bg-[#C2410C] px-4 py-2 text-xs font-medium text-[#FFFFFF] hover:bg-[#9A3412] transition"
                 >
-                  <Building2 className="h-3.5 w-3.5 text-[#FBBF24]" />
-                  {onboarding.hasCompany ? "Edit Company" : "1. Add Your Company"}
+                  <Plus className="h-3.5 w-3.5" />
+                  Add Competitor to Monitor
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setShowCompanyForm((v) => !v);
+                    setShowAddRivalForm(false);
+                  }}
+                  className="inline-flex items-center gap-1.5 rounded-[6px] border border-[#E5E2DC] bg-[#FFFFFF] px-3.5 py-2 text-xs font-medium text-[#111110] hover:bg-[#F3F2EE] transition"
+                >
+                  <Building2 className="h-3.5 w-3.5 text-[#57534E]" />
+                  {onboarding.hasCompany ? "Company Profile" : "Set Company Profile"}
                 </button>
                 <button
                   type="button"
                   disabled={!authenticated || busyAction === "poll-all" || !onboarding.hasSources}
                   onClick={() => void handlePoll()}
-                  className="inline-flex items-center gap-1.5 rounded-lg bg-gradient-to-r from-[#F59E0B] to-[#FBBF24] px-3.5 py-2 text-xs font-semibold text-[#060A18] hover:brightness-110 disabled:opacity-45 transition"
+                  className="inline-flex items-center gap-1.5 rounded-[6px] border border-[#E5E2DC] bg-[#FFFFFF] px-3.5 py-2 text-xs font-medium text-[#111110] hover:bg-[#F3F2EE] disabled:opacity-45 transition"
                 >
                   {busyAction === "poll-all" ? (
-                    <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                    <Loader2 className="h-3.5 w-3.5 animate-spin text-[#C2410C]" />
                   ) : (
-                    <Play className="h-3.5 w-3.5" />
+                    <Play className="h-3.5 w-3.5 text-[#C2410C]" />
                   )}
-                  Run Live Monitor Poll
+                  Run Live Poll
                 </button>
-              </div>
-            </div>
-
-            {/* 5-Step Guided Workflow Bar */}
-            <div className="grid grid-cols-2 sm:grid-cols-5 gap-2">
-              {steps.map((st) => (
-                <div
-                  key={st.num}
-                  className={`rounded-xl border px-3 py-2.5 flex items-center gap-2.5 ${
-                    st.done
-                      ? "border-emerald-500/40 bg-emerald-500/10 text-emerald-200"
-                      : "border-[#1E2B4D] bg-[#080E20] text-slate-400"
-                  }`}
-                >
-                  <span
-                    className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-md font-mono text-[10px] font-bold ${
-                      st.done ? "bg-emerald-500 text-[#060A18]" : "bg-[#162140] text-slate-300"
-                    }`}
-                  >
-                    {st.done ? <Check className="h-3.5 w-3.5" /> : st.num}
-                  </span>
-                  <span className="text-[11.5px] font-medium leading-tight">{st.label}</span>
-                </div>
-              ))}
-            </div>
-
-            {/* Company Profile Setup Form (Auto-shown if authenticated and not yet configured) */}
-            {(showCompanyForm || (authenticated && !onboarding.hasCompany)) && (
-              <form
-                onSubmit={handleSaveCompany}
-                className="rounded-xl border border-[#2A3B66] bg-[#080E20] p-4 space-y-3"
-              >
-                <div className="flex items-center justify-between">
-                  <h3 className="text-xs font-semibold text-white">
-                    Step 1 — Add Your Company Profile &amp; Strategic Guardrails
-                  </h3>
-                  <span className="font-mono text-[10px] text-[#38BDF8]">Persisted in PostgreSQL / SQLite</span>
-                </div>
-                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                  <input
-                    type="text"
-                    required
-                    value={compName}
-                    onChange={(e) => setCompName(e.target.value)}
-                    placeholder="Your Company Name (required)"
-                    className="rounded-lg border border-[#1E2B4D] bg-[#0C1226] px-3 py-2 text-xs text-white placeholder-slate-500"
-                  />
-                  <input
-                    type="text"
-                    value={compDomain}
-                    onChange={(e) => setCompDomain(e.target.value)}
-                    placeholder="Your Domain (e.g. yourcompany.com)"
-                    className="rounded-lg border border-[#1E2B4D] bg-[#0C1226] px-3 py-2 font-mono text-xs text-white placeholder-slate-500"
-                  />
-                  <input
-                    type="text"
-                    value={compPricing}
-                    onChange={(e) => setCompPricing(e.target.value)}
-                    placeholder="Your Pricing Summary (e.g. $29/seat flat)"
-                    className="rounded-lg border border-[#1E2B4D] bg-[#0C1226] px-3 py-2 text-xs text-white placeholder-slate-500"
-                  />
-                </div>
-                <div className="grid grid-cols-1 sm:grid-cols-4 gap-3">
-                  <select
-                    value={compStage}
-                    onChange={(e) => setCompStage(e.target.value as CompanyStage)}
-                    className="rounded-lg border border-[#1E2B4D] bg-[#0C1226] px-3 py-2 text-xs text-white"
-                  >
-                    <option value="Seed">Seed</option>
-                    <option value="Series A">Series A</option>
-                    <option value="Growth">Growth</option>
-                  </select>
-                  <select
-                    value={compPriority}
-                    onChange={(e) => setCompPriority(e.target.value as PriorityKPI)}
-                    className="rounded-lg border border-[#1E2B4D] bg-[#0C1226] px-3 py-2 text-xs text-white"
-                  >
-                    <option value="Growth">Priority: Growth</option>
-                    <option value="Balanced">Priority: Balanced</option>
-                    <option value="Margin">Priority: Margin</option>
-                  </select>
-                  <input
-                    type="number"
-                    min={3}
-                    max={60}
-                    value={compRunway}
-                    onChange={(e) => setCompRunway(Number(e.target.value))}
-                    placeholder="Runway (mo)"
-                    className="rounded-lg border border-[#1E2B4D] bg-[#0C1226] px-3 py-2 font-mono text-xs text-white"
-                  />
-                  <input
-                    type="number"
-                    min={1}
-                    max={5000}
-                    value={compTeamSize}
-                    onChange={(e) => setCompTeamSize(Number(e.target.value))}
-                    placeholder="Team Size"
-                    className="rounded-lg border border-[#1E2B4D] bg-[#0C1226] px-3 py-2 font-mono text-xs text-white"
-                  />
-                </div>
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                  <input
-                    type="text"
-                    value={compSegment}
-                    onChange={(e) => setCompSegment(e.target.value)}
-                    placeholder="Target ICP Segment"
-                    className="rounded-lg border border-[#1E2B4D] bg-[#0C1226] px-3 py-2 text-xs text-white placeholder-slate-500"
-                  />
-                  <input
-                    type="text"
-                    value={compCapsText}
-                    onChange={(e) => setCompCapsText(e.target.value)}
-                    placeholder="Your Core Capabilities (comma-separated, e.g. SOC 2, SAML SSO, API)"
-                    className="rounded-lg border border-[#1E2B4D] bg-[#0C1226] px-3 py-2 text-xs text-white placeholder-slate-500"
-                  />
-                </div>
-                <input
-                  type="text"
-                  value={compPositioning}
-                  onChange={(e) => setCompPositioning(e.target.value)}
-                  placeholder="Core Product Positioning & Differentiation"
-                  className="w-full rounded-lg border border-[#1E2B4D] bg-[#0C1226] px-3 py-2 text-xs text-white placeholder-slate-500"
-                />
-                <div className="flex items-center justify-end gap-2">
-                  <button
-                    type="submit"
-                    disabled={busyAction === "company" || !authenticated}
-                    className="inline-flex items-center gap-1.5 rounded-lg bg-[#38BDF8] px-4 py-2 text-xs font-semibold text-[#060A18] hover:bg-[#7DD3FC] disabled:opacity-45"
-                  >
-                    {busyAction === "company" && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
-                    Save Company Profile
-                  </button>
-                </div>
-              </form>
-            )}
-
-            {/* Quick Add Competitor & First Source (when authenticated and < 1 competitor) */}
-            {authenticated && onboarding.hasCompany && !onboarding.hasCompetitors && (
-              <form
-                onSubmit={handleAddCompetitor}
-                className="rounded-xl border border-[#2A3B66] bg-[#080E20] p-4 space-y-3"
-              >
-                <h3 className="text-xs font-semibold text-white">
-                  Step 2 &amp; 3 — Add Your First Competitor &amp; Monitoring Source
-                </h3>
-                <div className="grid grid-cols-1 sm:grid-cols-12 gap-2.5">
-                  <input
-                    type="text"
-                    required
-                    value={newRivalName}
-                    onChange={(e) => setNewRivalName(e.target.value)}
-                    placeholder="Competitor Name"
-                    className="sm:col-span-3 rounded-lg border border-[#1E2B4D] bg-[#0C1226] px-3 py-2 text-xs text-white placeholder-slate-500"
-                  />
-                  <select
-                    value={newRivalSourceType}
-                    onChange={(e) => setNewRivalSourceType(e.target.value as MonitoredSourceType)}
-                    className="sm:col-span-3 rounded-lg border border-[#1E2B4D] bg-[#0C1226] px-3 py-2 text-xs text-white"
-                  >
-                    {SOURCE_COVERAGE_CATALOG.map((t) => (
-                      <option key={t.sourceType} value={t.sourceType}>
-                        {t.label}
-                      </option>
-                    ))}
-                  </select>
-                  <input
-                    type="url"
-                    required
-                    value={newRivalSourceUrl}
-                    onChange={(e) => setNewRivalSourceUrl(e.target.value)}
-                    placeholder="https://competitor.com/pricing"
-                    className="sm:col-span-4 rounded-lg border border-[#1E2B4D] bg-[#0C1226] px-3 py-2 font-mono text-xs text-white placeholder-slate-500"
-                  />
-                  <button
-                    type="submit"
-                    disabled={busyAction === "add-comp"}
-                    className="sm:col-span-2 inline-flex items-center justify-center gap-1.5 rounded-lg bg-[#38BDF8] px-3 py-2 text-xs font-semibold text-[#060A18] hover:bg-[#7DD3FC]"
-                  >
-                    <Plus className="h-3.5 w-3.5" />
-                    Add
-                  </button>
-                </div>
-              </form>
-            )}
-
-            {/* Live Source Health Telemetry Strip */}
-            <div className="grid grid-cols-2 sm:grid-cols-5 gap-2.5 pt-2 border-t border-[#1E2B4D]/70">
-              <div className="rounded-lg border border-[#1E2B4D] bg-[#080E20] px-3 py-2">
-                <div className="font-mono text-[10px] uppercase text-slate-400">Competitors</div>
-                <div className="mt-0.5 font-mono text-lg font-bold text-white tabular-nums">
-                  {competitors.length}
-                </div>
-              </div>
-              <div className="rounded-lg border border-[#1E2B4D] bg-[#080E20] px-3 py-2">
-                <div className="font-mono text-[10px] uppercase text-slate-400">Sources OK</div>
-                <div className="mt-0.5 font-mono text-lg font-bold text-emerald-400 tabular-nums">
-                  {data?.sourceHealthSummary.ok ?? 0} / {data?.sourceHealthSummary.totalSources ?? 0}
-                </div>
-              </div>
-              <div className="rounded-lg border border-[#1E2B4D] bg-[#080E20] px-3 py-2">
-                <div className="font-mono text-[10px] uppercase text-slate-400">WAF / CAPTCHA</div>
-                <div className="mt-0.5 font-mono text-lg font-bold text-rose-400 tabular-nums">
-                  {(data?.sourceHealthSummary.blockedWaf ?? 0) +
-                    (data?.sourceHealthSummary.blockedCaptcha ?? 0)}
-                </div>
-              </div>
-              <div className="rounded-lg border border-[#1E2B4D] bg-[#080E20] px-3 py-2">
-                <div className="font-mono text-[10px] uppercase text-slate-400">Verified Changes</div>
-                <div className="mt-0.5 font-mono text-lg font-bold text-[#FBBF24] tabular-nums">
-                  {timeline.length}
-                </div>
-              </div>
-              <div className="rounded-lg border border-[#1E2B4D] bg-[#080E20] px-3 py-2">
-                <div className="font-mono text-[10px] uppercase text-slate-400">Battlecards</div>
-                <div className="mt-0.5 font-mono text-lg font-bold text-[#38BDF8] tabular-nums">
-                  {battlecards.length}
-                </div>
               </div>
             </div>
           </section>
 
-          {/* Verified Signal Feed & Historical Change Timeline */}
-          <section className="rounded-2xl border border-[#1E2B4D] bg-[#0C1226]/90 overflow-hidden">
-            <div className="border-b border-[#1E2B4D]/80 bg-[#080E20]/70 px-5 py-3.5 flex flex-wrap items-center justify-between gap-3">
-              <div className="flex items-center gap-2">
-                <Activity className="h-4 w-4 text-[#FBBF24]" />
-                <div>
-                  <h2 className="font-display text-sm font-semibold text-white">
-                    Verified Competitive Signal Feed &amp; Historical Timeline
-                  </h2>
-                  <p className="text-xs text-slate-400">
-                    Every entry is backed by a real SHA-256 snapshot diff persisted in normalized storage.
-                  </p>
-                </div>
+          {/* Compact 5-Column Hairline Telemetry Strip */}
+          <section className="rounded-[6px] border border-[#E5E2DC] bg-[#FFFFFF] grid grid-cols-2 sm:grid-cols-5 divide-y sm:divide-y-0 sm:divide-x divide-[#E5E2DC]">
+            <div className="px-4 py-3">
+              <div className="font-mono text-[10px] uppercase tracking-[0.06em] text-[#78716C]">
+                Competitors
               </div>
-              {timeline.length > 0 && onSendSignalsToWarRoom && (
-                <button
-                  type="button"
-                  onClick={() => {
-                    const signals = timeline.flatMap((t) => t.generatedSignals);
-                    if (signals.length > 0) onSendSignalsToWarRoom(signals);
-                  }}
-                  className="inline-flex items-center gap-1.5 rounded-lg border border-[#F59E0B]/40 bg-[#F59E0B]/12 px-3 py-1.5 text-xs font-medium text-[#FBBF24] hover:bg-[#F59E0B]/20 transition"
-                >
-                  <Swords className="h-3.5 w-3.5" />
-                  War-Game Verified Signals
-                </button>
-              )}
+              <div className="mt-1 font-mono text-[20px] font-semibold text-[#111110] tabular-nums">
+                {competitors.length}
+              </div>
             </div>
-
-            {timeline.length === 0 ? (
-              <div className="p-8 text-center space-y-2.5">
-                <p className="text-sm font-medium text-slate-200">
-                  No verified competitor changes detected yet.
-                </p>
-                <p className="text-xs text-slate-400 max-w-lg mx-auto">
-                  Add competitors and public monitoring sources (pricing, changelog, docs, RSS, GitHub releases),
-                  capture an initial baseline, and run subsequent polls to surface verified material diffs.
-                  For WAF/CAPTCHA-protected pages, ingest field intel manually.
-                </p>
-                <div className="pt-2 flex flex-wrap items-center justify-center gap-2">
-                  <button
-                    type="button"
-                    onClick={() => onNavigate?.("ingest")}
-                    className="inline-flex items-center gap-1.5 rounded-lg border border-[#2A3B66] bg-[#080E20] px-3 py-1.5 text-xs text-white hover:border-[#38BDF8]/60"
-                  >
-                    Ingest Field Intel
-                    <ArrowRight className="h-3 w-3 text-[#38BDF8]" />
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => onNavigate?.("strategy-ops")}
-                    className="inline-flex items-center gap-1.5 rounded-lg border border-[#2A3B66] bg-[#080E20] px-3 py-1.5 text-xs text-white hover:border-[#38BDF8]/60"
-                  >
-                    Upload Win-Loss / Gong CSV
-                    <ArrowRight className="h-3 w-3 text-[#38BDF8]" />
-                  </button>
-                </div>
+            <div className="px-4 py-3">
+              <div className="font-mono text-[10px] uppercase tracking-[0.06em] text-[#78716C]">
+                Sources Healthy
               </div>
-            ) : (
-              <div className="divide-y divide-[#1E2B4D]/70">
-                {timeline.slice(0, 20).map((evt) => (
-                  <div key={evt.id} className="px-5 py-4 space-y-2 hover:bg-[#111A36]/40 transition">
-                    <div className="flex flex-wrap items-center justify-between gap-2">
-                      <div className="flex flex-wrap items-center gap-2">
-                        <span className="font-semibold text-sm text-white">{evt.competitorName}</span>
-                        <span className="rounded border border-[#2A3B66] bg-[#080E20] px-1.5 py-0.5 font-mono text-[10px] uppercase text-[#38BDF8]">
-                          {evt.sourceType}
-                        </span>
-                        <span
-                          className={`rounded border px-1.5 py-0.5 font-mono text-[10px] uppercase ${
-                            evt.severity === "critical" || evt.severity === "high"
-                              ? "border-rose-500/40 bg-rose-500/12 text-rose-300"
-                              : "border-amber-500/40 bg-amber-500/12 text-amber-300"
-                          }`}
-                        >
-                          {evt.severity} · {evt.materialityScore}/100
-                        </span>
-                      </div>
-                      <div className="flex items-center gap-3 font-mono text-[10px] text-slate-400">
-                        <span>{new Date(evt.detectedAt).toLocaleString()}</span>
+              <div className="mt-1 font-mono text-[20px] font-semibold text-[#166534] tabular-nums">
+                {data?.sourceHealthSummary.ok ?? 0}
+                <span className="text-[#78716C] text-sm font-normal">
+                  {" "}/ {data?.sourceHealthSummary.totalSources ?? 0}
+                </span>
+              </div>
+            </div>
+            <div className="px-4 py-3">
+              <div className="font-mono text-[10px] uppercase tracking-[0.06em] text-[#78716C]">
+                WAF / CAPTCHA
+              </div>
+              <div
+                className={`mt-1 font-mono text-[20px] font-semibold tabular-nums ${
+                  (data?.sourceHealthSummary.blockedWaf ?? 0) +
+                    (data?.sourceHealthSummary.blockedCaptcha ?? 0) >
+                  0
+                    ? "text-[#B91C1C]"
+                    : "text-[#111110]"
+                }`}
+              >
+                {(data?.sourceHealthSummary.blockedWaf ?? 0) +
+                  (data?.sourceHealthSummary.blockedCaptcha ?? 0)}
+              </div>
+            </div>
+            <div className="px-4 py-3">
+              <div className="font-mono text-[10px] uppercase tracking-[0.06em] text-[#78716C]">
+                Verified Diffs
+              </div>
+              <div
+                className={`mt-1 font-mono text-[20px] font-semibold tabular-nums ${
+                  timeline.length > 0 ? "text-[#C2410C]" : "text-[#111110]"
+                }`}
+              >
+                {timeline.length}
+              </div>
+            </div>
+            <div className="px-4 py-3 col-span-2 sm:col-span-1">
+              <div className="font-mono text-[10px] uppercase tracking-[0.06em] text-[#78716C]">
+                Battlecards
+              </div>
+              <div className="mt-1 font-mono text-[20px] font-semibold text-[#111110] tabular-nums">
+                {battlecards.length}
+              </div>
+            </div>
+          </section>
+
+          {/* Asymmetric 2-Column Monitor + Compare Split */}
+          <div className="grid grid-cols-1 xl:grid-cols-12 gap-6 items-start">
+            {/* LEFT PRIMARY SHEET (8 cols): Auth Gate / Forms + Verified Diff Ledger + Measured Impact */}
+            <div className="xl:col-span-8 space-y-6 min-w-0">
+              {/* Unauthenticated First-Visit Gate (Strict Multi-Tenant Security) */}
+              {!loading && !authenticated && (
+                <section className="rounded-[6px] border border-[#E5E2DC] bg-[#FFFFFF] overflow-hidden">
+                  <div className="border-b border-[#E5E2DC] bg-[#F3F2EE] px-5 py-3 flex flex-wrap items-center justify-between gap-3">
+                    <div className="flex items-center gap-2 font-mono text-[10.5px] uppercase tracking-[0.08em] text-[#57534E]">
+                      <Lock className="h-3.5 w-3.5 text-[#C2410C]" />
+                      Tenant-Isolated Workspace Session
+                    </div>
+                    <div className="inline-flex rounded-[6px] border border-[#E5E2DC] bg-[#FFFFFF] p-0.5 text-xs">
+                      <button
+                        type="button"
+                        onClick={() => setAuthMode("register")}
+                        className={`rounded-[4px] px-3 py-1 font-medium transition ${
+                          authMode === "register"
+                            ? "bg-[#F3F2EE] text-[#111110]"
+                            : "text-[#57534E] hover:text-[#111110]"
+                        }`}
+                      >
+                        Create Workspace
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setAuthMode("login")}
+                        className={`rounded-[4px] px-3 py-1 font-medium transition ${
+                          authMode === "login"
+                            ? "bg-[#F3F2EE] text-[#111110]"
+                            : "text-[#57534E] hover:text-[#111110]"
+                        }`}
+                      >
+                        Sign In
+                      </button>
+                    </div>
+                  </div>
+
+                  <div className="p-5 space-y-4">
+                    <div>
+                      <h2 className="font-display text-[20px] font-medium text-[#111110]">
+                        {authMode === "register"
+                          ? "Initialize a Clean Intelligence Workspace"
+                          : "Sign In to Your Intelligence Workspace"}
+                      </h2>
+                      <p className="mt-1 text-xs text-[#57534E] max-w-2xl leading-relaxed">
+                        Every organisation starts empty — zero synthetic competitors, zero invented signals, and zero fabricated ROI numbers. Authenticate to persist monitored URLs, SHA-256 snapshot history, and battlecards.
+                      </p>
+                    </div>
+
+                    <form
+                      onSubmit={handleAuthSubmit}
+                      className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-2.5"
+                    >
+                      {authMode === "register" && (
+                        <>
+                          <input
+                            type="text"
+                            required
+                            value={authOrg}
+                            onChange={(e) => setAuthOrg(e.target.value)}
+                            placeholder="Organisation Name"
+                            className={inputCls}
+                          />
+                          <input
+                            type="text"
+                            required
+                            value={authName}
+                            onChange={(e) => setAuthName(e.target.value)}
+                            placeholder="Your Name"
+                            className={inputCls}
+                          />
+                        </>
+                      )}
+                      <input
+                        type="email"
+                        required
+                        value={authEmail}
+                        onChange={(e) => setAuthEmail(e.target.value)}
+                        placeholder="Work Email"
+                        className={inputCls}
+                      />
+                      <input
+                        type="password"
+                        required
+                        minLength={8}
+                        value={authPassword}
+                        onChange={(e) => setAuthPassword(e.target.value)}
+                        placeholder="Password (8+ chars)"
+                        className={inputCls}
+                      />
+                      <button
+                        type="submit"
+                        disabled={busyAction === "auth"}
+                        className="inline-flex items-center justify-center gap-1.5 rounded-[6px] bg-[#C2410C] px-4 py-2 text-xs font-medium text-[#FFFFFF] hover:bg-[#9A3412] disabled:opacity-50 transition"
+                      >
+                        {busyAction === "auth" ? (
+                          <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                        ) : (
+                          <UserPlus className="h-3.5 w-3.5" />
+                        )}
+                        {authMode === "register" ? "Launch Workspace" : "Sign In"}
+                      </button>
+                    </form>
+                  </div>
+                </section>
+              )}
+
+              {/* Inline Add Competitor to Monitor Form */}
+              {(showAddRivalForm || (authenticated && onboarding.hasCompany && !onboarding.hasCompetitors)) && (
+                <form
+                  onSubmit={handleAddCompetitor}
+                  className="rounded-[6px] border border-[#E5E2DC] bg-[#FFFFFF] overflow-hidden"
+                >
+                  <div className="border-b border-[#E5E2DC] bg-[#F3F2EE] px-5 py-3 flex items-center justify-between gap-2">
+                    <div>
+                      <h3 className="text-xs font-semibold text-[#111110]">
+                        Add Competitor &amp; Public Monitoring Source
+                      </h3>
+                      <p className="text-[11px] text-[#57534E]">
+                        Every URL is SSRF-validated before persisting. Start with a public pricing, changelog, docs, or RSS endpoint.
+                      </p>
+                    </div>
+                    {showAddRivalForm && (
+                      <button
+                        type="button"
+                        onClick={() => setShowAddRivalForm(false)}
+                        className="font-mono text-[10px] uppercase text-[#78716C] hover:text-[#111110]"
+                      >
+                        Close
+                      </button>
+                    )}
+                  </div>
+                  <div className="p-4 space-y-3">
+                    <div className="grid grid-cols-1 sm:grid-cols-12 gap-2.5">
+                      <input
+                        type="text"
+                        required
+                        value={newRivalName}
+                        onChange={(e) => setNewRivalName(e.target.value)}
+                        placeholder="Competitor Name (e.g. Linear)"
+                        className={`sm:col-span-3 ${inputCls}`}
+                      />
+                      <select
+                        value={newRivalSourceType}
+                        onChange={(e) => setNewRivalSourceType(e.target.value as MonitoredSourceType)}
+                        className={`sm:col-span-3 ${inputCls}`}
+                      >
+                        {SOURCE_COVERAGE_CATALOG.map((t) => (
+                          <option key={t.sourceType} value={t.sourceType}>
+                            {t.label}
+                          </option>
+                        ))}
+                      </select>
+                      <input
+                        type="url"
+                        required
+                        value={newRivalSourceUrl}
+                        onChange={(e) => setNewRivalSourceUrl(e.target.value)}
+                        placeholder="https://competitor.com/pricing"
+                        className={`sm:col-span-4 font-mono ${inputCls}`}
+                      />
+                      <button
+                        type="submit"
+                        disabled={!authenticated || busyAction === "add-comp"}
+                        className="sm:col-span-2 inline-flex items-center justify-center gap-1.5 rounded-[6px] bg-[#C2410C] px-3 py-2 text-xs font-medium text-[#FFFFFF] hover:bg-[#9A3412] disabled:opacity-45 transition"
+                      >
+                        {busyAction === "add-comp" ? (
+                          <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                        ) : (
+                          <Plus className="h-3.5 w-3.5" />
+                        )}
+                        Monitor
+                      </button>
+                    </div>
+                    {!authenticated && (
+                      <p className="font-mono text-[10.5px] text-[#B45309]">
+                        Sign in or create a workspace above to persist monitored competitors.
+                      </p>
+                    )}
+                  </div>
+                </form>
+              )}
+
+              {/* Company Profile Setup Form */}
+              {(showCompanyForm || (authenticated && !onboarding.hasCompany)) && (
+                <form
+                  onSubmit={handleSaveCompany}
+                  className="rounded-[6px] border border-[#E5E2DC] bg-[#FFFFFF] overflow-hidden"
+                >
+                  <div className="border-b border-[#E5E2DC] bg-[#F3F2EE] px-5 py-3 flex items-center justify-between">
+                    <h3 className="text-xs font-semibold text-[#111110]">
+                      Step 01 — Company Profile &amp; Strategic Guardrails
+                    </h3>
+                    <span className="font-mono text-[10px] text-[#78716C]">
+                      Persisted in PostgreSQL / SQLite
+                    </span>
+                  </div>
+                  <div className="p-4 space-y-3">
+                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                      <input
+                        type="text"
+                        required
+                        value={compName}
+                        onChange={(e) => setCompName(e.target.value)}
+                        placeholder="Your Company Name (required)"
+                        className={inputCls}
+                      />
+                      <input
+                        type="text"
+                        value={compDomain}
+                        onChange={(e) => setCompDomain(e.target.value)}
+                        placeholder="Your Domain (e.g. yourcompany.com)"
+                        className={`${inputCls} font-mono`}
+                      />
+                      <input
+                        type="text"
+                        value={compPricing}
+                        onChange={(e) => setCompPricing(e.target.value)}
+                        placeholder="Your Pricing Summary (e.g. $29/seat flat)"
+                        className={inputCls}
+                      />
+                    </div>
+                    <div className="grid grid-cols-1 sm:grid-cols-4 gap-2.5">
+                      <select
+                        value={compStage}
+                        onChange={(e) => setCompStage(e.target.value as CompanyStage)}
+                        className={inputCls}
+                      >
+                        <option value="Seed">Seed</option>
+                        <option value="Series A">Series A</option>
+                        <option value="Growth">Growth</option>
+                      </select>
+                      <select
+                        value={compPriority}
+                        onChange={(e) => setCompPriority(e.target.value as PriorityKPI)}
+                        className={inputCls}
+                      >
+                        <option value="Growth">Priority: Growth</option>
+                        <option value="Balanced">Priority: Balanced</option>
+                        <option value="Margin">Priority: Margin</option>
+                      </select>
+                      <input
+                        type="number"
+                        min={3}
+                        max={60}
+                        value={compRunway}
+                        onChange={(e) => setCompRunway(Number(e.target.value))}
+                        placeholder="Runway (mo)"
+                        className={`${inputCls} font-mono`}
+                      />
+                      <input
+                        type="number"
+                        min={1}
+                        max={5000}
+                        value={compTeamSize}
+                        onChange={(e) => setCompTeamSize(Number(e.target.value))}
+                        placeholder="Team Size"
+                        className={`${inputCls} font-mono`}
+                      />
+                    </div>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                      <input
+                        type="text"
+                        value={compSegment}
+                        onChange={(e) => setCompSegment(e.target.value)}
+                        placeholder="Target ICP Segment"
+                        className={inputCls}
+                      />
+                      <input
+                        type="text"
+                        value={compCapsText}
+                        onChange={(e) => setCompCapsText(e.target.value)}
+                        placeholder="Your Core Capabilities (comma-separated, e.g. SOC 2, SAML SSO, API)"
+                        className={inputCls}
+                      />
+                    </div>
+                    <input
+                      type="text"
+                      value={compPositioning}
+                      onChange={(e) => setCompPositioning(e.target.value)}
+                      placeholder="Core Product Positioning & Differentiation"
+                      className={inputCls}
+                    />
+                    <div className="flex items-center justify-end gap-2 pt-1">
+                      {showCompanyForm && (
                         <button
                           type="button"
-                          onClick={() => openEvidenceInspector(evt.evidenceId)}
-                          className="text-emerald-400 hover:underline"
+                          onClick={() => setShowCompanyForm(false)}
+                          className="rounded-[6px] border border-[#E5E2DC] bg-[#FFFFFF] px-3 py-1.5 text-xs text-[#57534E] hover:bg-[#F3F2EE]"
                         >
-                          {evt.evidenceId}
+                          Cancel
+                        </button>
+                      )}
+                      <button
+                        type="submit"
+                        disabled={busyAction === "company" || !authenticated}
+                        className="inline-flex items-center gap-1.5 rounded-[6px] bg-[#C2410C] px-4 py-1.5 text-xs font-medium text-[#FFFFFF] hover:bg-[#9A3412] disabled:opacity-45 transition"
+                      >
+                        {busyAction === "company" && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
+                        Save Company Profile
+                      </button>
+                    </div>
+                  </div>
+                </form>
+              )}
+
+              {/* Primary Verified Competitive Diff Ledger Sheet */}
+              <section className="rounded-[6px] border border-[#E5E2DC] bg-[#FFFFFF] overflow-hidden">
+                <div className="border-b border-[#E5E2DC] bg-[#F3F2EE] px-5 py-3.5 flex flex-wrap items-center justify-between gap-3">
+                  <div>
+                    <div className="font-mono text-[10px] font-medium uppercase tracking-[0.08em] text-[#78716C]">
+                      Primary Tracking &amp; Diff Ledger
+                    </div>
+                    <h2 className="mt-0.5 font-display text-[19px] font-medium text-[#111110]">
+                      Verified Competitive Signal Feed &amp; Historical Diffs
+                    </h2>
+                  </div>
+
+                  {timeline.length > 0 && onSendSignalsToWarRoom ? (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const signals = timeline.flatMap((t) => t.generatedSignals);
+                        if (signals.length > 0) onSendSignalsToWarRoom(signals);
+                      }}
+                      className="inline-flex items-center gap-1.5 rounded-[6px] bg-[#C2410C] px-3 py-1.5 text-xs font-medium text-[#FFFFFF] hover:bg-[#9A3412] transition"
+                    >
+                      <Swords className="h-3.5 w-3.5" />
+                      War-Game Verified Signals
+                    </button>
+                  ) : (
+                    <span className="font-mono text-[10px] uppercase tracking-[0.06em] text-[#78716C]">
+                      SHA-256 Verified · {timeline.length} Event(s)
+                    </span>
+                  )}
+                </div>
+
+                {timeline.length === 0 ? (
+                  <div>
+                    {/* Real Ledger Column Header Strip even when empty */}
+                    <div className="grid grid-cols-12 border-b border-[#E5E2DC] bg-[#FAFAF7] px-5 py-2 font-mono text-[10px] uppercase tracking-[0.06em] text-[#78716C]">
+                      <div className="col-span-3">Competitor / Surface</div>
+                      <div className="col-span-5">Observed Structural Diff</div>
+                      <div className="col-span-2">Materiality</div>
+                      <div className="col-span-2 text-right">Evidence / Hash</div>
+                    </div>
+
+                    <div className="px-5 py-7 space-y-4">
+                      <div className="space-y-1 max-w-2xl">
+                        <div className="text-sm font-medium text-[#111110]">
+                          Ledger awaiting first verified competitor diff
+                        </div>
+                        <p className="text-xs text-[#57534E] leading-relaxed">
+                          No fabricated signals are preloaded into your workspace. Add a competitor URL to capture a SHA-256 baseline, poll again on change to log a verified diff, or ingest field notes / win-loss records directly.
+                        </p>
+                      </div>
+
+                      <div className="flex flex-wrap items-center gap-2">
+                        <button
+                          type="button"
+                          onClick={() => setShowAddRivalForm(true)}
+                          className="inline-flex items-center gap-1.5 rounded-[6px] bg-[#C2410C] px-3.5 py-1.5 text-xs font-medium text-[#FFFFFF] hover:bg-[#9A3412] transition"
+                        >
+                          <Plus className="h-3.5 w-3.5" />
+                          Add Competitor to Monitor
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => onNavigate?.("ingest")}
+                          className="inline-flex items-center gap-1.5 rounded-[6px] border border-[#E5E2DC] bg-[#FFFFFF] px-3 py-1.5 text-xs font-medium text-[#111110] hover:bg-[#F3F2EE] transition"
+                        >
+                          Ingest Field Intel
+                          <ArrowRight className="h-3 w-3 text-[#78716C]" />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => onNavigate?.("strategy-ops")}
+                          className="inline-flex items-center gap-1.5 rounded-[6px] border border-[#E5E2DC] bg-[#FFFFFF] px-3 py-1.5 text-xs font-medium text-[#111110] hover:bg-[#F3F2EE] transition"
+                        >
+                          Import Win-Loss / Gong CSV
+                          <ArrowRight className="h-3 w-3 text-[#78716C]" />
                         </button>
                       </div>
                     </div>
-
-                    <p className="text-xs text-slate-200">{evt.diffSummary}</p>
-
-                    {(evt.beforeExcerpt || evt.afterExcerpt) && (
-                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 font-mono text-[11px]">
-                        <div className="rounded-lg border border-[#1E2B4D] bg-[#080E20] px-2.5 py-1.5 text-slate-400">
-                          <span className="text-rose-400 mr-1.5">-</span>
-                          {evt.beforeExcerpt || "Baseline prior state"}
+                  </div>
+                ) : (
+                  <div className="divide-y divide-[#E5E2DC]">
+                    {timeline.slice(0, 20).map((evt) => (
+                      <div key={evt.id} className="px-5 py-4 space-y-2.5 hover:bg-[#FAFAF7] transition">
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                          <div className="flex flex-wrap items-center gap-2">
+                            <span className="font-semibold text-sm text-[#111110]">
+                              {evt.competitorName}
+                            </span>
+                            <span className="rounded-[4px] border border-[#E5E2DC] bg-[#F3F2EE] px-1.5 py-0.5 font-mono text-[10px] uppercase text-[#57534E]">
+                              {evt.sourceType}
+                            </span>
+                            <span
+                              className={`rounded-[4px] border px-1.5 py-0.5 font-mono text-[10px] uppercase font-medium tabular-nums ${
+                                evt.severity === "critical" || evt.severity === "high"
+                                  ? "border-[#FECACA] bg-[#FEF2F2] text-[#B91C1C]"
+                                  : "border-[#FED7AA] bg-[#FFF7ED] text-[#C2410C]"
+                              }`}
+                            >
+                              {evt.severity} · {evt.materialityScore}/100
+                            </span>
+                          </div>
+                          <div className="flex items-center gap-3 font-mono text-[10px] text-[#78716C] tabular-nums">
+                            <span>{new Date(evt.detectedAt).toLocaleString()}</span>
+                            <button
+                              type="button"
+                              onClick={() => openEvidenceInspector(evt.evidenceId)}
+                              className="text-[#166534] font-medium hover:underline"
+                            >
+                              [{evt.evidenceId}]
+                            </button>
+                          </div>
                         </div>
-                        <div className="rounded-lg border border-[#1E2B4D] bg-[#080E20] px-2.5 py-1.5 text-slate-100">
-                          <span className="text-emerald-400 mr-1.5">+</span>
-                          {evt.afterExcerpt}
+
+                        <p className="text-xs text-[#111110] leading-relaxed">{evt.diffSummary}</p>
+
+                        {(evt.beforeExcerpt || evt.afterExcerpt) && (
+                          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 font-mono text-[11px]">
+                            <div className="rounded-[6px] border border-[#FECACA] bg-[#FEF2F2] px-2.5 py-1.5 text-[#B91C1C]">
+                              <span className="font-semibold mr-1.5">-</span>
+                              {evt.beforeExcerpt || "Baseline prior state"}
+                            </div>
+                            <div className="rounded-[6px] border border-[#BBF7D0] bg-[#F0FDF4] px-2.5 py-1.5 text-[#166534]">
+                              <span className="font-semibold mr-1.5">+</span>
+                              {evt.afterExcerpt}
+                            </div>
+                          </div>
+                        )}
+
+                        <div className="flex flex-wrap items-center justify-between gap-2 pt-0.5 font-mono text-[10px] text-[#78716C]">
+                          <a
+                            href={evt.sourceUrl}
+                            target="_blank"
+                            rel="noreferrer"
+                            className="inline-flex items-center gap-1 hover:text-[#C2410C] truncate max-w-md"
+                          >
+                            {evt.sourceUrl}
+                            <ExternalLink className="h-3 w-3 shrink-0" />
+                          </a>
+                          <span>SHA-256: {evt.contentHash.slice(0, 12)}</span>
                         </div>
                       </div>
-                    )}
-
-                    <div className="flex flex-wrap items-center justify-between gap-2 pt-1 font-mono text-[10px] text-slate-400">
-                      <a
-                        href={evt.sourceUrl}
-                        target="_blank"
-                        rel="noreferrer"
-                        className="inline-flex items-center gap-1 hover:text-[#38BDF8] truncate max-w-md"
-                      >
-                        {evt.sourceUrl}
-                        <ExternalLink className="h-3 w-3 shrink-0" />
-                      </a>
-                      <span>SHA-256: {evt.contentHash.slice(0, 12)}</span>
-                    </div>
+                    ))}
                   </div>
-                ))}
-              </div>
-            )}
-          </section>
+                )}
+              </section>
 
-          {/* Honest Measured Business Impact Card */}
-          <BusinessImpactCard
-            avgDetectionLatencyMs={data?.avgDetectionLatencyMs ?? null}
-            battlecardAdoptionCount={totalBattlecardAdoptions}
-            verifiedChangesCount={timeline.length}
-            tenantRefreshKey={tenantRefreshKey}
-          />
+              {/* Honest Measured Business Impact Card */}
+              <BusinessImpactCard
+                avgDetectionLatencyMs={data?.avgDetectionLatencyMs ?? null}
+                battlecardAdoptionCount={totalBattlecardAdoptions}
+                verifiedChangesCount={timeline.length}
+                tenantRefreshKey={tenantRefreshKey}
+              />
+            </div>
+
+            {/* RIGHT STRUCTURED RAIL (4 cols): Desk Readiness Checklist + Active Monitor Watch + 6-Layer Method Spec */}
+            <aside className="xl:col-span-4 space-y-5 min-w-0">
+              {/* Structured Setup Checklist Rail */}
+              <section className="rounded-[6px] border border-[#E5E2DC] bg-[#FFFFFF] overflow-hidden">
+                <div className="border-b border-[#E5E2DC] bg-[#F3F2EE] px-4 py-3 flex items-center justify-between">
+                  <span className="font-mono text-[10.5px] font-medium uppercase tracking-[0.08em] text-[#57534E]">
+                    Desk Setup Checklist
+                  </span>
+                  <span className="font-mono text-[11px] font-semibold text-[#111110] tabular-nums">
+                    {completedStepCount}/5
+                  </span>
+                </div>
+                <div className="divide-y divide-[#E5E2DC]">
+                  {steps.map((st) => (
+                    <button
+                      key={st.num}
+                      type="button"
+                      onClick={st.action}
+                      className="w-full text-left px-4 py-3 flex items-start gap-3 hover:bg-[#FAFAF7] transition"
+                    >
+                      <span
+                        className={`mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-[4px] border font-mono text-[10px] font-medium ${
+                          st.done
+                            ? "border-[#BBF7D0] bg-[#F0FDF4] text-[#166534]"
+                            : "border-[#E5E2DC] bg-[#F3F2EE] text-[#57534E]"
+                        }`}
+                      >
+                        {st.done ? <Check className="h-3 w-3" /> : st.num}
+                      </span>
+                      <div className="min-w-0 flex-1">
+                        <div
+                          className={`text-xs font-medium ${
+                            st.done ? "text-[#57534E] line-through" : "text-[#111110]"
+                          }`}
+                        >
+                          {st.label}
+                        </div>
+                        <div className="mt-0.5 text-[11px] text-[#78716C] truncate">
+                          {st.detail}
+                        </div>
+                      </div>
+                    </button>
+                  ))}
+                </div>
+              </section>
+
+              {/* Monitored Rivals Quick Compare Rail */}
+              {competitors.length > 0 && (
+                <section className="rounded-[6px] border border-[#E5E2DC] bg-[#FFFFFF] overflow-hidden">
+                  <div className="border-b border-[#E5E2DC] bg-[#F3F2EE] px-4 py-3 flex items-center justify-between">
+                    <span className="font-mono text-[10.5px] font-medium uppercase tracking-[0.08em] text-[#57534E]">
+                      Active Monitor Roster
+                    </span>
+                    <span className="font-mono text-[10px] text-[#78716C] tabular-nums">
+                      {competitors.length} tracked
+                    </span>
+                  </div>
+                  <div className="divide-y divide-[#E5E2DC]">
+                    {competitors.slice(0, 6).map((c) => (
+                      <div
+                        key={c.id}
+                        className="px-4 py-2.5 flex items-center justify-between gap-2 text-xs"
+                      >
+                        <div className="min-w-0">
+                          <div className="font-medium text-[#111110] truncate">{c.name}</div>
+                          <div className="font-mono text-[10px] text-[#78716C]">
+                            {c.sources.length} source(s) · {c.latestPrices.length} price(s)
+                          </div>
+                        </div>
+                        <button
+                          type="button"
+                          disabled={!authenticated || busyAction === `poll-${c.id}` || c.sources.length === 0}
+                          onClick={() => void handlePoll({ competitorId: c.id })}
+                          className="rounded-[4px] border border-[#E5E2DC] bg-[#FAFAF7] px-2 py-1 font-mono text-[10px] text-[#111110] hover:bg-[#F3F2EE] disabled:opacity-45 transition shrink-0"
+                        >
+                          {busyAction === `poll-${c.id}` ? "Polling..." : "Poll"}
+                        </button>
+                      </div>
+                    ))}
+                  </div>
+                </section>
+              )}
+
+              {/* 6-Layer Ethical Retrieval & Provenance Method Rail */}
+              <section className="rounded-[6px] border border-[#E5E2DC] bg-[#FFFFFF] overflow-hidden">
+                <div className="border-b border-[#E5E2DC] bg-[#F3F2EE] px-4 py-3 flex items-center justify-between">
+                  <span className="font-mono text-[10.5px] font-medium uppercase tracking-[0.08em] text-[#57534E]">
+                    6-Layer Ethical Retrieval Spec
+                  </span>
+                  <span className="font-mono text-[10px] text-[#166534]">ZERO BYPASS</span>
+                </div>
+                <div className="divide-y divide-[#E5E2DC]">
+                  {RETRIEVAL_LAYERS.map((item) => (
+                    <div key={item.layer} className="px-4 py-2.5 flex items-start gap-2.5">
+                      <span className="font-mono text-[10px] font-semibold text-[#C2410C] w-5 shrink-0 pt-0.5">
+                        {item.layer}
+                      </span>
+                      <div className="min-w-0">
+                        <div className="text-xs font-medium text-[#111110]">{item.name}</div>
+                        <div className="text-[11px] text-[#57534E] leading-snug">{item.desc}</div>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </section>
+            </aside>
+          </div>
         </>
       )}
 
       {/* COMPETITORS & MATRIX SECTION */}
       {section === "competitors" && (
         <div className="space-y-6">
-          <div className="flex flex-wrap items-end justify-between gap-3">
+          <div className="border-b border-[#E5E2DC] pb-4 flex flex-wrap items-end justify-between gap-3">
             <div>
-              <h1 className="font-display text-xl font-bold text-white">
+              <div className="font-mono text-[10px] uppercase tracking-[0.08em] text-[#78716C]">
+                Monitor + Compare Matrix
+              </div>
+              <h1 className="mt-1 font-display text-[26px] font-medium text-[#111110]">
                 Competitors, Source Coverage &amp; Comparison Matrices
               </h1>
-              <p className="text-xs text-slate-400 mt-0.5">
+              <p className="text-xs text-[#57534E] mt-1">
                 Monitor website, pricing, changelog, docs, careers, reviews, press, GitHub releases, and RSS feeds with honest source health reporting.
               </p>
             </div>
@@ -1044,7 +1313,7 @@ export function CommandCentreView({
               type="button"
               disabled={!authenticated || busyAction === "poll-all" || !onboarding.hasSources}
               onClick={() => void handlePoll()}
-              className="inline-flex items-center gap-1.5 rounded-lg bg-gradient-to-r from-[#F59E0B] to-[#FBBF24] px-3.5 py-2 text-xs font-semibold text-[#060A18] hover:brightness-110 disabled:opacity-45"
+              className="inline-flex items-center gap-1.5 rounded-[6px] bg-[#C2410C] px-3.5 py-2 text-xs font-medium text-[#FFFFFF] hover:bg-[#9A3412] disabled:opacity-45 transition"
             >
               {busyAction === "poll-all" ? (
                 <Loader2 className="h-3.5 w-3.5 animate-spin" />
@@ -1058,29 +1327,31 @@ export function CommandCentreView({
           {/* Add Competitor Form */}
           <form
             onSubmit={handleAddCompetitor}
-            className="rounded-xl border border-[#1E2B4D] bg-[#0C1226]/90 p-4 space-y-3"
+            className="rounded-[6px] border border-[#E5E2DC] bg-[#FFFFFF] overflow-hidden"
           >
-            <div className="text-xs font-semibold text-white">Add Competitor &amp; Optional Initial Source</div>
-            <div className="grid grid-cols-1 md:grid-cols-12 gap-2.5">
+            <div className="border-b border-[#E5E2DC] bg-[#F3F2EE] px-4 py-2.5 text-xs font-semibold text-[#111110]">
+              Add Competitor &amp; Optional Initial Source
+            </div>
+            <div className="p-4 grid grid-cols-1 md:grid-cols-12 gap-2.5">
               <input
                 type="text"
                 required
                 value={newRivalName}
                 onChange={(e) => setNewRivalName(e.target.value)}
                 placeholder="Competitor Name"
-                className="md:col-span-2 rounded-lg border border-[#1E2B4D] bg-[#080E20] px-3 py-2 text-xs text-white placeholder-slate-500"
+                className={`md:col-span-2 ${inputCls}`}
               />
               <input
                 type="text"
                 value={newRivalDomain}
                 onChange={(e) => setNewRivalDomain(e.target.value)}
                 placeholder="Domain (optional)"
-                className="md:col-span-2 rounded-lg border border-[#1E2B4D] bg-[#080E20] px-3 py-2 font-mono text-xs text-white placeholder-slate-500"
+                className={`md:col-span-2 font-mono ${inputCls}`}
               />
               <select
                 value={newRivalTier}
                 onChange={(e) => setNewRivalTier(e.target.value as "direct" | "adjacent" | "emerging")}
-                className="md:col-span-2 rounded-lg border border-[#1E2B4D] bg-[#080E20] px-2.5 py-2 text-xs text-white"
+                className={`md:col-span-2 ${inputCls}`}
               >
                 <option value="direct">Direct Rival</option>
                 <option value="adjacent">Adjacent</option>
@@ -1089,7 +1360,7 @@ export function CommandCentreView({
               <select
                 value={newRivalSourceType}
                 onChange={(e) => setNewRivalSourceType(e.target.value as MonitoredSourceType)}
-                className="md:col-span-2 rounded-lg border border-[#1E2B4D] bg-[#080E20] px-2.5 py-2 text-xs text-white"
+                className={`md:col-span-2 ${inputCls}`}
               >
                 {SOURCE_COVERAGE_CATALOG.map((s) => (
                   <option key={s.sourceType} value={s.sourceType}>
@@ -1102,12 +1373,12 @@ export function CommandCentreView({
                 value={newRivalSourceUrl}
                 onChange={(e) => setNewRivalSourceUrl(e.target.value)}
                 placeholder="Initial Source URL (https://...)"
-                className="md:col-span-3 rounded-lg border border-[#1E2B4D] bg-[#080E20] px-3 py-2 font-mono text-xs text-white placeholder-slate-500"
+                className={`md:col-span-3 font-mono ${inputCls}`}
               />
               <button
                 type="submit"
                 disabled={!authenticated || busyAction === "add-comp"}
-                className="md:col-span-1 inline-flex items-center justify-center gap-1 rounded-lg bg-[#38BDF8] px-3 py-2 text-xs font-semibold text-[#060A18] hover:bg-[#7DD3FC] disabled:opacity-45"
+                className="md:col-span-1 inline-flex items-center justify-center gap-1 rounded-[6px] bg-[#C2410C] px-3 py-2 text-xs font-medium text-[#FFFFFF] hover:bg-[#9A3412] disabled:opacity-45 transition"
               >
                 <Plus className="h-3.5 w-3.5" />
                 Add
@@ -1117,30 +1388,35 @@ export function CommandCentreView({
 
           {/* Competitor Profiles & Source Health */}
           {competitors.length === 0 ? (
-            <div className="rounded-xl border border-dashed border-[#2A3B66] bg-[#0C1226]/70 p-10 text-center text-xs text-slate-400">
-              No competitors added yet. Use the form above to add your first real competitor and select monitoring sources.
+            <div className="rounded-[6px] border border-dashed border-[#E5E2DC] bg-[#FFFFFF] p-8 text-left space-y-1">
+              <div className="text-sm font-medium text-[#111110]">No competitors tracked yet</div>
+              <p className="text-xs text-[#57534E]">
+                Use the form above to add your first real competitor and attach public monitoring sources.
+              </p>
             </div>
           ) : (
             <div className="space-y-4">
               {competitors.map((comp) => (
                 <div
                   key={comp.id}
-                  className="rounded-xl border border-[#1E2B4D] bg-[#0C1226]/90 overflow-hidden"
+                  className="rounded-[6px] border border-[#E5E2DC] bg-[#FFFFFF] overflow-hidden"
                 >
-                  <div className="border-b border-[#1E2B4D]/80 bg-[#080E20]/70 px-5 py-3.5 flex flex-wrap items-center justify-between gap-3">
+                  <div className="border-b border-[#E5E2DC] bg-[#F3F2EE] px-5 py-3 flex flex-wrap items-center justify-between gap-3">
                     <div className="flex items-center gap-2.5">
-                      <Globe className="h-4 w-4 text-[#38BDF8]" />
+                      <Globe className="h-4 w-4 text-[#57534E]" />
                       <div>
                         <div className="flex items-center gap-2">
-                          <span className="font-display text-sm font-bold text-white">{comp.name}</span>
-                          <span className="rounded border border-[#2A3B66] bg-[#0C1226] px-1.5 py-0.5 font-mono text-[10px] uppercase text-slate-300">
+                          <span className="font-display text-[17px] font-medium text-[#111110]">
+                            {comp.name}
+                          </span>
+                          <span className="rounded-[4px] border border-[#E5E2DC] bg-[#FFFFFF] px-1.5 py-0.5 font-mono text-[10px] uppercase text-[#57534E]">
                             {comp.tier}
                           </span>
                           {comp.domain && (
-                            <span className="font-mono text-[11px] text-slate-400">{comp.domain}</span>
+                            <span className="font-mono text-[11px] text-[#78716C]">{comp.domain}</span>
                           )}
                         </div>
-                        <div className="font-mono text-[10px] text-slate-400 mt-0.5">
+                        <div className="font-mono text-[10px] text-[#78716C] mt-0.5 tabular-nums">
                           {comp.sources.length} source(s) · {comp.latestPrices.length} observed price token(s) · {comp.latestCapabilities.length} capability signal(s)
                         </div>
                       </div>
@@ -1150,16 +1426,16 @@ export function CommandCentreView({
                       <button
                         type="button"
                         onClick={() => setAddingSourceFor(addingSourceFor === comp.id ? null : comp.id)}
-                        className="inline-flex items-center gap-1 rounded-lg border border-[#2A3B66] bg-[#0C1226] px-2.5 py-1.5 text-xs text-slate-200 hover:border-[#38BDF8]/60"
+                        className="inline-flex items-center gap-1 rounded-[6px] border border-[#E5E2DC] bg-[#FFFFFF] px-2.5 py-1.5 text-xs text-[#111110] hover:bg-[#FAFAF7] transition"
                       >
-                        <Plus className="h-3.5 w-3.5 text-[#38BDF8]" />
+                        <Plus className="h-3.5 w-3.5 text-[#57534E]" />
                         Add Source
                       </button>
                       <button
                         type="button"
                         disabled={!authenticated || busyAction === `poll-${comp.id}` || comp.sources.length === 0}
                         onClick={() => void handlePoll({ competitorId: comp.id })}
-                        className="inline-flex items-center gap-1 rounded-lg border border-[#F59E0B]/40 bg-[#F59E0B]/12 px-2.5 py-1.5 text-xs font-medium text-[#FBBF24] hover:bg-[#F59E0B]/20 disabled:opacity-45"
+                        className="inline-flex items-center gap-1 rounded-[6px] bg-[#C2410C] px-2.5 py-1.5 text-xs font-medium text-[#FFFFFF] hover:bg-[#9A3412] disabled:opacity-45 transition"
                       >
                         {busyAction === `poll-${comp.id}` ? (
                           <Loader2 className="h-3.5 w-3.5 animate-spin" />
@@ -1172,16 +1448,16 @@ export function CommandCentreView({
                         type="button"
                         disabled={!authenticated || busyAction === `poll-${comp.id}` || comp.sources.length === 0}
                         onClick={() => void handlePoll({ competitorId: comp.id, runControlLoop: true })}
-                        className="inline-flex items-center gap-1 rounded-lg border border-[#38BDF8]/40 bg-[#38BDF8]/12 px-2.5 py-1.5 text-xs font-medium text-[#38BDF8] hover:bg-[#38BDF8]/20 disabled:opacity-45"
+                        className="inline-flex items-center gap-1 rounded-[6px] border border-[#E5E2DC] bg-[#FFFFFF] px-2.5 py-1.5 text-xs font-medium text-[#111110] hover:border-[#111110] disabled:opacity-45 transition"
                         title="Runs 5-step V3 Control-Plane Loop (Observe -> Diff -> Investigate -> Battlecard -> Approval-Gated Outcome)"
                       >
-                        <Sparkles className="h-3.5 w-3.5" />
+                        <Sparkles className="h-3.5 w-3.5 text-[#C2410C]" />
                         Run V3 Agent Loop
                       </button>
                       <button
                         type="button"
                         onClick={() => void handleRemoveCompetitorOrSource(comp.id)}
-                        className="rounded-lg p-1.5 text-slate-400 hover:text-rose-400 hover:bg-[#111A36]"
+                        className="rounded-[6px] p-1.5 text-[#78716C] hover:text-[#B91C1C] hover:bg-[#FEF2F2] transition"
                         aria-label="Remove competitor"
                       >
                         <Trash2 className="h-3.5 w-3.5" />
@@ -1190,11 +1466,11 @@ export function CommandCentreView({
                   </div>
 
                   {addingSourceFor === comp.id && (
-                    <div className="border-b border-[#1E2B4D]/70 bg-[#080E20]/90 px-5 py-3 grid grid-cols-1 sm:grid-cols-12 gap-2">
+                    <div className="border-b border-[#E5E2DC] bg-[#FAFAF7] px-5 py-3 grid grid-cols-1 sm:grid-cols-12 gap-2">
                       <select
                         value={srcType}
                         onChange={(e) => setSrcType(e.target.value as MonitoredSourceType)}
-                        className="sm:col-span-3 rounded-lg border border-[#1E2B4D] bg-[#0C1226] px-2.5 py-1.5 text-xs text-white"
+                        className={`sm:col-span-3 ${inputCls}`}
                       >
                         {SOURCE_COVERAGE_CATALOG.map((s) => (
                           <option key={s.sourceType} value={s.sourceType}>
@@ -1207,28 +1483,28 @@ export function CommandCentreView({
                         value={srcUrl}
                         onChange={(e) => setSrcUrl(e.target.value)}
                         placeholder="https://competitor.com/pricing"
-                        className="sm:col-span-5 rounded-lg border border-[#1E2B4D] bg-[#0C1226] px-3 py-1.5 font-mono text-xs text-white placeholder-slate-500"
+                        className={`sm:col-span-5 font-mono ${inputCls}`}
                       />
                       <input
                         type="text"
                         value={srcLabel}
                         onChange={(e) => setSrcLabel(e.target.value)}
                         placeholder="Label (optional)"
-                        className="sm:col-span-2 rounded-lg border border-[#1E2B4D] bg-[#0C1226] px-2.5 py-1.5 text-xs text-white placeholder-slate-500"
+                        className={`sm:col-span-2 ${inputCls}`}
                       />
                       <button
                         type="button"
                         onClick={() => void handleAddSource(comp.id)}
-                        className="sm:col-span-2 rounded-lg bg-[#38BDF8] px-3 py-1.5 text-xs font-semibold text-[#060A18]"
+                        className="sm:col-span-2 rounded-[6px] bg-[#C2410C] px-3 py-1.5 text-xs font-medium text-[#FFFFFF] hover:bg-[#9A3412]"
                       >
                         Save Source
                       </button>
                     </div>
                   )}
 
-                  <div className="divide-y divide-[#1E2B4D]/60">
+                  <div className="divide-y divide-[#E5E2DC]">
                     {comp.sources.length === 0 ? (
-                      <div className="px-5 py-4 text-xs text-slate-400">
+                      <div className="px-5 py-4 text-xs text-[#78716C]">
                         No monitoring URLs configured yet. Click &ldquo;Add Source&rdquo; above.
                       </div>
                     ) : (
@@ -1237,33 +1513,35 @@ export function CommandCentreView({
                         return (
                           <div
                             key={src.id}
-                            className="px-5 py-3 flex flex-wrap items-center justify-between gap-3 text-xs"
+                            className="px-5 py-3 flex flex-wrap items-center justify-between gap-3 text-xs hover:bg-[#FAFAF7] transition"
                           >
                             <div className="space-y-1 min-w-0">
                               <div className="flex flex-wrap items-center gap-2">
-                                <span className={`rounded border px-1.5 py-0.5 font-mono text-[10px] font-semibold ${badge.cls}`}>
+                                <span
+                                  className={`rounded-[4px] border px-1.5 py-0.5 font-mono text-[10px] font-semibold ${badge.cls}`}
+                                >
                                   {badge.label}
                                 </span>
-                                <span className="rounded border border-[#1E2B4D] bg-[#080E20] px-1.5 py-0.5 font-mono text-[10px] uppercase text-slate-300">
+                                <span className="rounded-[4px] border border-[#E5E2DC] bg-[#F3F2EE] px-1.5 py-0.5 font-mono text-[10px] uppercase text-[#57534E]">
                                   {src.sourceType}
                                 </span>
-                                <span className="font-medium text-white">{src.label}</span>
+                                <span className="font-medium text-[#111110]">{src.label}</span>
                                 {src.layerUsed && (
-                                  <span className="font-mono text-[10px] text-[#38BDF8]">
+                                  <span className="font-mono text-[10px] text-[#78716C]">
                                     layer: {src.layerUsed}
                                   </span>
                                 )}
                               </div>
-                              <div className="font-mono text-[11px] text-slate-400 truncate max-w-xl">
+                              <div className="font-mono text-[11px] text-[#57534E] truncate max-w-xl">
                                 {src.url}
                               </div>
                               {src.honestNote && (
-                                <div className="text-[11px] text-slate-300">{src.honestNote}</div>
+                                <div className="text-[11px] text-[#57534E]">{src.honestNote}</div>
                               )}
                             </div>
 
                             <div className="flex items-center gap-3 shrink-0">
-                              <div className="text-right font-mono text-[10px] text-slate-400">
+                              <div className="text-right font-mono text-[10px] text-[#78716C] tabular-nums">
                                 <div>
                                   {src.lastHttpStatus ? `HTTP ${src.lastHttpStatus}` : "Not polled"}{" "}
                                   {src.lastLatencyMs ? `· ${src.lastLatencyMs}ms` : ""}
@@ -1277,14 +1555,14 @@ export function CommandCentreView({
                                 type="button"
                                 disabled={!authenticated || busyAction === `poll-${src.id}`}
                                 onClick={() => void handlePoll({ competitorId: comp.id, sourceId: src.id })}
-                                className="rounded-lg border border-[#2A3B66] bg-[#080E20] px-2.5 py-1 text-[11px] text-white hover:border-[#38BDF8]/60 disabled:opacity-45"
+                                className="rounded-[6px] border border-[#E5E2DC] bg-[#FFFFFF] px-2.5 py-1 text-[11px] font-medium text-[#111110] hover:bg-[#F3F2EE] disabled:opacity-45"
                               >
                                 {busyAction === `poll-${src.id}` ? "Polling..." : "Poll"}
                               </button>
                               <button
                                 type="button"
                                 onClick={() => void handleRemoveCompetitorOrSource(comp.id, src.id)}
-                                className="rounded p-1 text-slate-500 hover:text-rose-400"
+                                className="rounded p-1 text-[#78716C] hover:text-[#B91C1C]"
                                 aria-label="Remove source"
                               >
                                 <Trash2 className="h-3.5 w-3.5" />
@@ -1302,46 +1580,49 @@ export function CommandCentreView({
 
           {/* Pricing & Packaging Comparison Matrix + Feature Matrix */}
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
-            <section className="rounded-xl border border-[#1E2B4D] bg-[#0C1226]/90 overflow-hidden">
-              <div className="border-b border-[#1E2B4D]/80 bg-[#080E20]/70 px-4 py-3">
-                <h2 className="font-display text-sm font-semibold text-white">
+            <section className="rounded-[6px] border border-[#E5E2DC] bg-[#FFFFFF] overflow-hidden">
+              <div className="border-b border-[#E5E2DC] bg-[#F3F2EE] px-4 py-3">
+                <h2 className="font-display text-[17px] font-medium text-[#111110]">
                   Verified Pricing &amp; Packaging Matrix
                 </h2>
-                <p className="text-[11px] text-slate-400">
+                <p className="text-[11px] text-[#57534E] mt-0.5">
                   Strictly extracted from monitored pricing snapshots &amp; your company profile.
                 </p>
               </div>
               <div className="overflow-x-auto">
                 <table className="w-full text-left text-xs">
-                  <thead className="bg-[#080E20] font-mono text-[10px] uppercase text-slate-400">
+                  <thead className="bg-[#FAFAF7] border-b border-[#E5E2DC] font-mono text-[10px] uppercase tracking-[0.06em] text-[#78716C]">
                     <tr>
-                      <th className="px-4 py-2.5">Company</th>
-                      <th className="px-4 py-2.5">Observed Pricing Tokens</th>
-                      <th className="px-4 py-2.5">Packaging / Security</th>
+                      <th className="px-4 py-2.5 font-medium">Company</th>
+                      <th className="px-4 py-2.5 font-medium">Observed Pricing Tokens</th>
+                      <th className="px-4 py-2.5 font-medium">Packaging / Security</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-[#1E2B4D]/60">
+                  <tbody className="divide-y divide-[#E5E2DC]">
                     {(data?.pricingMatrix ?? []).length === 0 ? (
                       <tr>
-                        <td colSpan={3} className="px-4 py-6 text-center text-slate-400">
+                        <td colSpan={3} className="px-4 py-6 text-center text-[#78716C]">
                           Add your company and poll competitor pricing pages to populate this matrix.
                         </td>
                       </tr>
                     ) : (
                       (data?.pricingMatrix ?? []).map((row) => (
-                        <tr key={row.entityName} className={row.isOwnCompany ? "bg-[#111A36]/60" : ""}>
-                          <td className="px-4 py-2.5 font-medium text-white">
+                        <tr
+                          key={row.entityName}
+                          className={row.isOwnCompany ? "bg-[#FFF7ED]/70" : "hover:bg-[#FAFAF7]"}
+                        >
+                          <td className="px-4 py-2.5 font-medium text-[#111110]">
                             {row.entityName}
                             {row.isOwnCompany && (
-                              <span className="ml-1.5 rounded bg-[#F59E0B]/15 px-1.5 py-0.5 font-mono text-[9px] text-[#FBBF24]">
+                              <span className="ml-1.5 rounded-[4px] border border-[#FED7AA] bg-[#FFF7ED] px-1.5 py-0.5 font-mono text-[9px] font-semibold text-[#C2410C]">
                                 YOU
                               </span>
                             )}
                           </td>
-                          <td className="px-4 py-2.5 font-mono text-[11px] text-[#38BDF8]">
+                          <td className="px-4 py-2.5 font-mono text-[11px] text-[#111110] tabular-nums">
                             {row.pricingTokens.length > 0 ? row.pricingTokens.slice(0, 5).join(", ") : "None observed"}
                           </td>
-                          <td className="px-4 py-2.5 text-[11px] text-slate-300">
+                          <td className="px-4 py-2.5 text-[11px] text-[#57534E]">
                             {row.packagingSignals.length > 0 ? row.packagingSignals.join(", ") : "—"}
                           </td>
                         </tr>
@@ -1352,54 +1633,57 @@ export function CommandCentreView({
               </div>
             </section>
 
-            <section className="rounded-xl border border-[#1E2B4D] bg-[#0C1226]/90 overflow-hidden">
-              <div className="border-b border-[#1E2B4D]/80 bg-[#080E20]/70 px-4 py-3">
-                <h2 className="font-display text-sm font-semibold text-white">
+            <section className="rounded-[6px] border border-[#E5E2DC] bg-[#FFFFFF] overflow-hidden">
+              <div className="border-b border-[#E5E2DC] bg-[#F3F2EE] px-4 py-3">
+                <h2 className="font-display text-[17px] font-medium text-[#111110]">
                   Observed Feature &amp; Security Capability Matrix
                 </h2>
-                <p className="text-[11px] text-slate-400">
+                <p className="text-[11px] text-[#57534E] mt-0.5">
                   Capabilities observed in verified public snapshots (never guessed).
                 </p>
               </div>
               <div className="overflow-x-auto">
                 <table className="w-full text-left text-xs">
-                  <thead className="bg-[#080E20] font-mono text-[10px] uppercase text-slate-400">
+                  <thead className="bg-[#FAFAF7] border-b border-[#E5E2DC] font-mono text-[10px] uppercase tracking-[0.06em] text-[#78716C]">
                     <tr>
-                      <th className="px-4 py-2.5">Capability</th>
-                      <th className="px-4 py-2.5">You</th>
+                      <th className="px-4 py-2.5 font-medium">Capability</th>
+                      <th className="px-4 py-2.5 font-medium">You</th>
                       {competitors.slice(0, 4).map((c) => (
-                        <th key={c.id} className="px-3 py-2.5">
+                        <th key={c.id} className="px-3 py-2.5 font-medium">
                           {c.name}
                         </th>
                       ))}
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-[#1E2B4D]/60">
+                  <tbody className="divide-y divide-[#E5E2DC]">
                     {(data?.featureMatrix ?? []).length === 0 ? (
                       <tr>
-                        <td colSpan={2 + Math.min(4, competitors.length)} className="px-4 py-6 text-center text-slate-400">
+                        <td
+                          colSpan={2 + Math.min(4, competitors.length)}
+                          className="px-4 py-6 text-center text-[#78716C]"
+                        >
                           Poll competitor pages or list your capabilities in Company Profile to build the matrix.
                         </td>
                       </tr>
                     ) : (
                       (data?.featureMatrix ?? []).slice(0, 14).map((row) => (
-                        <tr key={row.capability}>
-                          <td className="px-4 py-2 font-medium text-slate-200">{row.capability}</td>
+                        <tr key={row.capability} className="hover:bg-[#FAFAF7]">
+                          <td className="px-4 py-2 font-medium text-[#111110]">{row.capability}</td>
                           <td className="px-4 py-2 font-mono text-[11px]">
                             {row.ownCompanyHas === true ? (
-                              <span className="text-emerald-400">YES</span>
+                              <span className="text-[#166534] font-semibold">YES</span>
                             ) : row.ownCompanyHas === false ? (
-                              <span className="text-slate-500">—</span>
+                              <span className="text-[#78716C]">—</span>
                             ) : (
-                              <span className="text-slate-500">N/A</span>
+                              <span className="text-[#78716C]">N/A</span>
                             )}
                           </td>
                           {competitors.slice(0, 4).map((c) => (
                             <td key={c.id} className="px-3 py-2 font-mono text-[11px]">
                               {row.competitors[c.name] === "observed" ? (
-                                <span className="text-[#38BDF8]">Observed</span>
+                                <span className="text-[#111110] font-medium">Observed</span>
                               ) : (
-                                <span className="text-slate-600">—</span>
+                                <span className="text-[#A8A29E]">—</span>
                               )}
                             </td>
                           ))}
@@ -1417,12 +1701,15 @@ export function CommandCentreView({
       {/* BATTLECARDS & WEEKLY DIGEST SECTION */}
       {section === "battlecards" && (
         <div className="space-y-6">
-          <div className="flex flex-wrap items-end justify-between gap-3">
+          <div className="border-b border-[#E5E2DC] pb-4 flex flex-wrap items-end justify-between gap-3">
             <div>
-              <h1 className="font-display text-xl font-bold text-white">
+              <div className="font-mono text-[10px] uppercase tracking-[0.08em] text-[#78716C]">
+                Field Enablement Dossiers
+              </div>
+              <h1 className="mt-1 font-display text-[26px] font-medium text-[#111110]">
                 Evidence-Backed Battlecards &amp; Weekly Intelligence Digest
               </h1>
-              <p className="text-xs text-slate-400 mt-0.5">
+              <p className="text-xs text-[#57534E] mt-1">
                 Every battlecard counter and proof point cites real verified snapshot diffs or closed-deal win-loss records.
               </p>
             </div>
@@ -1430,7 +1717,7 @@ export function CommandCentreView({
               type="button"
               disabled={!authenticated || busyAction === "bc-all" || competitors.length === 0}
               onClick={() => void handleGenerateBattlecard()}
-              className="inline-flex items-center gap-1.5 rounded-lg bg-gradient-to-r from-[#F59E0B] to-[#FBBF24] px-3.5 py-2 text-xs font-semibold text-[#060A18] hover:brightness-110 disabled:opacity-45"
+              className="inline-flex items-center gap-1.5 rounded-[6px] bg-[#C2410C] px-3.5 py-2 text-xs font-medium text-[#FFFFFF] hover:bg-[#9A3412] disabled:opacity-45 transition"
             >
               {busyAction === "bc-all" ? (
                 <Loader2 className="h-3.5 w-3.5 animate-spin" />
@@ -1443,47 +1730,47 @@ export function CommandCentreView({
 
           {/* Battlecard Cards */}
           {battlecards.length === 0 ? (
-            <div className="rounded-xl border border-dashed border-[#2A3B66] bg-[#0C1226]/70 p-10 text-center space-y-2">
-              <p className="text-sm font-medium text-slate-200">No battlecards generated yet.</p>
-              <p className="text-xs text-slate-400 max-w-md mx-auto">
+            <div className="rounded-[6px] border border-dashed border-[#E5E2DC] bg-[#FFFFFF] p-8 space-y-1.5">
+              <p className="text-sm font-medium text-[#111110]">No battlecards compiled yet.</p>
+              <p className="text-xs text-[#57534E] max-w-xl">
                 Add competitors, poll their monitored sources (or ingest win-loss notes), and click
                 &ldquo;Refresh All Battlecards &amp; Digest&rdquo; to compile verified sales battlecards.
               </p>
             </div>
           ) : (
-            <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
               {battlecards.map((bc) => (
                 <article
                   key={bc.id}
-                  className="rounded-xl border border-[#1E2B4D] bg-[#0C1226]/90 p-5 space-y-4"
+                  className="rounded-[6px] border border-[#E5E2DC] bg-[#FFFFFF] overflow-hidden flex flex-col justify-between"
                 >
-                  <div className="flex flex-wrap items-start justify-between gap-2 border-b border-[#1E2B4D]/80 pb-3">
+                  <div className="border-b border-[#E5E2DC] bg-[#F3F2EE] px-5 py-3.5 flex flex-wrap items-start justify-between gap-2">
                     <div>
                       <div className="flex items-center gap-2">
-                        <h3 className="font-display text-base font-bold text-white">
+                        <h3 className="font-display text-[19px] font-medium text-[#111110]">
                           vs {bc.competitorName}
                         </h3>
-                        <span className="font-mono text-[10px] text-slate-400">v{bc.version}</span>
+                        <span className="font-mono text-[10px] text-[#78716C]">v{bc.version}</span>
                         <span
-                          className={`rounded border px-1.5 py-0.5 font-mono text-[10px] uppercase ${
+                          className={`rounded-[4px] border px-1.5 py-0.5 font-mono text-[10px] uppercase font-medium ${
                             bc.evidenceStatus === "verified"
-                              ? "border-emerald-500/40 bg-emerald-500/12 text-emerald-300"
+                              ? "border-[#BBF7D0] bg-[#F0FDF4] text-[#166534]"
                               : bc.evidenceStatus === "partial"
-                                ? "border-amber-500/40 bg-amber-500/12 text-amber-300"
-                                : "border-slate-600 bg-slate-800 text-slate-300"
+                                ? "border-[#FDE68A] bg-[#FFFBEB] text-[#B45309]"
+                                : "border-[#E5E2DC] bg-[#FFFFFF] text-[#57534E]"
                           }`}
                         >
                           {bc.evidenceStatus.replace("_", " ")}
                         </span>
                       </div>
-                      <p className="text-xs text-slate-300 mt-1">{bc.overview}</p>
+                      <p className="text-xs text-[#57534E] mt-1">{bc.overview}</p>
                     </div>
                     <div className="flex items-center gap-1.5">
                       <button
                         type="button"
                         disabled={!authenticated || busyAction === `bc-${bc.competitorId}`}
                         onClick={() => void handleGenerateBattlecard(bc.competitorId)}
-                        className="rounded-lg border border-[#2A3B66] bg-[#080E20] px-2.5 py-1 text-[11px] text-slate-200 hover:border-[#38BDF8]/60"
+                        className="rounded-[6px] border border-[#E5E2DC] bg-[#FFFFFF] px-2.5 py-1 text-[11px] font-medium text-[#111110] hover:bg-[#FAFAF7]"
                       >
                         Refresh
                       </button>
@@ -1491,67 +1778,69 @@ export function CommandCentreView({
                         type="button"
                         disabled={!authenticated || busyAction === `adopt-${bc.id}`}
                         onClick={() => void handleRecordAdoption(bc)}
-                        className="rounded-lg bg-emerald-500/15 border border-emerald-500/40 px-2.5 py-1 text-[11px] font-medium text-emerald-300 hover:bg-emerald-500/25"
+                        className="rounded-[6px] border border-[#BBF7D0] bg-[#F0FDF4] px-2.5 py-1 text-[11px] font-medium text-[#166534] hover:bg-[#DCFCE7] transition"
                       >
                         Used in Deal ({bc.adoptionCount})
                       </button>
                     </div>
                   </div>
 
-                  <div className="rounded-lg border border-[#1E2B4D] bg-[#080E20] p-3 text-xs space-y-1">
-                    <div className="font-mono text-[10px] uppercase text-[#38BDF8]">
-                      Pricing &amp; Positioning
-                    </div>
-                    <p className="text-slate-200">{bc.pricingComparison}</p>
-                    <p className="text-slate-400">{bc.positioningDelta}</p>
-                  </div>
-
-                  {bc.objectionHandlers.length > 0 && (
-                    <div className="space-y-2">
-                      <div className="font-mono text-[10px] uppercase text-[#FBBF24]">
-                        Evidence-Backed Objection Handlers
+                  <div className="p-5 space-y-4">
+                    <div className="rounded-[6px] border border-[#E5E2DC] bg-[#FAFAF7] p-3 text-xs space-y-1">
+                      <div className="font-mono text-[10px] uppercase tracking-[0.06em] text-[#78716C]">
+                        Pricing &amp; Positioning
                       </div>
-                      {bc.objectionHandlers.slice(0, 3).map((oh, idx) => (
-                        <div
-                          key={idx}
-                          className="rounded-lg border border-[#1E2B4D] bg-[#080E20] p-3 space-y-1 text-xs"
-                        >
-                          <div className="text-slate-300 font-medium">{oh.objection}</div>
-                          <div className="text-slate-100">{oh.counter}</div>
-                          <div className="flex flex-wrap items-center justify-between gap-2 pt-1 font-mono text-[10px] text-slate-400">
-                            <span>{oh.proofPoint}</span>
-                            <div className="flex gap-1.5">
-                              {oh.evidenceIds.map((eid) => (
-                                <button
-                                  key={eid}
-                                  type="button"
-                                  onClick={() => openEvidenceInspector(eid)}
-                                  className="text-emerald-400 hover:underline"
-                                >
-                                  [{eid}]
-                                </button>
-                              ))}
+                      <p className="text-[#111110] font-medium">{bc.pricingComparison}</p>
+                      <p className="text-[#57534E]">{bc.positioningDelta}</p>
+                    </div>
+
+                    {bc.objectionHandlers.length > 0 && (
+                      <div className="space-y-2">
+                        <div className="font-mono text-[10px] uppercase tracking-[0.06em] text-[#C2410C] font-medium">
+                          Evidence-Backed Objection Handlers
+                        </div>
+                        {bc.objectionHandlers.slice(0, 3).map((oh, idx) => (
+                          <div
+                            key={idx}
+                            className="rounded-[6px] border border-[#E5E2DC] bg-[#FAFAF7] p-3 space-y-1 text-xs"
+                          >
+                            <div className="text-[#57534E] font-medium">{oh.objection}</div>
+                            <div className="text-[#111110]">{oh.counter}</div>
+                            <div className="flex flex-wrap items-center justify-between gap-2 pt-1 font-mono text-[10px] text-[#78716C]">
+                              <span>{oh.proofPoint}</span>
+                              <div className="flex gap-1.5">
+                                {oh.evidenceIds.map((eid) => (
+                                  <button
+                                    key={eid}
+                                    type="button"
+                                    onClick={() => openEvidenceInspector(eid)}
+                                    className="text-[#166534] font-medium hover:underline"
+                                  >
+                                    [{eid}]
+                                  </button>
+                                ))}
+                              </div>
                             </div>
                           </div>
-                        </div>
-                      ))}
-                    </div>
-                  )}
-
-                  {bc.trapSettingQuestions.length > 0 && (
-                    <div className="space-y-1">
-                      <div className="font-mono text-[10px] uppercase text-slate-400">
-                        Trap-Setting Discovery Questions
-                      </div>
-                      <ul className="list-disc pl-4 space-y-1 text-xs text-slate-300">
-                        {bc.trapSettingQuestions.map((q, idx) => (
-                          <li key={idx}>{q}</li>
                         ))}
-                      </ul>
-                    </div>
-                  )}
+                      </div>
+                    )}
 
-                  <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-[#1E2B4D]/70 font-mono text-[10px] text-slate-400">
+                    {bc.trapSettingQuestions.length > 0 && (
+                      <div className="space-y-1">
+                        <div className="font-mono text-[10px] uppercase tracking-[0.06em] text-[#78716C]">
+                          Trap-Setting Discovery Questions
+                        </div>
+                        <ul className="list-disc pl-4 space-y-1 text-xs text-[#57534E]">
+                          {bc.trapSettingQuestions.map((q, idx) => (
+                            <li key={idx}>{q}</li>
+                          ))}
+                        </ul>
+                      </div>
+                    )}
+                  </div>
+
+                  <div className="flex flex-wrap items-center justify-between gap-2 px-5 py-2.5 border-t border-[#E5E2DC] bg-[#FAFAF7] font-mono text-[10px] text-[#78716C] tabular-nums">
                     <span>
                       Win-Loss: {bc.winLossSummary.wins}W / {bc.winLossSummary.losses}L
                       {bc.winLossSummary.winRatePct !== null ? ` (${bc.winLossSummary.winRatePct}%)` : ""}
@@ -1567,15 +1856,15 @@ export function CommandCentreView({
 
           {/* Weekly Intelligence Digest */}
           {digest && (
-            <section className="rounded-2xl border border-[#1E2B4D] bg-[#0C1226]/90 overflow-hidden">
-              <div className="border-b border-[#1E2B4D]/80 bg-[#080E20]/70 px-5 py-3.5 flex flex-wrap items-center justify-between gap-3">
-                <div className="flex items-center gap-2">
-                  <FileText className="h-4 w-4 text-[#38BDF8]" />
+            <section className="rounded-[6px] border border-[#E5E2DC] bg-[#FFFFFF] overflow-hidden">
+              <div className="border-b border-[#E5E2DC] bg-[#F3F2EE] px-5 py-3.5 flex flex-wrap items-center justify-between gap-3">
+                <div className="flex items-center gap-2.5">
+                  <FileText className="h-4 w-4 text-[#57534E]" />
                   <div>
-                    <h2 className="font-display text-sm font-semibold text-white">
+                    <h2 className="font-display text-[17px] font-medium text-[#111110]">
                       Weekly Intelligence Digest ({digest.periodLabel})
                     </h2>
-                    <p className="text-xs text-slate-400">
+                    <p className="text-xs text-[#57534E] font-mono text-[11px] tabular-nums">
                       {digest.verifiedChangesCount} verified change(s) · {digest.sourcesHealthy} healthy ·{" "}
                       {digest.sourcesBlockedWafOrCaptcha} WAF/CAPTCHA blocked
                     </p>
@@ -1584,16 +1873,16 @@ export function CommandCentreView({
                 <button
                   type="button"
                   onClick={copyDigestMarkdown}
-                  className="inline-flex items-center gap-1.5 rounded-lg border border-[#2A3B66] bg-[#0C1226] px-3 py-1.5 font-mono text-[11px] text-slate-200 hover:border-[#38BDF8]/60"
+                  className="inline-flex items-center gap-1.5 rounded-[6px] border border-[#E5E2DC] bg-[#FFFFFF] px-3 py-1.5 font-mono text-[11px] text-[#111110] hover:bg-[#FAFAF7] transition"
                 >
                   {copiedDigest ? (
                     <>
-                      <Check className="h-3.5 w-3.5 text-emerald-400" />
+                      <Check className="h-3.5 w-3.5 text-[#166534]" />
                       Copied Markdown
                     </>
                   ) : (
                     <>
-                      <Copy className="h-3.5 w-3.5" />
+                      <Copy className="h-3.5 w-3.5 text-[#57534E]" />
                       Copy Digest
                     </>
                   )}
@@ -1601,15 +1890,15 @@ export function CommandCentreView({
               </div>
               <div className="p-5 space-y-3">
                 {digest.sourceHealthAlerts.length > 0 && (
-                  <div className="rounded-lg border border-amber-500/35 bg-amber-500/10 px-3.5 py-2.5 text-xs text-amber-100 flex items-start gap-2">
-                    <AlertTriangle className="h-4 w-4 text-amber-400 shrink-0 mt-0.5" />
+                  <div className="rounded-[6px] border border-[#FDE68A] bg-[#FFFBEB] px-3.5 py-2.5 text-xs text-[#B45309] flex items-start gap-2">
+                    <AlertTriangle className="h-4 w-4 shrink-0 mt-0.5" />
                     <div>
                       <strong>Honest Source Health Transparency:</strong> {digest.sourceHealthAlerts.length} monitored
                       source(s) are currently blocked by WAF/CAPTCHA or degraded and were NOT bypassed.
                     </div>
                   </div>
                 )}
-                <pre className="rounded-lg border border-[#1E2B4D] bg-[#080E20] p-4 font-mono text-[11px] text-slate-200 whitespace-pre-wrap leading-relaxed max-h-[360px] overflow-y-auto">
+                <pre className="rounded-[6px] border border-[#E5E2DC] bg-[#F3F2EE] p-4 font-mono text-[11px] text-[#111110] whitespace-pre-wrap leading-relaxed max-h-[360px] overflow-y-auto">
                   {digest.markdown}
                 </pre>
               </div>
@@ -1618,10 +1907,10 @@ export function CommandCentreView({
         </div>
       )}
 
-      {/* Subtle footer stamp */}
-      <div className="flex items-center justify-between text-[10px] font-mono text-slate-500 pt-1">
+      {/* Subtle Editorial Colophon Stamp */}
+      <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[#E5E2DC] pt-3 text-[10px] font-mono text-[#78716C]">
         <span className="inline-flex items-center gap-1.5">
-          <ShieldCheck className="h-3 w-3 text-emerald-500" />
+          <ShieldCheck className="h-3 w-3 text-[#166534]" />
           Strict Evidence &amp; Ethical Retrieval Policy Active
         </span>
         <span className="inline-flex items-center gap-1">

@@ -214,33 +214,36 @@ export function IntegrationsView({
   };
 
   const statusDot = (status: WebhookDeliveryLog["status"]) => {
-    if (status === "delivered") return "bg-[#10b981]";
-    if (status === "preview") return "bg-[#38bdf8]";
-    if (status === "blocked") return "bg-[#f59e0b]";
-    return "bg-[#ef4444]";
+    if (status === "delivered") return "bg-[#166534]";
+    if (status === "preview") return "bg-[#111110]";
+    if (status === "blocked") return "bg-[#B45309]";
+    return "bg-[#B91C1C]";
   };
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-lg font-semibold tracking-tight text-[#f7f8f8]">
+      <div className="border-b border-[#E5E2DC] pb-4">
+        <span className="font-mono text-[10px] uppercase tracking-[0.08em] text-[#78716C]">
+          AES-256-GCM VAULT &amp; EXECUTIVE DELIVERY
+        </span>
+        <h1 className="font-display text-[24px] font-medium tracking-[-0.02em] text-[#111110] mt-0.5">
           Integrations Vault, Executive Export &amp; Webhooks
         </h1>
-        <p className="text-[13px] text-[#8a8f98] mt-0.5">
+        <p className="text-[13px] text-[#57534E] mt-0.5">
           All external connectors start honestly Unconnected until credentials pass live endpoint verification (AES-256-GCM encrypted at rest).
         </p>
       </div>
 
-      {/* Honest Connected Systems Vault (Slack, Teams, Salesforce, HubSpot, Gong, GA4, Linear, Jira) */}
-      <section className="rounded-xl border border-[#1E2B4D] bg-[#0C1226]/90 p-5 space-y-4">
-        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#1E2B4D]/80 pb-3">
+      {/* Honest Connected Systems Vault */}
+      <section className="rounded-[6px] border border-[#E5E2DC] bg-[#FFFFFF] p-5 space-y-4">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#E5E2DC] pb-3">
           <div className="flex items-center gap-2">
-            <PlugZap className="h-4 w-4 text-[#FBBF24]" />
+            <PlugZap className="h-4 w-4 text-[#C2410C]" />
             <div>
-              <h2 className="text-sm font-semibold text-[#F8FAFC]">
+              <h2 className="font-display text-[17px] font-medium text-[#111110]">
                 Competitive Intelligence Connectors (AES-256-GCM Vault)
               </h2>
-              <p className="text-xs text-[#7C8DB5]">
+              <p className="text-xs text-[#57534E]">
                 Slack · Microsoft Teams · Salesforce · HubSpot · Gong · GA4 · Linear · Jira — zero simulated green states.
               </p>
             </div>
@@ -248,15 +251,15 @@ export function IntegrationsView({
           <button
             type="button"
             onClick={() => void loadIntegrations()}
-            className="inline-flex items-center gap-1.5 rounded-lg border border-[#1E2B4D] bg-[#080E20] px-2.5 py-1.5 font-mono text-[11px] text-[#CBD5E1] hover:border-[#38BDF8]/50"
+            className="inline-flex items-center gap-1.5 rounded-[6px] border border-[#E5E2DC] bg-[#FAFAF7] px-2.5 py-1.5 font-mono text-[11px] text-[#111110] hover:bg-[#F3F2EE] transition"
           >
-            <RefreshCw className={`h-3 w-3 ${loadingIntegrations ? "animate-spin text-[#38BDF8]" : ""}`} />
+            <RefreshCw className={`h-3 w-3 ${loadingIntegrations ? "animate-spin text-[#C2410C]" : "text-[#57534E]"}`} />
             Refresh Vault
           </button>
         </div>
 
         {vaultNotice && (
-          <div className="rounded-lg border border-[#38BDF8]/35 bg-[#38BDF8]/10 px-3 py-2 text-xs text-[#F8FAFC]">
+          <div className="rounded-[6px] border border-[#FED7AA] bg-[#FFF7ED] px-3 py-2 text-xs text-[#111110]">
             {vaultNotice}
           </div>
         )}
@@ -266,40 +269,40 @@ export function IntegrationsView({
             (item) => {
               const statusStyle =
                 item.status === "connected"
-                  ? "border-emerald-500/40 bg-emerald-500/12 text-emerald-300"
+                  ? "border-[#BBF7D0] bg-[#F0FDF4] text-[#166534]"
                   : item.status === "auth_error"
-                    ? "border-rose-500/40 bg-rose-500/12 text-rose-300"
+                    ? "border-[#FECACA] bg-[#FEF2F2] text-[#B91C1C]"
                     : item.status === "degraded"
-                      ? "border-amber-500/40 bg-amber-500/12 text-amber-300"
-                      : "border-slate-600/50 bg-slate-800/60 text-slate-300";
+                      ? "border-[#FDE68A] bg-[#FFFBEB] text-[#B45309]"
+                      : "border-[#E5E2DC] bg-[#F3F2EE] text-[#57534E]";
 
               return (
                 <div
                   key={item.provider}
-                  className="rounded-lg border border-[#1E2B4D] bg-[#080E20] p-3.5 flex flex-col justify-between gap-3"
+                  className="rounded-[6px] border border-[#E5E2DC] bg-[#FAFAF7] p-3.5 flex flex-col justify-between gap-3"
                 >
                   <div className="space-y-1.5">
                     <div className="flex items-center justify-between gap-2">
-                      <span className="text-xs font-semibold text-white">{item.displayName}</span>
-                      <span className={`rounded border px-1.5 py-0.5 font-mono text-[9.5px] uppercase ${statusStyle}`}>
+                      <span className="text-xs font-semibold text-[#111110]">{item.displayName}</span>
+                      <span className={`rounded-[4px] border px-1.5 py-0.5 font-mono text-[9.5px] uppercase ${statusStyle}`}>
                         {item.status}
                       </span>
                     </div>
-                    <p className="text-[11px] text-slate-400 leading-relaxed">{item.docsNote}</p>
+                    <p className="text-[11px] text-[#57534E] leading-relaxed">{item.docsNote}</p>
                     {item.lastError && (
-                      <p className="font-mono text-[10px] text-amber-300">{item.lastError}</p>
+                      <p className="font-mono text-[10px] text-[#B45309]">{item.lastError}</p>
                     )}
                   </div>
 
                   {configuringProvider === item.provider ? (
-                    <div className="space-y-2 pt-2 border-t border-[#1E2B4D]">
+                    <div className="space-y-2 pt-2 border-t border-[#E5E2DC]">
                       {(item.authType === "webhook" || item.provider === "jira" || item.provider === "salesforce") && (
                         <input
                           type="url"
                           value={credBaseUrl}
                           onChange={(e) => setCredBaseUrl(e.target.value)}
                           placeholder={item.authType === "webhook" ? "Webhook URL (https://...)" : "Instance Base URL"}
-                          className="w-full rounded border border-[#1E2B4D] bg-[#0C1226] px-2 py-1 font-mono text-[11px] text-white"
+                          className="w-full rounded-[4px] border border-[#E5E2DC] bg-[#FFFFFF] px-2 py-1 font-mono text-[11px] text-[#111110] placeholder-[#78716C] focus:border-[#C2410C] focus:outline-none"
                         />
                       )}
                       {item.provider === "jira" && (
@@ -308,7 +311,7 @@ export function IntegrationsView({
                           value={credEmail}
                           onChange={(e) => setCredEmail(e.target.value)}
                           placeholder="Atlassian Email"
-                          className="w-full rounded border border-[#1E2B4D] bg-[#0C1226] px-2 py-1 text-[11px] text-white"
+                          className="w-full rounded-[4px] border border-[#E5E2DC] bg-[#FFFFFF] px-2 py-1 text-[11px] text-[#111110] placeholder-[#78716C] focus:border-[#C2410C] focus:outline-none"
                         />
                       )}
                       {item.authType !== "webhook" && (
@@ -317,7 +320,7 @@ export function IntegrationsView({
                           value={credApiKey}
                           onChange={(e) => setCredApiKey(e.target.value)}
                           placeholder="API Key / OAuth Bearer Token"
-                          className="w-full rounded border border-[#1E2B4D] bg-[#0C1226] px-2 py-1 font-mono text-[11px] text-white"
+                          className="w-full rounded-[4px] border border-[#E5E2DC] bg-[#FFFFFF] px-2 py-1 font-mono text-[11px] text-[#111110] placeholder-[#78716C] focus:border-[#C2410C] focus:outline-none"
                         />
                       )}
                       <div className="flex items-center gap-1.5">
@@ -325,27 +328,27 @@ export function IntegrationsView({
                           type="button"
                           disabled={vaultBusy === item.provider}
                           onClick={() => void handleTestAndConnect(item.provider)}
-                          className="flex-1 rounded bg-[#38BDF8] px-2 py-1 text-[11px] font-semibold text-[#060A18]"
+                          className="flex-1 rounded-[4px] bg-[#C2410C] px-2 py-1 text-[11px] font-medium text-[#FFFFFF] hover:bg-[#9A3412] transition"
                         >
                           {vaultBusy === item.provider ? "Testing..." : "Verify & Connect"}
                         </button>
                         <button
                           type="button"
                           onClick={() => setConfiguringProvider(null)}
-                          className="rounded border border-[#1E2B4D] px-2 py-1 text-[11px] text-slate-300"
+                          className="rounded-[4px] border border-[#E5E2DC] bg-[#FFFFFF] px-2 py-1 text-[11px] text-[#57534E] hover:text-[#111110]"
                         >
                           Cancel
                         </button>
                       </div>
                     </div>
                   ) : (
-                    <div className="flex items-center justify-between gap-2 pt-2 border-t border-[#1E2B4D]/70">
-                      <span className="font-mono text-[10px] text-slate-500 uppercase">{item.authType}</span>
+                    <div className="flex items-center justify-between gap-2 pt-2 border-t border-[#EDEAE4]">
+                      <span className="font-mono text-[10px] text-[#78716C] uppercase">{item.authType}</span>
                       {item.status === "connected" ? (
                         <button
                           type="button"
                           onClick={() => void handleDisconnect(item.provider)}
-                          className="inline-flex items-center gap-1 text-[11px] text-rose-400 hover:underline"
+                          className="inline-flex items-center gap-1 text-[11px] text-[#B91C1C] hover:underline"
                         >
                           <Unplug className="h-3 w-3" />
                           Disconnect
@@ -361,9 +364,9 @@ export function IntegrationsView({
                             setCredEmail("");
                           }}
                           title={!authenticated ? "Sign in as Partner/Admin to connect integrations" : "Configure credentials"}
-                          className="inline-flex items-center gap-1 rounded border border-[#2A3B66] bg-[#0C1226] px-2 py-1 text-[11px] text-[#38BDF8] hover:border-[#38BDF8]/60 disabled:opacity-45"
+                          className="inline-flex items-center gap-1 rounded-[4px] border border-[#E5E2DC] bg-[#FFFFFF] px-2 py-1 text-[11px] font-medium text-[#111110] hover:border-[#111110] disabled:opacity-45 transition"
                         >
-                          <KeyRound className="h-3 w-3" />
+                          <KeyRound className="h-3 w-3 text-[#C2410C]" />
                           Configure
                         </button>
                       )}
@@ -377,16 +380,16 @@ export function IntegrationsView({
       </section>
 
       {/* Board Deck HTML Export Card */}
-      <section className="rounded-lg border border-white/[0.07] bg-[#0f1011] p-5 flex flex-col md:flex-row md:items-center justify-between gap-4">
+      <section className="rounded-[6px] border border-[#E5E2DC] bg-[#FFFFFF] p-5 flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div className="space-y-1">
           <div className="flex items-center gap-2">
-            <FileText className="h-4 w-4 text-[#38bdf8]" />
-            <h2 className="text-sm font-semibold text-[#f7f8f8]">
+            <FileText className="h-4 w-4 text-[#57534E]" />
+            <h2 className="font-display text-[17px] font-medium text-[#111110]">
               Executive Board Strategy Brief (.html — Print-to-PDF Ready)
             </h2>
           </div>
-          <p className="text-xs text-[#8a8f98] max-w-2xl">
-            Self-contained HTML brief for <strong className="text-[#d0d6e0]">{result.constraints.companyName}</strong>{" "}
+          <p className="text-xs text-[#57534E] max-w-2xl">
+            Self-contained HTML brief for <strong className="text-[#111110] font-semibold">{result.constraints.companyName}</strong>{" "}
             including Correlated Compound Threats, 3-Agent Synthesis, 90-Day Scenario Comparison Table,
             RICE Roadmap, 4-Factor Signal Audit, and Battlecard Highlights.
           </p>
@@ -395,15 +398,15 @@ export function IntegrationsView({
           <button
             type="button"
             onClick={openBoardDeckInTab}
-            className="inline-flex items-center gap-1.5 rounded-md border border-white/[0.09] bg-[#191a1b] px-3 py-2 text-xs font-medium text-[#f7f8f8] hover:bg-[#222428] transition"
+            className="inline-flex items-center gap-1.5 rounded-[6px] border border-[#E5E2DC] bg-[#FAFAF7] px-3 py-2 text-xs font-medium text-[#111110] hover:bg-[#F3F2EE] transition"
           >
-            <ExternalLink className="h-3.5 w-3.5 text-[#8a8f98]" />
+            <ExternalLink className="h-3.5 w-3.5 text-[#57534E]" />
             Open &amp; Print PDF
           </button>
           <button
             type="button"
             onClick={onExportBoardDeck}
-            className="inline-flex items-center gap-1.5 rounded-md bg-[#0ea5e9] px-3.5 py-2 text-xs font-medium text-[#08090a] hover:bg-[#38bdf8] transition"
+            className="inline-flex items-center gap-1.5 rounded-[6px] bg-[#C2410C] px-3.5 py-2 text-xs font-medium text-[#FFFFFF] hover:bg-[#9A3412] transition"
           >
             <Download className="h-3.5 w-3.5" />
             Download .html Brief
@@ -413,22 +416,22 @@ export function IntegrationsView({
 
       {/* Slack / Webhook Dispatch + Payload Inspector */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
-        <div className="lg:col-span-6 rounded-lg border border-white/[0.07] bg-[#0f1011] p-5 space-y-4">
-          <div className="flex items-center justify-between pb-3 border-b border-white/[0.06]">
+        <div className="lg:col-span-6 rounded-[6px] border border-[#E5E2DC] bg-[#FFFFFF] p-5 space-y-4">
+          <div className="flex items-center justify-between pb-3 border-b border-[#E5E2DC]">
             <div className="flex items-center gap-2">
-              <Webhook className="h-4 w-4 text-[#38bdf8]" />
-              <h2 className="text-sm font-medium text-[#f7f8f8]">
+              <Webhook className="h-4 w-4 text-[#57534E]" />
+              <h2 className="font-display text-[17px] font-medium text-[#111110]">
                 Slack / Custom Webhook Dispatch
               </h2>
             </div>
-            <span className="inline-flex items-center gap-1 font-mono text-[10px] text-[#8a8f98]">
-              <ShieldCheck className="h-3 w-3 text-[#10b981]" />
+            <span className="inline-flex items-center gap-1 font-mono text-[10px] text-[#166534]">
+              <ShieldCheck className="h-3 w-3" />
               SSRF Protected
             </span>
           </div>
 
           <div className="space-y-2">
-            <label className="block text-[11px] font-medium text-[#8a8f98]">
+            <label className="block font-mono text-[10px] uppercase text-[#57534E]">
               Incoming Webhook URL (Slack, Discord, Teams, or Zapier)
             </label>
             <input
@@ -436,9 +439,9 @@ export function IntegrationsView({
               value={urlInput}
               onChange={(e) => setUrlInput(e.target.value)}
               placeholder="https://hooks.slack.com/services/T000/B000/XXXX"
-              className="w-full rounded-md border border-white/[0.07] bg-[#191a1b] px-3 py-2 font-mono text-xs text-[#f7f8f8] placeholder-[#62666d] focus:border-[#0ea5e9] focus:outline-none"
+              className="w-full rounded-[6px] border border-[#E5E2DC] bg-[#FAFAF7] px-3 py-2 font-mono text-xs text-[#111110] placeholder-[#78716C] focus:border-[#C2410C] focus:bg-[#FFFFFF] focus:outline-none"
             />
-            <p className="text-[11px] text-[#62666d]">
+            <p className="text-[11px] text-[#78716C]">
               Server blocks localhost, RFC1918 private IPs, cloud metadata hosts, and non-HTTP(S) schemes before sending.
             </p>
           </div>
@@ -448,7 +451,7 @@ export function IntegrationsView({
               type="button"
               disabled={sending || !urlInput.trim()}
               onClick={() => void dispatchWebhook(true)}
-              className="inline-flex items-center gap-1.5 rounded-md border border-white/[0.09] bg-[#191a1b] px-3 py-1.5 text-xs font-medium text-[#f7f8f8] hover:bg-[#222428] disabled:opacity-50 transition"
+              className="inline-flex items-center gap-1.5 rounded-[6px] border border-[#E5E2DC] bg-[#FAFAF7] px-3 py-1.5 text-xs font-medium text-[#111110] hover:bg-[#F3F2EE] disabled:opacity-50 transition"
             >
               Validate URL &amp; Dry-Run
             </button>
@@ -456,7 +459,7 @@ export function IntegrationsView({
               type="button"
               disabled={sending || !urlInput.trim()}
               onClick={() => void dispatchWebhook(false)}
-              className="inline-flex items-center gap-1.5 rounded-md bg-[#0ea5e9] px-3.5 py-1.5 text-xs font-medium text-[#08090a] hover:bg-[#38bdf8] disabled:opacity-50 transition"
+              className="inline-flex items-center gap-1.5 rounded-[6px] bg-[#C2410C] px-3.5 py-1.5 text-xs font-medium text-[#FFFFFF] hover:bg-[#9A3412] disabled:opacity-50 transition"
             >
               {sending ? (
                 <Loader2 className="h-3.5 w-3.5 animate-spin" />
@@ -468,31 +471,31 @@ export function IntegrationsView({
           </div>
 
           {/* Delivery Log */}
-          <div className="pt-3 border-t border-white/[0.06] space-y-2">
-            <div className="flex items-center justify-between text-[11px] text-[#8a8f98]">
+          <div className="pt-3 border-t border-[#E5E2DC] space-y-2">
+            <div className="flex items-center justify-between text-[11px] text-[#57534E]">
               <span>Delivery Log ({webhookLogs.length})</span>
-              <span className="font-mono text-[10px] text-[#62666d]">POST /api/webhook</span>
+              <span className="font-mono text-[10px] text-[#78716C]">POST /api/webhook</span>
             </div>
-            <div className="max-h-60 overflow-y-auto divide-y divide-white/[0.05] rounded-md border border-white/[0.06] bg-[#08090a]">
+            <div className="max-h-60 overflow-y-auto divide-y divide-[#EDEAE4] rounded-[6px] border border-[#E5E2DC] bg-[#FAFAF7]">
               {webhookLogs.length === 0 ? (
-                <div className="p-6 text-center text-xs text-[#62666d]">
+                <div className="p-6 text-center text-xs text-[#78716C]">
                   No dispatches logged yet. Run a Dry-Run or live webhook send.
                 </div>
               ) : (
                 webhookLogs.map((log) => (
                   <div key={log.id} className="px-3 py-2 space-y-0.5">
                     <div className="flex items-center justify-between gap-2 font-mono text-[10px]">
-                      <span className="inline-flex items-center gap-1.5 text-[#f7f8f8] uppercase">
+                      <span className="inline-flex items-center gap-1.5 font-medium text-[#111110] uppercase">
                         <span className={`h-1.5 w-1.5 rounded-full ${statusDot(log.status)}`} />
                         {log.status}
                         {log.httpStatus ? ` (${log.httpStatus})` : ""}
                       </span>
-                      <span className="text-[#62666d]">
+                      <span className="text-[#78716C] tabular-nums">
                         {log.latencyMs}ms · {new Date(log.timestamp).toLocaleTimeString()}
                       </span>
                     </div>
-                    <div className="text-[11px] text-[#d0d6e0]">{log.message}</div>
-                    <div className="font-mono text-[10px] text-[#62666d] truncate">
+                    <div className="text-[11px] text-[#57534E]">{log.message}</div>
+                    <div className="font-mono text-[10px] text-[#78716C] truncate">
                       {log.targetUrlMasked}
                     </div>
                   </div>
@@ -503,35 +506,35 @@ export function IntegrationsView({
         </div>
 
         {/* Right: Slack Block Kit Payload Inspector */}
-        <div className="lg:col-span-6 rounded-lg border border-white/[0.07] bg-[#0f1011] p-5 flex flex-col space-y-3">
-          <div className="flex items-center justify-between pb-2.5 border-b border-white/[0.06]">
+        <div className="lg:col-span-6 rounded-[6px] border border-[#E5E2DC] bg-[#FFFFFF] p-5 flex flex-col space-y-3">
+          <div className="flex items-center justify-between pb-2.5 border-b border-[#E5E2DC]">
             <div>
-              <h2 className="text-sm font-medium text-[#f7f8f8]">
+              <h2 className="font-display text-[17px] font-medium text-[#111110]">
                 Slack Block Kit Payload Inspector
               </h2>
-              <p className="text-[11px] text-[#8a8f98]">
+              <p className="text-[11px] text-[#57534E]">
                 Generated dynamically from Run {result.runId}
               </p>
             </div>
             <button
               type="button"
               onClick={copyBlockKit}
-              className="inline-flex items-center gap-1.5 rounded-md border border-white/[0.08] bg-[#191a1b] px-2.5 py-1 font-mono text-[11px] text-[#d0d6e0] hover:bg-[#222428] transition"
+              className="inline-flex items-center gap-1.5 rounded-[6px] border border-[#E5E2DC] bg-[#FAFAF7] px-2.5 py-1 font-mono text-[11px] text-[#111110] hover:bg-[#F3F2EE] transition"
             >
               {copiedBlockKit ? (
                 <>
-                  <Check className="h-3 w-3 text-[#10b981]" />
+                  <Check className="h-3 w-3 text-[#166534]" />
                   Copied
                 </>
               ) : (
                 <>
-                  <Copy className="h-3 w-3" />
+                  <Copy className="h-3 w-3 text-[#57534E]" />
                   Copy JSON
                 </>
               )}
             </button>
           </div>
-          <pre className="flex-1 max-h-[430px] overflow-auto rounded-md border border-white/[0.06] bg-[#08090a] p-3.5 font-mono text-[11px] text-[#d0d6e0] leading-relaxed">
+          <pre className="flex-1 max-h-[430px] overflow-auto rounded-[6px] border border-[#E5E2DC] bg-[#F3F2EE] p-3.5 font-mono text-[11px] text-[#111110] leading-relaxed">
             {JSON.stringify(result.artifacts.slackBlockKit, null, 2)}
           </pre>
         </div>

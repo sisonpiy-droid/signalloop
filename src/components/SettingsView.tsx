@@ -227,12 +227,15 @@ export function SettingsView({
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-end justify-between gap-3">
+      <div className="flex flex-wrap items-end justify-between gap-3 border-b border-[#E5E2DC] pb-4">
         <div>
-          <h1 className="font-display text-xl font-bold tracking-tight text-[#F8FAFC]">
+          <span className="font-mono text-[10px] uppercase tracking-[0.08em] text-[#78716C]">
+            CONFIGURATION &amp; ARCHIVE
+          </span>
+          <h1 className="font-display text-[24px] font-medium tracking-[-0.02em] text-[#111110] mt-0.5">
             Workspace Settings &amp; Models
           </h1>
-          <p className="text-[13px] text-[#7C8DB5] mt-0.5">
+          <p className="text-[13px] text-[#57534E] mt-0.5">
             Configure inference providers, persist your company strategy profile, revisit saved War-Game reports, or reset onboarding.
           </p>
         </div>
@@ -241,19 +244,21 @@ export function SettingsView({
           <button
             type="button"
             onClick={onResetOnboarding}
-            className="inline-flex items-center gap-1.5 rounded-lg border border-[#F59E0B]/35 bg-[#F59E0B]/10 px-3 py-1.5 text-xs font-medium text-[#FBBF24] hover:bg-[#F59E0B]/20 transition"
+            className="inline-flex items-center gap-1.5 rounded-[6px] border border-[#E5E2DC] bg-[#FFFFFF] px-3 py-1.5 text-xs font-medium text-[#111110] hover:bg-[#FAFAF7] transition"
             title="Clear onboarding activation flag and return to Home Guide"
           >
-            <RotateCcw className="h-3.5 w-3.5" />
+            <RotateCcw className="h-3.5 w-3.5 text-[#C2410C]" />
             Reset Onboarding
           </button>
 
-          <div className="inline-flex rounded-lg border border-[#1E2B4D] bg-[#0C1226]/90 p-0.5 text-xs">
+          <div className="inline-flex rounded-[6px] border border-[#E5E2DC] bg-[#F3F2EE] p-0.5 text-xs">
             <button
               type="button"
               onClick={() => setTab("models")}
-              className={`inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 font-medium transition ${
-                tab === "models" ? "bg-[#162140] text-[#FBBF24]" : "text-[#7C8DB5] hover:text-[#F8FAFC]"
+              className={`inline-flex items-center gap-1.5 rounded-[4px] px-3 py-1.5 font-medium transition ${
+                tab === "models"
+                  ? "bg-[#FFFFFF] text-[#111110] shadow-[0_1px_2px_rgba(17,17,16,0.06)]"
+                  : "text-[#57534E] hover:text-[#111110]"
               }`}
             >
               <Cpu className="h-3.5 w-3.5" />
@@ -262,8 +267,10 @@ export function SettingsView({
             <button
               type="button"
               onClick={() => setTab("workspace")}
-              className={`inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 font-medium transition ${
-                tab === "workspace" ? "bg-[#162140] text-[#FBBF24]" : "text-[#7C8DB5] hover:text-[#F8FAFC]"
+              className={`inline-flex items-center gap-1.5 rounded-[4px] px-3 py-1.5 font-medium transition ${
+                tab === "workspace"
+                  ? "bg-[#FFFFFF] text-[#111110] shadow-[0_1px_2px_rgba(17,17,16,0.06)]"
+                  : "text-[#57534E] hover:text-[#111110]"
               }`}
             >
               <Building2 className="h-3.5 w-3.5" />
@@ -272,8 +279,10 @@ export function SettingsView({
             <button
               type="button"
               onClick={() => setTab("reports")}
-              className={`inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 font-medium transition ${
-                tab === "reports" ? "bg-[#162140] text-[#FBBF24]" : "text-[#7C8DB5] hover:text-[#F8FAFC]"
+              className={`inline-flex items-center gap-1.5 rounded-[4px] px-3 py-1.5 font-medium transition ${
+                tab === "reports"
+                  ? "bg-[#FFFFFF] text-[#111110] shadow-[0_1px_2px_rgba(17,17,16,0.06)]"
+                  : "text-[#57534E] hover:text-[#111110]"
               }`}
             >
               <History className="h-3.5 w-3.5" />
@@ -286,9 +295,9 @@ export function SettingsView({
       {tab === "models" && (
         <form
           onSubmit={handleSaveModels}
-          className="rounded-xl border border-[#1E2B4D] bg-[#0C1226]/90 backdrop-blur-md p-5 space-y-5"
+          className="rounded-[6px] border border-[#E5E2DC] bg-[#FFFFFF] p-5 space-y-5"
         >
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             {PROVIDERS.map((p) => {
               const active = provider === p.id;
               return (
@@ -296,24 +305,24 @@ export function SettingsView({
                   key={p.id}
                   type="button"
                   onClick={() => handleSelectProvider(p.id)}
-                  className={`text-left rounded-xl border p-3.5 transition ${
+                  className={`text-left rounded-[6px] border p-3.5 transition ${
                     active
-                      ? "border-[#F59E0B]/60 bg-[#111A36]"
-                      : "border-[#1E2B4D] bg-[#080E20] hover:bg-[#111A36]/60"
+                      ? "border-[#C2410C] bg-[#FFF7ED]"
+                      : "border-[#E5E2DC] bg-[#FAFAF7] hover:border-[#111110]"
                   }`}
                 >
                   <div className="flex items-center justify-between gap-2">
-                    <span className="text-xs font-semibold text-[#F8FAFC]">{p.name}</span>
+                    <span className="text-xs font-semibold text-[#111110]">{p.name}</span>
                     <span
                       className={`h-2 w-2 rounded-full ${
-                        active ? "bg-[#FBBF24]" : "bg-[#53648E]/40"
+                        active ? "bg-[#C2410C]" : "bg-[#D6D3CD]"
                       }`}
                     />
                   </div>
-                  <div className="mt-1 font-mono text-[10px] text-[#38BDF8] truncate">
+                  <div className="mt-1 font-mono text-[10px] text-[#C2410C] truncate">
                     {p.defaultModel}
                   </div>
-                  <p className="mt-2 text-[11px] text-[#7C8DB5] leading-relaxed">{p.desc}</p>
+                  <p className="mt-2 text-[11px] text-[#57534E] leading-relaxed">{p.desc}</p>
                 </button>
               );
             })}
@@ -322,7 +331,7 @@ export function SettingsView({
           {provider !== "local" && (
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4 pt-2">
               <div>
-                <label className="block text-[11px] font-medium text-[#7C8DB5] mb-1">
+                <label className="block font-mono text-[10px] uppercase text-[#57534E] mb-1">
                   {currentProviderSpec.name} API Key
                 </label>
                 <input
@@ -330,11 +339,11 @@ export function SettingsView({
                   value={apiKey}
                   onChange={(e) => setApiKey(e.target.value)}
                   placeholder={currentProviderSpec.placeholder}
-                  className="w-full rounded-lg border border-[#1E2B4D] bg-[#080E20] px-3 py-2 font-mono text-xs text-[#F8FAFC] placeholder-[#53648E] focus:border-[#38BDF8] focus:outline-none"
+                  className="w-full rounded-[6px] border border-[#E5E2DC] bg-[#FAFAF7] px-3 py-2 font-mono text-xs text-[#111110] placeholder-[#78716C] focus:border-[#C2410C] focus:bg-[#FFFFFF] focus:outline-none"
                 />
               </div>
               <div>
-                <label className="block text-[11px] font-medium text-[#7C8DB5] mb-1">
+                <label className="block font-mono text-[10px] uppercase text-[#57534E] mb-1">
                   Model Identifier
                 </label>
                 <input
@@ -342,14 +351,14 @@ export function SettingsView({
                   value={model}
                   onChange={(e) => setModel(e.target.value)}
                   placeholder={currentProviderSpec.defaultModel}
-                  className="w-full rounded-lg border border-[#1E2B4D] bg-[#080E20] px-3 py-2 font-mono text-xs text-[#F8FAFC] placeholder-[#53648E] focus:border-[#38BDF8] focus:outline-none"
+                  className="w-full rounded-[6px] border border-[#E5E2DC] bg-[#FAFAF7] px-3 py-2 font-mono text-xs text-[#111110] placeholder-[#78716C] focus:border-[#C2410C] focus:bg-[#FFFFFF] focus:outline-none"
                 />
               </div>
             </div>
           )}
 
-          <div className="rounded-lg border border-[#1E2B4D] bg-[#080E20] px-3.5 py-2.5 flex items-start gap-2.5 text-xs text-[#7C8DB5]">
-            <ShieldCheck className="h-4 w-4 text-[#34D399] shrink-0 mt-0.5" />
+          <div className="rounded-[6px] border border-[#E5E2DC] bg-[#FAFAF7] px-3.5 py-2.5 flex items-start gap-2.5 text-xs text-[#57534E]">
+            <ShieldCheck className="h-4 w-4 text-[#166534] shrink-0 mt-0.5" />
             <span>
               API keys remain in memory for your active session and are never persisted to disk or logged server-side.
               If an upstream model times out or returns 401/429, SignalLoop seamlessly fails over to the Local Quantitative Engine.
@@ -358,39 +367,39 @@ export function SettingsView({
 
           {testResult && (
             <div
-              className={`rounded-lg border px-3.5 py-2.5 flex items-center justify-between gap-2 text-xs ${
+              className={`rounded-[6px] border px-3.5 py-2.5 flex items-center justify-between gap-2 text-xs ${
                 testResult.ok
-                  ? "border-[#34D399]/35 bg-[#34D399]/10 text-[#F8FAFC]"
-                  : "border-[#FB7185]/35 bg-[#FB7185]/10 text-[#F8FAFC]"
+                  ? "border-[#BBF7D0] bg-[#F0FDF4] text-[#166534]"
+                  : "border-[#FECACA] bg-[#FEF2F2] text-[#B91C1C]"
               }`}
             >
               <span className="inline-flex items-center gap-2">
                 {testResult.ok ? (
-                  <CheckCircle2 className="h-4 w-4 text-[#34D399]" />
+                  <CheckCircle2 className="h-4 w-4" />
                 ) : (
-                  <XCircle className="h-4 w-4 text-[#FB7185]" />
+                  <XCircle className="h-4 w-4" />
                 )}
                 {testResult.message}
               </span>
-              <span className="font-mono text-[10px] text-[#7C8DB5]">
+              <span className="font-mono text-[10px] tabular-nums">
                 {testResult.latencyMs}ms
               </span>
             </div>
           )}
 
-          <div className="flex flex-wrap items-center justify-end gap-2 pt-2 border-t border-[#1E2B4D]">
+          <div className="flex flex-wrap items-center justify-end gap-2 pt-3 border-t border-[#E5E2DC]">
             <button
               type="button"
               disabled={testing}
               onClick={() => void handleTestConnectivity()}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-[#2A3B66] bg-[#080E20] px-3.5 py-2 text-xs font-medium text-[#F8FAFC] hover:bg-[#111A36] disabled:opacity-50 transition"
+              className="inline-flex items-center gap-1.5 rounded-[6px] border border-[#E5E2DC] bg-[#FAFAF7] px-3.5 py-2 text-xs font-medium text-[#111110] hover:bg-[#F3F2EE] disabled:opacity-50 transition"
             >
-              {testing && <Loader2 className="h-3.5 w-3.5 animate-spin text-[#38BDF8]" />}
+              {testing && <Loader2 className="h-3.5 w-3.5 animate-spin text-[#C2410C]" />}
               Test Connectivity
             </button>
             <button
               type="submit"
-              className="inline-flex items-center gap-1.5 rounded-lg bg-gradient-to-r from-[#F59E0B] to-[#FBBF24] px-4 py-2 text-xs font-semibold text-[#060A18] hover:brightness-110 transition"
+              className="inline-flex items-center gap-1.5 rounded-[6px] bg-[#C2410C] px-4 py-2 text-xs font-medium text-[#FFFFFF] hover:bg-[#9A3412] transition"
             >
               Save Model Configuration
             </button>
@@ -400,21 +409,20 @@ export function SettingsView({
 
       {tab === "workspace" && (
         <div className="space-y-5">
-          {/* Your Company & Strategy Profile (Strict Empty-Workspace Policy: zero fabricated starter companies) */}
-          <section className="rounded-xl border border-[#1E2B4D] bg-[#0C1226]/90 backdrop-blur-md p-5 space-y-2">
+          <section className="rounded-[6px] border border-[#E5E2DC] bg-[#FFFFFF] p-5 space-y-2">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="flex items-center gap-2">
-                <Sparkles className="h-4 w-4 text-[#FBBF24]" />
+                <Sparkles className="h-4 w-4 text-[#C2410C]" />
                 <div>
-                  <h2 className="font-display text-sm font-semibold text-[#F8FAFC]">
+                  <h2 className="font-display text-[17px] font-medium text-[#111110]">
                     Your Company &amp; Strategy Profile
                   </h2>
-                  <p className="text-xs text-[#7C8DB5]">
+                  <p className="text-xs text-[#57534E]">
                     Enter your real company constraints, positioning moat, and Founder Debate Focus Note to calibrate every battlecard, matrix, and War Room verdict.
                   </p>
                 </div>
               </div>
-              <span className="font-mono text-[10px] uppercase tracking-wider text-emerald-400">
+              <span className="rounded-[4px] border border-[#BBF7D0] bg-[#F0FDF4] px-2 py-0.5 font-mono text-[10px] uppercase tracking-[0.06em] text-[#166534]">
                 Zero Fabricated Templates
               </span>
             </div>
@@ -422,11 +430,11 @@ export function SettingsView({
 
           <form
             onSubmit={handleSaveProfile}
-            className="rounded-xl border border-[#1E2B4D] bg-[#0C1226]/90 backdrop-blur-md p-5 space-y-4"
+            className="rounded-[6px] border border-[#E5E2DC] bg-[#FFFFFF] p-5 space-y-4"
           >
             <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
               <div>
-                <label className="block text-[11px] font-medium text-[#7C8DB5] mb-1">
+                <label className="block font-mono text-[10px] uppercase text-[#57534E] mb-1">
                   Company Name
                 </label>
                 <input
@@ -434,11 +442,11 @@ export function SettingsView({
                   value={profile.companyName}
                   onChange={(e) => setProfile({ ...profile, companyName: e.target.value })}
                   placeholder="e.g., AcmeFlow AI"
-                  className="w-full rounded-lg border border-[#1E2B4D] bg-[#080E20] px-3 py-2 text-xs text-[#F8FAFC] placeholder-[#53648E] focus:border-[#38BDF8] focus:outline-none"
+                  className="w-full rounded-[6px] border border-[#E5E2DC] bg-[#FAFAF7] px-3 py-2 text-xs text-[#111110] placeholder-[#78716C] focus:border-[#C2410C] focus:bg-[#FFFFFF] focus:outline-none"
                 />
               </div>
               <div>
-                <label className="block text-[11px] font-medium text-[#7C8DB5] mb-1">
+                <label className="block font-mono text-[10px] uppercase text-[#57534E] mb-1">
                   Funding Stage
                 </label>
                 <select
@@ -446,7 +454,7 @@ export function SettingsView({
                   onChange={(e) =>
                     setProfile({ ...profile, stage: e.target.value as CompanyStage })
                   }
-                  className="w-full rounded-lg border border-[#1E2B4D] bg-[#080E20] px-3 py-2 text-xs text-[#F8FAFC] focus:border-[#38BDF8] focus:outline-none"
+                  className="w-full rounded-[6px] border border-[#E5E2DC] bg-[#FAFAF7] px-3 py-2 text-xs text-[#111110] focus:border-[#C2410C] focus:bg-[#FFFFFF] focus:outline-none"
                 >
                   <option value="Seed">Seed</option>
                   <option value="Series A">Series A</option>
@@ -454,7 +462,7 @@ export function SettingsView({
                 </select>
               </div>
               <div>
-                <label className="block text-[11px] font-medium text-[#7C8DB5] mb-1">
+                <label className="block font-mono text-[10px] uppercase text-[#57534E] mb-1">
                   Strategic Priority
                 </label>
                 <select
@@ -462,7 +470,7 @@ export function SettingsView({
                   onChange={(e) =>
                     setProfile({ ...profile, priority: e.target.value as PriorityKPI })
                   }
-                  className="w-full rounded-lg border border-[#1E2B4D] bg-[#080E20] px-3 py-2 text-xs text-[#F8FAFC] focus:border-[#38BDF8] focus:outline-none"
+                  className="w-full rounded-[6px] border border-[#E5E2DC] bg-[#FAFAF7] px-3 py-2 text-xs text-[#111110] focus:border-[#C2410C] focus:bg-[#FFFFFF] focus:outline-none"
                 >
                   <option value="Growth">Growth</option>
                   <option value="Balanced">Balanced</option>
@@ -470,7 +478,7 @@ export function SettingsView({
                 </select>
               </div>
               <div>
-                <label className="block text-[11px] font-medium text-[#7C8DB5] mb-1">
+                <label className="block font-mono text-[10px] uppercase text-[#57534E] mb-1">
                   Runway (Months)
                 </label>
                 <input
@@ -484,11 +492,11 @@ export function SettingsView({
                       runwayMonths: Math.max(3, Math.min(60, Number(e.target.value) || 12)),
                     })
                   }
-                  className="w-full rounded-lg border border-[#1E2B4D] bg-[#080E20] px-3 py-2 font-mono text-xs text-[#F8FAFC] focus:border-[#38BDF8] focus:outline-none"
+                  className="w-full rounded-[6px] border border-[#E5E2DC] bg-[#FAFAF7] px-3 py-2 font-mono text-xs text-[#111110] focus:border-[#C2410C] focus:bg-[#FFFFFF] focus:outline-none"
                 />
               </div>
               <div>
-                <label className="block text-[11px] font-medium text-[#7C8DB5] mb-1">
+                <label className="block font-mono text-[10px] uppercase text-[#57534E] mb-1">
                   Team Size (FTE)
                 </label>
                 <input
@@ -502,37 +510,37 @@ export function SettingsView({
                       teamSize: Math.max(1, Number(e.target.value) || 10),
                     })
                   }
-                  className="w-full rounded-lg border border-[#1E2B4D] bg-[#080E20] px-3 py-2 font-mono text-xs text-[#F8FAFC] focus:border-[#38BDF8] focus:outline-none"
+                  className="w-full rounded-[6px] border border-[#E5E2DC] bg-[#FAFAF7] px-3 py-2 font-mono text-xs text-[#111110] focus:border-[#C2410C] focus:bg-[#FFFFFF] focus:outline-none"
                 />
               </div>
               <div>
-                <label className="block text-[11px] font-medium text-[#7C8DB5] mb-1">
+                <label className="block font-mono text-[10px] uppercase text-[#57534E] mb-1">
                   Primary North-Star KPI
                 </label>
                 <input
                   type="text"
                   value={profile.primaryKpi}
                   onChange={(e) => setProfile({ ...profile, primaryKpi: e.target.value })}
-                  className="w-full rounded-lg border border-[#1E2B4D] bg-[#080E20] px-3 py-2 text-xs text-[#F8FAFC] focus:border-[#38BDF8] focus:outline-none"
+                  className="w-full rounded-[6px] border border-[#E5E2DC] bg-[#FAFAF7] px-3 py-2 text-xs text-[#111110] focus:border-[#C2410C] focus:bg-[#FFFFFF] focus:outline-none"
                 />
               </div>
             </div>
 
             <div>
-              <label className="block text-[11px] font-medium text-[#7C8DB5] mb-1">
+              <label className="block font-mono text-[10px] uppercase text-[#57534E] mb-1">
                 Target ICP Segment
               </label>
               <input
                 type="text"
                 value={profile.targetSegment}
                 onChange={(e) => setProfile({ ...profile, targetSegment: e.target.value })}
-                className="w-full rounded-lg border border-[#1E2B4D] bg-[#080E20] px-3 py-2 text-xs text-[#F8FAFC] focus:border-[#38BDF8] focus:outline-none"
+                className="w-full rounded-[6px] border border-[#E5E2DC] bg-[#FAFAF7] px-3 py-2 text-xs text-[#111110] focus:border-[#C2410C] focus:bg-[#FFFFFF] focus:outline-none"
               />
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div>
-                <label className="block text-[11px] font-medium text-[#7C8DB5] mb-1">
+                <label className="block font-mono text-[10px] uppercase text-[#57534E] mb-1">
                   Product Positioning &amp; Core Moat
                 </label>
                 <textarea
@@ -542,13 +550,13 @@ export function SettingsView({
                     setProfile({ ...profile, productPositioning: e.target.value })
                   }
                   placeholder="What does your startup do better than rivals? (e.g., 5-minute self-serve setup, transparent flat pricing, zero enterprise SSO tax)"
-                  className="w-full rounded-lg border border-[#1E2B4D] bg-[#080E20] px-3 py-2 text-xs text-[#F8FAFC] placeholder-[#53648E] focus:border-[#38BDF8] focus:outline-none resize-none"
+                  className="w-full rounded-[6px] border border-[#E5E2DC] bg-[#FAFAF7] px-3 py-2 text-xs text-[#111110] placeholder-[#78716C] focus:border-[#C2410C] focus:bg-[#FFFFFF] focus:outline-none resize-none"
                 />
               </div>
               <div>
-                <label className="block text-[11px] font-medium text-[#7C8DB5] mb-1">
+                <label className="block font-mono text-[10px] uppercase text-[#57534E] mb-1">
                   Founder Debate Focus Note{" "}
-                  <span className="font-mono text-[10px] text-[#53648E]">
+                  <span className="text-[#78716C] normal-case">
                     (Injected into Judge &amp; Board Memo)
                   </span>
                 </label>
@@ -559,18 +567,18 @@ export function SettingsView({
                     setProfile({ ...profile, debateFocusNote: e.target.value })
                   }
                   placeholder="Optional founder guidance for the Judge (e.g., Protect Q4 renewals and cap engineering scope ahead of SOC2 audit)"
-                  className="w-full rounded-lg border border-[#1E2B4D] bg-[#080E20] px-3 py-2 text-xs text-[#F8FAFC] placeholder-[#53648E] focus:border-[#38BDF8] focus:outline-none resize-none"
+                  className="w-full rounded-[6px] border border-[#E5E2DC] bg-[#FAFAF7] px-3 py-2 text-xs text-[#111110] placeholder-[#78716C] focus:border-[#C2410C] focus:bg-[#FFFFFF] focus:outline-none resize-none"
                 />
               </div>
             </div>
 
-            <div className="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-[#1E2B4D]">
-              <span className="text-xs text-[#7C8DB5]">
+            <div className="flex flex-wrap items-center justify-between gap-3 pt-3 border-t border-[#E5E2DC]">
+              <span className="text-xs text-[#57534E]">
                 Persists automatically in localStorage and immediately updates your War Room &amp; Board Memo.
               </span>
               <button
                 type="submit"
-                className="inline-flex items-center gap-1.5 rounded-lg bg-gradient-to-r from-[#F59E0B] to-[#FBBF24] px-4 py-2 text-xs font-semibold text-[#060A18] hover:brightness-110 transition"
+                className="inline-flex items-center gap-1.5 rounded-[6px] bg-[#C2410C] px-4 py-2 text-xs font-medium text-[#FFFFFF] hover:bg-[#9A3412] transition"
               >
                 {profileSaved ? "Profile Saved & Applied" : "Save Company Profile"}
               </button>
@@ -578,13 +586,13 @@ export function SettingsView({
           </form>
 
           {/* Export / Import Workspace JSON & Reset Defaults */}
-          <section className="rounded-xl border border-[#1E2B4D] bg-[#0C1226]/90 backdrop-blur-md p-5 space-y-3">
+          <section className="rounded-[6px] border border-[#E5E2DC] bg-[#FFFFFF] p-5 space-y-3">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div>
-                <h3 className="font-display text-sm font-semibold text-[#F8FAFC]">
+                <h3 className="font-display text-[17px] font-medium text-[#111110]">
                   Workspace Backup, Import &amp; Reset
                 </h3>
-                <p className="text-xs text-[#7C8DB5] mt-0.5">
+                <p className="text-xs text-[#57534E] mt-0.5">
                   Export your full SignalLoop workspace (company profile, watchlist, weights &amp; reports) as JSON, import a teammate&apos;s config, or reset onboarding/defaults.
                 </p>
               </div>
@@ -592,17 +600,17 @@ export function SettingsView({
                 <button
                   type="button"
                   onClick={handleExportWorkspace}
-                  className="inline-flex items-center gap-1.5 rounded-lg border border-[#2A3B66] bg-[#080E20] px-3 py-1.5 text-xs font-medium text-[#F8FAFC] hover:bg-[#111A36] transition"
+                  className="inline-flex items-center gap-1.5 rounded-[6px] border border-[#E5E2DC] bg-[#FAFAF7] px-3 py-1.5 text-xs font-medium text-[#111110] hover:bg-[#F3F2EE] transition"
                 >
-                  <Download className="h-3.5 w-3.5 text-[#38BDF8]" />
+                  <Download className="h-3.5 w-3.5 text-[#57534E]" />
                   Export Workspace JSON
                 </button>
                 <button
                   type="button"
                   onClick={() => fileInputRef.current?.click()}
-                  className="inline-flex items-center gap-1.5 rounded-lg border border-[#2A3B66] bg-[#080E20] px-3 py-1.5 text-xs font-medium text-[#F8FAFC] hover:bg-[#111A36] transition"
+                  className="inline-flex items-center gap-1.5 rounded-[6px] border border-[#E5E2DC] bg-[#FAFAF7] px-3 py-1.5 text-xs font-medium text-[#111110] hover:bg-[#F3F2EE] transition"
                 >
-                  <Upload className="h-3.5 w-3.5 text-[#34D399]" />
+                  <Upload className="h-3.5 w-3.5 text-[#166534]" />
                   Import JSON
                 </button>
                 <input
@@ -615,7 +623,7 @@ export function SettingsView({
                 <button
                   type="button"
                   onClick={onResetOnboarding}
-                  className="inline-flex items-center gap-1.5 rounded-lg border border-[#F59E0B]/35 bg-[#F59E0B]/10 px-3 py-1.5 text-xs font-medium text-[#FBBF24] hover:bg-[#F59E0B]/20 transition"
+                  className="inline-flex items-center gap-1.5 rounded-[6px] border border-[#FDE68A] bg-[#FFFBEB] px-3 py-1.5 text-xs font-medium text-[#B45309] hover:bg-[#FEF3C7] transition"
                 >
                   <RotateCcw className="h-3.5 w-3.5" />
                   Reset Onboarding
@@ -623,7 +631,7 @@ export function SettingsView({
                 <button
                   type="button"
                   onClick={handleResetDefaults}
-                  className="inline-flex items-center gap-1.5 rounded-lg border border-[#FB7185]/35 bg-[#FB7185]/10 px-3 py-1.5 text-xs font-medium text-[#FB7185] hover:bg-[#FB7185]/20 transition"
+                  className="inline-flex items-center gap-1.5 rounded-[6px] border border-[#FECACA] bg-[#FEF2F2] px-3 py-1.5 text-xs font-medium text-[#B91C1C] hover:bg-[#FEE2E2] transition"
                 >
                   <RotateCcw className="h-3.5 w-3.5" />
                   Reset Defaults
@@ -633,16 +641,16 @@ export function SettingsView({
 
             {dataNotice && (
               <div
-                className={`rounded-lg border px-3 py-2 text-xs flex items-center gap-2 ${
+                className={`rounded-[6px] border px-3 py-2 text-xs flex items-center gap-2 ${
                   dataNotice.ok
-                    ? "border-[#34D399]/35 bg-[#34D399]/10 text-[#F8FAFC]"
-                    : "border-[#FB7185]/35 bg-[#FB7185]/10 text-[#F8FAFC]"
+                    ? "border-[#BBF7D0] bg-[#F0FDF4] text-[#166534]"
+                    : "border-[#FECACA] bg-[#FEF2F2] text-[#B91C1C]"
                 }`}
               >
                 {dataNotice.ok ? (
-                  <CheckCircle2 className="h-3.5 w-3.5 text-[#34D399] shrink-0" />
+                  <CheckCircle2 className="h-3.5 w-3.5 shrink-0" />
                 ) : (
-                  <XCircle className="h-3.5 w-3.5 text-[#FB7185] shrink-0" />
+                  <XCircle className="h-3.5 w-3.5 shrink-0" />
                 )}
                 <span>{dataNotice.text}</span>
               </div>
@@ -652,38 +660,38 @@ export function SettingsView({
       )}
 
       {tab === "reports" && (
-        <div className="rounded-xl border border-[#1E2B4D] bg-[#0C1226]/90 backdrop-blur-md overflow-hidden">
+        <div className="rounded-[6px] border border-[#E5E2DC] bg-[#FFFFFF] overflow-hidden">
           {savedReports.length === 0 ? (
-            <div className="p-12 text-center text-xs text-[#7C8DB5]">
-              No saved War-Game reports yet. Click &ldquo;Save Run&rdquo; in the top Brand Bar or press{" "}
-              <kbd className="rounded border border-[#2A3B66] bg-[#080E20] px-1.5 py-0.5 font-mono text-[10px] text-[#FBBF24]">
+            <div className="p-12 text-center text-xs text-[#57534E]">
+              No saved War-Game reports yet. Click &ldquo;Save Run&rdquo; in the top Desk Bar or press{" "}
+              <kbd className="rounded-[4px] border border-[#E5E2DC] bg-[#FAFAF7] px-1.5 py-0.5 font-mono text-[10px] text-[#111110]">
                 ⌘K
               </kbd>{" "}
               to archive an executive run.
             </div>
           ) : (
-            <div className="divide-y divide-[#1E2B4D]/75">
+            <div className="divide-y divide-[#EDEAE4]">
               {savedReports.map((rep) => (
                 <div
                   key={rep.id}
-                  className="px-5 py-3.5 flex flex-wrap items-center justify-between gap-3 hover:bg-[#111A36]/70 transition"
+                  className="px-5 py-3.5 flex flex-wrap items-center justify-between gap-3 hover:bg-[#FAFAF7] transition"
                 >
                   <div className="space-y-0.5 min-w-0">
                     <div className="flex items-center gap-2">
-                      <span className="text-xs font-semibold text-[#F8FAFC]">
+                      <span className="text-xs font-semibold text-[#111110]">
                         {rep.companyName}
                       </span>
-                      <span className="rounded border border-[#F59E0B]/35 bg-[#F59E0B]/10 px-2 py-0.5 font-mono text-[10px] text-[#FBBF24]">
+                      <span className="rounded-[4px] border border-[#FED7AA] bg-[#FFF7ED] px-2 py-0.5 font-mono text-[10px] text-[#C2410C]">
                         {rep.stance}
                       </span>
-                      <span className="font-mono text-[10px] text-[#7C8DB5]">
+                      <span className="font-mono text-[10px] text-[#57534E] tabular-nums">
                         Threat {rep.threatScore}/100 · Conf {rep.confidenceScore}%
                       </span>
                     </div>
-                    <div className="text-xs text-[#CBD5E1] truncate max-w-2xl">
+                    <div className="text-xs text-[#111110] truncate max-w-2xl">
                       {rep.headline}
                     </div>
-                    <div className="font-mono text-[10px] text-[#53648E]">
+                    <div className="font-mono text-[10px] text-[#78716C] tabular-nums">
                       {rep.runId} · {new Date(rep.timestamp).toLocaleString()} · {rep.materialCount} material signals
                     </div>
                   </div>
@@ -691,14 +699,14 @@ export function SettingsView({
                     <button
                       type="button"
                       onClick={() => onLoadReport(rep)}
-                      className="rounded-lg border border-[#2A3B66] bg-[#080E20] px-3 py-1.5 text-xs font-medium text-[#F8FAFC] hover:border-[#38BDF8]/60 hover:bg-[#111A36] transition"
+                      className="rounded-[6px] border border-[#E5E2DC] bg-[#FAFAF7] px-3 py-1.5 text-xs font-medium text-[#111110] hover:border-[#111110] hover:bg-[#FFFFFF] transition"
                     >
                       Open in War Room
                     </button>
                     <button
                       type="button"
                       onClick={() => onDeleteReport(rep.id)}
-                      className="rounded-lg p-1.5 text-[#7C8DB5] hover:bg-[#111A36] hover:text-[#FB7185] transition"
+                      className="rounded-[6px] p-1.5 text-[#78716C] hover:bg-[#FEF2F2] hover:text-[#B91C1C] transition"
                       aria-label="Delete report"
                     >
                       <Trash2 className="h-3.5 w-3.5" />

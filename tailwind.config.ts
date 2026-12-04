@@ -9,48 +9,37 @@ const config: Config = {
   theme: {
     extend: {
       colors: {
-        obsidian: "#060A18",
-        panel: "#0C1226",
-        sapphire: {
-          950: "#060A18",
-          900: "#080E20",
-          850: "#0C1226",
-          800: "#111A36",
-          700: "#1E2B4D",
-          600: "#2A3B66",
+        paper: "#FAFAF7",
+        sheet: "#FFFFFF",
+        inset: "#F3F2EE",
+        rule: "#E5E2DC",
+        ink: {
+          primary: "#111110",
+          secondary: "#57534E",
+          muted: "#78716C",
         },
-        gold: {
-          400: "#FBBF24",
-          500: "#F59E0B",
-          600: "#D97706",
+        vermilion: {
+          DEFAULT: "#C2410C",
+          hover: "#9A3412",
+          soft: "#FFF7ED",
         },
-        signal: {
-          400: "#38BDF8",
-          500: "#0EA5E9",
+        forest: {
+          DEFAULT: "#166534",
+          soft: "#F0FDF4",
         },
-        debate: {
-          400: "#A78BFA",
-          500: "#8B5CF6",
+        amberdesk: {
+          DEFAULT: "#B45309",
+          soft: "#FFFBEB",
         },
-        threat: {
-          400: "#FB7185",
-          500: "#F43F5E",
+        crimson: {
+          DEFAULT: "#B91C1C",
+          soft: "#FEF2F2",
         },
       },
       fontFamily: {
-        display: [
-          "var(--font-jakarta)",
-          "var(--font-inter)",
-          "system-ui",
-          "sans-serif",
-        ],
-        sans: ["var(--font-inter)", "system-ui", "sans-serif"],
-        mono: [
-          "var(--font-jetbrains-mono)",
-          "ui-monospace",
-          "SFMono-Regular",
-          "monospace",
-        ],
+        display: ["var(--font-display)", "Georgia", "serif"],
+        sans: ["var(--font-sans)", "system-ui", "sans-serif"],
+        mono: ["var(--font-mono)", "ui-monospace", "SFMono-Regular", "monospace"],
       },
     },
   },

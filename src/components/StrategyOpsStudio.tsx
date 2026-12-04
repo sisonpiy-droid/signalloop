@@ -67,27 +67,27 @@ const DRIVER_LABELS: Record<LossDriverCategory, string> = {
 };
 
 const OUTCOME_BADGE: Record<DealOutcome, string> = {
-  won: "border-[#34D399]/40 bg-[#34D399]/12 text-[#34D399]",
-  expanded: "border-[#38BDF8]/40 bg-[#38BDF8]/12 text-[#38BDF8]",
-  lost: "border-[#FB7185]/40 bg-[#FB7185]/12 text-[#FB7185]",
-  churned: "border-[#FB7185]/50 bg-[#FB7185]/15 text-[#FB7185]",
-  feedback: "border-[#F59E0B]/40 bg-[#F59E0B]/12 text-[#FBBF24]",
+  won: "border-[#BBF7D0] bg-[#F0FDF4] text-[#166534]",
+  expanded: "border-[#BBF7D0] bg-[#F0FDF4] text-[#166534]",
+  lost: "border-[#FECACA] bg-[#FEF2F2] text-[#B91C1C]",
+  churned: "border-[#FECACA] bg-[#FEF2F2] text-[#B91C1C]",
+  feedback: "border-[#FDE68A] bg-[#FFFBEB] text-[#B45309]",
 };
 
 const STATUS_BADGE: Record<ExperimentStatus, string> = {
-  proposed: "border-[#F59E0B]/40 bg-[#F59E0B]/12 text-[#FBBF24]",
-  approved: "border-[#38BDF8]/40 bg-[#38BDF8]/12 text-[#38BDF8]",
-  running: "border-[#A78BFA]/45 bg-[#A78BFA]/12 text-[#C4B5FD]",
-  evaluated: "border-[#34D399]/40 bg-[#34D399]/12 text-[#34D399]",
-  stopped: "border-[#53648E]/50 bg-[#111A36] text-[#7C8DB5]",
+  proposed: "border-[#FDE68A] bg-[#FFFBEB] text-[#B45309]",
+  approved: "border-[#FED7AA] bg-[#FFF7ED] text-[#C2410C]",
+  running: "border-[#111110] bg-[#111110] text-[#FFFFFF]",
+  evaluated: "border-[#BBF7D0] bg-[#F0FDF4] text-[#166534]",
+  stopped: "border-[#E5E2DC] bg-[#F3F2EE] text-[#57534E]",
 };
 
 const PRESSURE_BADGE: Record<string, string> = {
-  critical: "border-[#FB7185]/50 bg-[#FB7185]/15 text-[#FB7185]",
-  elevated: "border-[#F59E0B]/50 bg-[#F59E0B]/15 text-[#FBBF24]",
-  moderate: "border-[#38BDF8]/40 bg-[#38BDF8]/12 text-[#38BDF8]",
-  favorable: "border-[#34D399]/40 bg-[#34D399]/12 text-[#34D399]",
-  insufficient_data: "border-[#2A3B66] bg-[#111A36] text-[#7C8DB5]",
+  critical: "border-[#FECACA] bg-[#FEF2F2] text-[#B91C1C]",
+  elevated: "border-[#FDE68A] bg-[#FFFBEB] text-[#B45309]",
+  moderate: "border-[#FED7AA] bg-[#FFF7ED] text-[#C2410C]",
+  favorable: "border-[#BBF7D0] bg-[#F0FDF4] text-[#166534]",
+  insufficient_data: "border-[#E5E2DC] bg-[#F3F2EE] text-[#57534E]",
 };
 
 function fmtUsd(val: number): string {
@@ -701,183 +701,186 @@ export function StrategyOpsStudio({
   );
 
   const inputCls =
-    "w-full rounded-lg border border-[#1E2B4D] bg-[#080E20] px-3 py-2 text-xs text-[#F8FAFC] placeholder-[#53648E] focus:border-[#38BDF8] focus:outline-none";
+    "w-full rounded-[6px] border border-[#E5E2DC] bg-[#FAFAF7] px-3 py-2 text-xs text-[#111110] placeholder-[#78716C] focus:border-[#C2410C] focus:bg-[#FFFFFF] focus:outline-none";
 
   return (
     <div className="space-y-5">
       {/* Studio Header */}
-      <section className="rounded-xl border border-[#1E2B4D] bg-[#0C1226]/95 p-5 shadow-[0_14px_40px_-24px_rgba(245,158,11,0.35)]">
-        <div className="flex flex-wrap items-start justify-between gap-4">
-          <div className="space-y-1">
-            <div className="flex flex-wrap items-center gap-2">
-              <span className="inline-flex items-center gap-1.5 rounded-md border border-[#F59E0B]/40 bg-[#F59E0B]/12 px-2 py-0.5 font-mono text-[10px] font-semibold uppercase tracking-wider text-[#FBBF24]">
-                <FlaskConical className="h-3 w-3" />
-                Strategy Ops Studio
-              </span>
-              <span className="rounded-md border border-[#1E2B4D] bg-[#080E20] px-2 py-0.5 font-mono text-[10px] text-[#38BDF8]">
-                {orgName} · {role.toUpperCase()}
-              </span>
-              <span className="rounded-md border border-[#1E2B4D] bg-[#080E20] px-2 py-0.5 font-mono text-[10px] text-[#7C8DB5]">
-                Depth: {uxLayer.toUpperCase()}
-              </span>
-            </div>
-            <h1 className="font-display text-lg font-bold tracking-tight text-[#F8FAFC]">
-              Win-Loss Attribution, Strategic Experiments &amp; Longitudinal Snapshot Timeline
-            </h1>
-            <p className="text-xs text-[#CBD5E1]/80 max-w-3xl">
-              Correlate live competitor signals from the War Room against real closed-won/lost deals,
-              block unsupported reactive plays, track hypothesis-driven experiments into Loop E, and
-              audit SHA-256 deduplicated competitor page history.
-            </p>
-          </div>
-
-          <button
-            type="button"
-            onClick={() => void loadAll()}
-            disabled={loading}
-            className="inline-flex items-center gap-1.5 rounded-lg border border-[#1E2B4D] bg-[#080E20] px-3 py-1.5 text-xs text-[#CBD5E1] hover:border-[#38BDF8]/50 hover:text-[#F8FAFC] transition"
-          >
-            <RefreshCw className={`h-3.5 w-3.5 ${loading ? "animate-spin text-[#FBBF24]" : "text-[#38BDF8]"}`} />
-            Refresh Org Store
-          </button>
-        </div>
-
-        {/* Executive KPI Strip */}
-        <div className="mt-4 grid grid-cols-2 lg:grid-cols-4 gap-3">
-          <div className="rounded-lg border border-[#1E2B4D] bg-[#080E20]/90 p-3.5">
-            <div className="font-mono text-[10px] uppercase tracking-wider text-[#7C8DB5]">
-              Head-to-Head Win Rate
-            </div>
-            <div className="mt-1 flex items-baseline gap-2">
-              <span className="font-mono text-xl font-bold text-[#F8FAFC] tabular-nums">
-                {analysis?.overallWinRatePct !== null && analysis?.overallWinRatePct !== undefined
-                  ? `${analysis.overallWinRatePct}%`
-                  : "—"}
-              </span>
-              <span className="font-mono text-[10px] text-[#34D399]">
-                {fmtUsd(analysis?.totalWonArrUsd ?? 0)} won
-              </span>
-              <span className="font-mono text-[10px] text-[#FB7185]">
-                {fmtUsd(analysis?.totalLostArrUsd ?? 0)} lost
-              </span>
-            </div>
-            <div className="mt-0.5 font-mono text-[10px] text-[#53648E]">
-              {analysis?.decidedDeals ?? 0} decided deal(s) · {analysis?.totalRecords ?? 0} total logs
-            </div>
-          </div>
-
-          <div className="rounded-lg border border-[#1E2B4D] bg-[#080E20]/90 p-3.5">
-            <div className="font-mono text-[10px] uppercase tracking-wider text-[#7C8DB5]">
-              Inference Guard Alerts
-            </div>
-            <div className="mt-1 flex items-baseline gap-2">
-              <span className="font-mono text-xl font-bold text-[#FBBF24] tabular-nums">
-                {analysis?.unsupportedInferences.length ?? 0}
-              </span>
-              <span className="font-mono text-[10px] text-[#7C8DB5]">
-                reactive moves gated
-              </span>
-            </div>
-            <div className="mt-0.5 font-mono text-[10px] text-[#53648E]">
-              Requires &ge;3 losses before price cuts
-            </div>
-          </div>
-
-          <div className="rounded-lg border border-[#1E2B4D] bg-[#080E20]/90 p-3.5">
-            <div className="font-mono text-[10px] uppercase tracking-wider text-[#7C8DB5]">
-              Experiments &amp; Loop E
-            </div>
-            <div className="mt-1 flex items-baseline gap-2">
-              <span className="font-mono text-xl font-bold text-[#38BDF8] tabular-nums">
-                {experiments.length}
-              </span>
-              <span className="font-mono text-[10px] text-[#34D399]">
-                {outcomeSummary?.measuredCount ?? 0} measured
-              </span>
-              <span className="font-mono text-[10px] text-[#7C8DB5]">
-                · {decisionJournal.length} decisions
-              </span>
-            </div>
-            <div className="mt-0.5 font-mono text-[10px] text-[#53648E]">
-              {outcomeSummary?.acceptanceRatePct !== null &&
-              outcomeSummary?.acceptanceRatePct !== undefined
-                ? `${outcomeSummary.acceptanceRatePct}% play acceptance rate`
-                : "Log actuals to close Loop E"}
-            </div>
-          </div>
-
-          <div className="rounded-lg border border-[#1E2B4D] bg-[#080E20]/90 p-3.5">
-            <div className="font-mono text-[10px] uppercase tracking-wider text-[#7C8DB5]">
-              Longitudinal Snapshots
-            </div>
-            <div className="mt-1 flex items-baseline gap-2">
-              <span className="font-mono text-xl font-bold text-[#F8FAFC] tabular-nums">
-                {snapshots.length}
-              </span>
-              <span className="font-mono text-[10px] text-[#FBBF24]">
-                {totalSuppressedDuplicates} dupes suppressed
-              </span>
-            </div>
-            <div className="mt-0.5 font-mono text-[10px] text-[#53648E]">
-              SHA-256 content + announcement dedup
-            </div>
-          </div>
-        </div>
-
-        {/* Sub-Navigation Tabs */}
-        <div className="mt-4 flex flex-wrap items-center gap-2 border-t border-[#1E2B4D]/80 pt-4">
-          {(
-            [
-              {
-                id: "winloss",
-                label: "Win-Loss & Attribution",
-                count: winLossRecords.length,
-                icon: Scale,
-              },
-              {
-                id: "experiments",
-                label: "Experiments & Decision Journal",
-                count: experiments.length + decisionJournal.length,
-                icon: FlaskConical,
-              },
-              {
-                id: "snapshots",
-                label: "Longitudinal Snapshot Timeline",
-                count: snapshots.length,
-                icon: Hash,
-              },
-            ] as const
-          ).map((t) => {
-            const Icon = t.icon;
-            const active = activeTab === t.id;
-            return (
-              <button
-                key={t.id}
-                type="button"
-                onClick={() => setActiveTab(t.id)}
-                className={`inline-flex items-center gap-2 rounded-lg border px-3.5 py-2 text-xs font-semibold transition ${
-                  active
-                    ? "border-[#F59E0B]/55 bg-gradient-to-r from-[#F59E0B]/15 to-[#38BDF8]/10 text-[#F8FAFC]"
-                    : "border-[#1E2B4D] bg-[#080E20] text-[#7C8DB5] hover:border-[#2A3B66] hover:text-[#CBD5E1]"
-                }`}
-              >
-                <Icon className={`h-3.5 w-3.5 ${active ? "text-[#FBBF24]" : "text-[#53648E]"}`} />
-                <span>{t.label}</span>
-                <span className="rounded border border-[#1E2B4D] bg-[#060A18] px-1.5 py-0.2 font-mono text-[10px] text-[#38BDF8] tabular-nums">
-                  {t.count}
+      <section className="rounded-[6px] border border-[#E5E2DC] bg-[#FFFFFF] overflow-hidden">
+        <div className="h-[2px] w-full bg-[#C2410C]" />
+        <div className="p-5">
+          <div className="flex flex-wrap items-start justify-between gap-4">
+            <div className="space-y-1.5">
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="inline-flex items-center gap-1.5 rounded-[4px] border border-[#FED7AA] bg-[#FFF7ED] px-2 py-0.5 font-mono text-[10px] font-semibold uppercase tracking-[0.06em] text-[#C2410C]">
+                  <FlaskConical className="h-3 w-3" />
+                  Strategy Ops Studio
                 </span>
-              </button>
-            );
-          })}
+                <span className="rounded-[4px] border border-[#E5E2DC] bg-[#FAFAF7] px-2 py-0.5 font-mono text-[10px] text-[#57534E]">
+                  {orgName} · {role.toUpperCase()}
+                </span>
+                <span className="rounded-[4px] border border-[#E5E2DC] bg-[#FAFAF7] px-2 py-0.5 font-mono text-[10px] text-[#78716C]">
+                  Depth: {uxLayer.toUpperCase()}
+                </span>
+              </div>
+              <h1 className="font-display text-[22px] sm:text-[24px] font-medium tracking-[-0.02em] text-[#111110] leading-snug">
+                Win-Loss Attribution, Strategic Experiments &amp; Longitudinal Snapshot Timeline
+              </h1>
+              <p className="text-xs text-[#57534E] max-w-3xl">
+                Correlate live competitor signals from the War Room against real closed-won/lost deals,
+                block unsupported reactive plays, track hypothesis-driven experiments into Loop E, and
+                audit SHA-256 deduplicated competitor page history.
+              </p>
+            </div>
+
+            <button
+              type="button"
+              onClick={() => void loadAll()}
+              disabled={loading}
+              className="inline-flex items-center gap-1.5 rounded-[6px] border border-[#E5E2DC] bg-[#FAFAF7] px-3 py-1.5 text-xs font-medium text-[#111110] hover:bg-[#F3F2EE] transition"
+            >
+              <RefreshCw className={`h-3.5 w-3.5 ${loading ? "animate-spin text-[#C2410C]" : "text-[#57534E]"}`} />
+              Refresh Org Store
+            </button>
+          </div>
+
+          {/* Executive KPI Strip */}
+          <div className="mt-4 grid grid-cols-2 lg:grid-cols-4 gap-3">
+            <div className="rounded-[6px] border border-[#E5E2DC] bg-[#FAFAF7] p-3.5">
+              <div className="font-mono text-[10px] uppercase tracking-[0.06em] text-[#78716C]">
+                Head-to-Head Win Rate
+              </div>
+              <div className="mt-1 flex items-baseline gap-2">
+                <span className="font-mono text-xl font-semibold text-[#111110] tabular-nums">
+                  {analysis?.overallWinRatePct !== null && analysis?.overallWinRatePct !== undefined
+                    ? `${analysis.overallWinRatePct}%`
+                    : "—"}
+                </span>
+                <span className="font-mono text-[10px] font-medium text-[#166534]">
+                  {fmtUsd(analysis?.totalWonArrUsd ?? 0)} won
+                </span>
+                <span className="font-mono text-[10px] font-medium text-[#B91C1C]">
+                  {fmtUsd(analysis?.totalLostArrUsd ?? 0)} lost
+                </span>
+              </div>
+              <div className="mt-0.5 font-mono text-[10px] text-[#78716C]">
+                {analysis?.decidedDeals ?? 0} decided deal(s) · {analysis?.totalRecords ?? 0} total logs
+              </div>
+            </div>
+
+            <div className="rounded-[6px] border border-[#E5E2DC] bg-[#FAFAF7] p-3.5">
+              <div className="font-mono text-[10px] uppercase tracking-[0.06em] text-[#78716C]">
+                Inference Guard Alerts
+              </div>
+              <div className="mt-1 flex items-baseline gap-2">
+                <span className="font-mono text-xl font-semibold text-[#B45309] tabular-nums">
+                  {analysis?.unsupportedInferences.length ?? 0}
+                </span>
+                <span className="font-mono text-[10px] text-[#57534E]">
+                  reactive moves gated
+                </span>
+              </div>
+              <div className="mt-0.5 font-mono text-[10px] text-[#78716C]">
+                Requires &ge;3 losses before price cuts
+              </div>
+            </div>
+
+            <div className="rounded-[6px] border border-[#E5E2DC] bg-[#FAFAF7] p-3.5">
+              <div className="font-mono text-[10px] uppercase tracking-[0.06em] text-[#78716C]">
+                Experiments &amp; Loop E
+              </div>
+              <div className="mt-1 flex items-baseline gap-2">
+                <span className="font-mono text-xl font-semibold text-[#C2410C] tabular-nums">
+                  {experiments.length}
+                </span>
+                <span className="font-mono text-[10px] font-medium text-[#166534]">
+                  {outcomeSummary?.measuredCount ?? 0} measured
+                </span>
+                <span className="font-mono text-[10px] text-[#57534E]">
+                  · {decisionJournal.length} decisions
+                </span>
+              </div>
+              <div className="mt-0.5 font-mono text-[10px] text-[#78716C]">
+                {outcomeSummary?.acceptanceRatePct !== null &&
+                outcomeSummary?.acceptanceRatePct !== undefined
+                  ? `${outcomeSummary.acceptanceRatePct}% play acceptance rate`
+                  : "Log actuals to close Loop E"}
+              </div>
+            </div>
+
+            <div className="rounded-[6px] border border-[#E5E2DC] bg-[#FAFAF7] p-3.5">
+              <div className="font-mono text-[10px] uppercase tracking-[0.06em] text-[#78716C]">
+                Longitudinal Snapshots
+              </div>
+              <div className="mt-1 flex items-baseline gap-2">
+                <span className="font-mono text-xl font-semibold text-[#111110] tabular-nums">
+                  {snapshots.length}
+                </span>
+                <span className="font-mono text-[10px] font-medium text-[#166534]">
+                  {totalSuppressedDuplicates} dupes suppressed
+                </span>
+              </div>
+              <div className="mt-0.5 font-mono text-[10px] text-[#78716C]">
+                SHA-256 content + announcement dedup
+              </div>
+            </div>
+          </div>
+
+          {/* Sub-Navigation Tabs */}
+          <div className="mt-4 flex flex-wrap items-center gap-1 border-t border-[#E5E2DC] pt-3 -mb-5">
+            {(
+              [
+                {
+                  id: "winloss",
+                  label: "Win-Loss & Attribution",
+                  count: winLossRecords.length,
+                  icon: Scale,
+                },
+                {
+                  id: "experiments",
+                  label: "Experiments & Decision Journal",
+                  count: experiments.length + decisionJournal.length,
+                  icon: FlaskConical,
+                },
+                {
+                  id: "snapshots",
+                  label: "Longitudinal Snapshot Timeline",
+                  count: snapshots.length,
+                  icon: Hash,
+                },
+              ] as const
+            ).map((t) => {
+              const Icon = t.icon;
+              const active = activeTab === t.id;
+              return (
+                <button
+                  key={t.id}
+                  type="button"
+                  onClick={() => setActiveTab(t.id)}
+                  className={`inline-flex items-center gap-2 border-b-2 px-3.5 py-2.5 text-xs font-medium transition ${
+                    active
+                      ? "border-[#C2410C] text-[#111110]"
+                      : "border-transparent text-[#57534E] hover:text-[#111110]"
+                  }`}
+                >
+                  <Icon className={`h-3.5 w-3.5 ${active ? "text-[#C2410C]" : "text-[#78716C]"}`} />
+                  <span>{t.label}</span>
+                  <span className="rounded-[4px] border border-[#E5E2DC] bg-[#F3F2EE] px-1.5 py-0.2 font-mono text-[10px] text-[#57534E] tabular-nums">
+                    {t.count}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
         </div>
       </section>
 
       {banner && (
         <div
-          className={`rounded-xl border px-4 py-2.5 text-xs flex items-center gap-2 ${
+          className={`rounded-[6px] border px-4 py-2.5 text-xs flex items-center gap-2 ${
             banner.tone === "ok"
-              ? "border-[#34D399]/40 bg-[#34D399]/10 text-[#34D399]"
-              : "border-[#FB7185]/45 bg-[#FB7185]/10 text-[#FB7185]"
+              ? "border-[#BBF7D0] bg-[#F0FDF4] text-[#166534]"
+              : "border-[#FECACA] bg-[#FEF2F2] text-[#B91C1C]"
           }`}
         >
           {banner.tone === "ok" ? (
@@ -911,33 +914,33 @@ export function StrategyOpsStudio({
             ).length;
 
             return (
-              <section className="rounded-xl border border-[#1E2B4D] bg-[#0C1226]/95 p-5 space-y-3.5 shadow-[0_14px_42px_-24px_rgba(56,189,248,0.28)]">
+              <section className="rounded-[6px] border border-[#E5E2DC] bg-[#FFFFFF] p-5 space-y-3.5">
                 <div className="flex flex-wrap items-start justify-between gap-3">
                   <div>
                     <div className="flex flex-wrap items-center gap-2">
-                      <BarChart3 className="h-4 w-4 text-[#FBBF24]" />
-                      <h2 className="font-display text-sm font-semibold text-[#F8FAFC]">
+                      <BarChart3 className="h-4 w-4 text-[#57534E]" />
+                      <h2 className="font-display text-[17px] font-medium text-[#111110]">
                         Competitor Win-Rate vs Signal Pressure &amp; Revenue Impact
                       </h2>
-                      <span className="rounded border border-[#F59E0B]/35 bg-[#F59E0B]/10 px-1.5 py-0.5 font-mono text-[9.5px] text-[#FBBF24]">
+                      <span className="rounded-[4px] border border-[#E5E2DC] bg-[#F3F2EE] px-1.5 py-0.5 font-mono text-[9.5px] text-[#57534E]">
                         INTERACTIVE SVG
                       </span>
                     </div>
-                    <p className="mt-0.5 text-[11.5px] text-[#7C8DB5]">
+                    <p className="mt-0.5 text-[11.5px] text-[#57534E]">
                       Compare head-to-head win rate (%) and signal pressure index against closed-won vs closed-lost ARR — click any rival row to lock &amp; inspect
                     </p>
                   </div>
 
                   <div className="flex flex-wrap items-center gap-2">
                     {activeCount > 0 && activeCount < analysis.competitorAttributions.length && (
-                      <div className="inline-flex rounded-lg border border-[#1E2B4D] bg-[#080E20] p-0.5 font-mono text-[10px]">
+                      <div className="inline-flex rounded-[6px] border border-[#E5E2DC] bg-[#F3F2EE] p-0.5 font-mono text-[10px]">
                         <button
                           type="button"
                           onClick={() => setChartScope("all")}
-                          className={`rounded-md px-2 py-1 transition ${
+                          className={`rounded-[4px] px-2 py-1 transition ${
                             chartScope === "all"
-                              ? "bg-[#162140] text-[#FBBF24]"
-                              : "text-[#7C8DB5] hover:text-[#F8FAFC]"
+                              ? "bg-[#FFFFFF] text-[#111110] font-semibold"
+                              : "text-[#57534E] hover:text-[#111110]"
                           }`}
                         >
                           All Rivals ({analysis.competitorAttributions.length})
@@ -945,27 +948,27 @@ export function StrategyOpsStudio({
                         <button
                           type="button"
                           onClick={() => setChartScope("active")}
-                          className={`rounded-md px-2 py-1 transition ${
+                          className={`rounded-[4px] px-2 py-1 transition ${
                             chartScope === "active"
-                              ? "bg-[#162140] text-[#38BDF8]"
-                              : "text-[#7C8DB5] hover:text-[#F8FAFC]"
+                              ? "bg-[#FFFFFF] text-[#C2410C] font-semibold"
+                              : "text-[#57534E] hover:text-[#111110]"
                           }`}
                         >
                           Active War Room ({activeCount})
                         </button>
                       </div>
                     )}
-                    <div className="hidden sm:flex items-center gap-3 font-mono text-[10px] text-[#7C8DB5]">
+                    <div className="hidden sm:flex items-center gap-3 font-mono text-[10px] text-[#57534E]">
                       <span className="inline-flex items-center gap-1">
-                        <span className="h-2 w-2 rounded-sm bg-[#34D399]" />
+                        <span className="h-2 w-2 rounded-[2px] bg-[#166534]" />
                         Won ARR
                       </span>
                       <span className="inline-flex items-center gap-1">
-                        <span className="h-2 w-2 rounded-sm bg-[#FB7185]" />
+                        <span className="h-2 w-2 rounded-[2px] bg-[#B91C1C]" />
                         Lost ARR
                       </span>
                       <span className="inline-flex items-center gap-1">
-                        <span className="inline-block h-2 w-2 rotate-45 bg-[#FBBF24]" />
+                        <span className="inline-block h-2 w-2 rotate-45 bg-[#C2410C]" />
                         Pressure
                       </span>
                     </div>
@@ -973,51 +976,21 @@ export function StrategyOpsStudio({
                 </div>
 
                 {/* SVG Canvas */}
-                <div className="overflow-x-auto rounded-lg border border-[#1E2B4D]/80 bg-[#060A18]/80 px-2 py-2">
+                <div className="overflow-x-auto rounded-[6px] border border-[#E5E2DC] bg-[#FAFAF7] px-2 py-2">
                   <svg
                     viewBox={`0 0 880 ${svgHeight}`}
                     className="w-full min-w-[660px] h-auto block font-mono"
                     role="img"
                     aria-label="Horizontal competitor win-rate, signal pressure, and closed-won vs closed-lost ARR bar chart"
                   >
-                    <defs>
-                      <linearGradient id="sl-wr-high" x1="0" y1="0" x2="1" y2="0">
-                        <stop offset="0%" stopColor="#10B981" />
-                        <stop offset="100%" stopColor="#38BDF8" />
-                      </linearGradient>
-                      <linearGradient id="sl-wr-mid" x1="0" y1="0" x2="1" y2="0">
-                        <stop offset="0%" stopColor="#D97706" />
-                        <stop offset="100%" stopColor="#FBBF24" />
-                      </linearGradient>
-                      <linearGradient id="sl-wr-low" x1="0" y1="0" x2="1" y2="0">
-                        <stop offset="0%" stopColor="#E11D48" />
-                        <stop offset="100%" stopColor="#F59E0B" />
-                      </linearGradient>
-                      <linearGradient id="sl-arr-won" x1="0" y1="0" x2="1" y2="0">
-                        <stop offset="0%" stopColor="#059669" />
-                        <stop offset="100%" stopColor="#34D399" />
-                      </linearGradient>
-                      <linearGradient id="sl-arr-lost" x1="0" y1="0" x2="1" y2="0">
-                        <stop offset="0%" stopColor="#BE123C" />
-                        <stop offset="100%" stopColor="#FB7185" />
-                      </linearGradient>
-                      <filter id="sl-bar-glow" x="-10%" y="-30%" width="120%" height="160%">
-                        <feGaussianBlur stdDeviation="2.4" result="blur" />
-                        <feMerge>
-                          <feMergeNode in="blur" />
-                          <feMergeNode in="SourceGraphic" />
-                        </feMerge>
-                      </filter>
-                    </defs>
-
                     {/* Column Headers */}
-                    <text x="16" y="16" fill="#7C8DB5" fontSize="9.5" fontWeight="600">
+                    <text x="16" y="16" fill="#57534E" fontSize="9.5" fontWeight="600">
                       RIVAL / RECORD
                     </text>
-                    <text x={barStartX} y="16" fill="#FBBF24" fontSize="9.5" fontWeight="600">
-                      HEAD-TO-HEAD WIN RATE (%) · ◆ SIGNAL PRESSURE
+                    <text x={barStartX} y="16" fill="#111110" fontSize="9.5" fontWeight="600">
+                      HEAD-TO-HEAD WIN RATE (%) · SIGNAL PRESSURE
                     </text>
-                    <text x={arrStartX} y="16" fill="#38BDF8" fontSize="9.5" fontWeight="600">
+                    <text x={arrStartX} y="16" fill="#57534E" fontSize="9.5" fontWeight="600">
                       CLOSED-WON vs CLOSED-LOST ARR
                     </text>
 
@@ -1032,15 +1005,15 @@ export function StrategyOpsStudio({
                             y1={headerH - 4}
                             x2={gx}
                             y2={svgHeight - footerH + 2}
-                            stroke={isBreakEven ? "#F59E0B" : "#1E2B4D"}
-                            strokeOpacity={isBreakEven ? 0.5 : 0.7}
+                            stroke={isBreakEven ? "#C2410C" : "#E5E2DC"}
+                            strokeOpacity={isBreakEven ? 0.55 : 0.9}
                             strokeWidth={isBreakEven ? 1.2 : 0.9}
                             strokeDasharray={isBreakEven ? "3,3" : "2,4"}
                           />
                           <text
                             x={gx}
                             y={headerH - 9}
-                            fill={isBreakEven ? "#FBBF24" : "#53648E"}
+                            fill={isBreakEven ? "#C2410C" : "#78716C"}
                             fontSize="8.5"
                             textAnchor="middle"
                           >
@@ -1049,7 +1022,7 @@ export function StrategyOpsStudio({
                           <text
                             x={gx}
                             y={svgHeight - 6}
-                            fill={isBreakEven ? "#FBBF24" : "#53648E"}
+                            fill={isBreakEven ? "#C2410C" : "#78716C"}
                             fontSize="8.5"
                             textAnchor="middle"
                           >
@@ -1065,7 +1038,7 @@ export function StrategyOpsStudio({
                       y1={headerH - 6}
                       x2="590"
                       y2={svgHeight - footerH + 4}
-                      stroke="#1E2B4D"
+                      stroke="#E5E2DC"
                       strokeDasharray="2,3"
                       strokeWidth="1"
                     />
@@ -1075,7 +1048,6 @@ export function StrategyOpsStudio({
                       const rowY = headerH + idx * rowH;
                       const isSelected = selectedChartComp === comp.competitor;
                       const isHovered = hoveredChartComp === comp.competitor;
-                      const isActive = isSelected || isHovered;
                       const isScenarioRival = activeScenarioCompetitorKeys.has(
                         comp.competitor.trim().toLowerCase()
                       );
@@ -1084,28 +1056,28 @@ export function StrategyOpsStudio({
                       const wrBarW = comp.winRatePct !== null ? Math.max(6, (wr / 100) * barMaxW) : 0;
                       const wrFill =
                         comp.winRatePct === null
-                          ? "#2A3B66"
+                          ? "#D6D3CD"
                           : wr >= 70
-                            ? "url(#sl-wr-high)"
+                            ? "#166534"
                             : wr >= 50
-                              ? "url(#sl-wr-mid)"
-                              : "url(#sl-wr-low)";
+                              ? "#B45309"
+                              : "#B91C1C";
                       const wrTextColor =
                         comp.winRatePct === null
-                          ? "#7C8DB5"
+                          ? "#78716C"
                           : wr >= 70
-                            ? "#34D399"
+                            ? "#166534"
                             : wr >= 50
-                              ? "#FBBF24"
-                              : "#FB7185";
+                              ? "#B45309"
+                              : "#B91C1C";
 
                       const pressureX = barStartX + (Math.min(100, Math.max(0, comp.pressureScore)) / 100) * barMaxW;
                       const pressureColor =
                         comp.pressureScore >= 65
-                          ? "#FB7185"
+                          ? "#B91C1C"
                           : comp.pressureScore >= 45
-                            ? "#FBBF24"
-                            : "#38BDF8";
+                            ? "#C2410C"
+                            : "#57534E";
                       const pressureLabelX = Math.max(
                         barStartX + 14,
                         Math.min(barStartX + barMaxW - 14, pressureX)
@@ -1154,22 +1126,22 @@ export function StrategyOpsStudio({
                             y={rowY + 3}
                             width="872"
                             height={rowH - 6}
-                            rx="8"
+                            rx="4"
                             fill={
                               isSelected
-                                ? "rgba(245,158,11,0.10)"
+                                ? "#FFF7ED"
                                 : isHovered
-                                  ? "rgba(56,189,248,0.07)"
+                                  ? "#F3F2EE"
                                   : idx % 2 === 0
-                                    ? "rgba(12,18,38,0.55)"
-                                    : "rgba(8,14,32,0.35)"
+                                    ? "#FFFFFF"
+                                    : "#FAFAF7"
                             }
                             stroke={
                               isSelected
-                                ? "rgba(245,158,11,0.55)"
+                                ? "#C2410C"
                                 : isHovered
-                                  ? "rgba(56,189,248,0.4)"
-                                  : "rgba(30,43,77,0.45)"
+                                  ? "#111110"
+                                  : "#E5E2DC"
                             }
                             strokeWidth={isSelected ? "1.3" : "0.9"}
                           />
@@ -1180,13 +1152,13 @@ export function StrategyOpsStudio({
                               cx="13"
                               cy={rowY + 23}
                               r="3"
-                              fill="#38BDF8"
+                              fill="#C2410C"
                             />
                           )}
                           <text
                             x={isScenarioRival ? 22 : 14}
                             y={rowY + 27}
-                            fill="#F8FAFC"
+                            fill="#111110"
                             fontSize="11.5"
                             fontWeight="700"
                           >
@@ -1195,7 +1167,7 @@ export function StrategyOpsStudio({
                           <text
                             x="14"
                             y={rowY + 45}
-                            fill="#7C8DB5"
+                            fill="#57534E"
                             fontSize="9.5"
                           >
                             {comp.wins}W · {comp.losses}L ·{" "}
@@ -1210,9 +1182,9 @@ export function StrategyOpsStudio({
                             y={rowY + 15}
                             width={barMaxW}
                             height="20"
-                            rx="5"
-                            fill="#080E20"
-                            stroke="#1E2B4D"
+                            rx="3"
+                            fill="#F3F2EE"
+                            stroke="#E5E2DC"
                             strokeWidth="1"
                           />
                           {wrBarW > 0 && (
@@ -1221,23 +1193,17 @@ export function StrategyOpsStudio({
                               y={rowY + 15}
                               width={wrBarW}
                               height="20"
-                              rx="5"
+                              rx="3"
                               fill={wrFill}
-                              filter={isActive ? "url(#sl-bar-glow)" : undefined}
                             />
                           )}
                           {/* Signal Pressure Diamond Marker */}
                           <g transform={`translate(${pressureX}, ${rowY + 25})`}>
-                            <circle
-                              r="8"
-                              fill={pressureColor}
-                              fillOpacity="0.16"
-                            />
                             <polygon
                               points="0,-5.5 5.5,0 0,5.5 -5.5,0"
                               fill={pressureColor}
-                              stroke="#060A18"
-                              strokeWidth="1.3"
+                              stroke="#FFFFFF"
+                              strokeWidth="1.4"
                             />
                           </g>
                           <text
@@ -1248,7 +1214,7 @@ export function StrategyOpsStudio({
                             fontWeight="600"
                             textAnchor="middle"
                           >
-                            ◆ Press {comp.pressureScore}
+                            Press {comp.pressureScore}
                           </text>
 
                           {/* Win Rate Value Callout */}
@@ -1264,22 +1230,21 @@ export function StrategyOpsStudio({
                           <text
                             x={barStartX + barMaxW + 10}
                             y={rowY + 42}
-                            fill="#53648E"
+                            fill="#78716C"
                             fontSize="8.2"
                           >
                             WIN RATE
                           </text>
 
                           {/* Col 3: Closed-Won vs Closed-Lost ARR Dual Mini-Bars */}
-                          {/* Won ARR Bar */}
                           <rect
                             x={arrStartX}
                             y={rowY + 13}
                             width={arrMaxW}
                             height="10"
-                            rx="3"
-                            fill="#080E20"
-                            stroke="#1E2B4D"
+                            rx="2"
+                            fill="#F3F2EE"
+                            stroke="#E5E2DC"
                             strokeWidth="0.8"
                           />
                           {wonW > 0 && (
@@ -1288,14 +1253,14 @@ export function StrategyOpsStudio({
                               y={rowY + 13}
                               width={wonW}
                               height="10"
-                              rx="3"
-                              fill="url(#sl-arr-won)"
+                              rx="2"
+                              fill="#166534"
                             />
                           )}
                           <text
                             x="864"
                             y={rowY + 21.5}
-                            fill="#34D399"
+                            fill="#166534"
                             fontSize="10"
                             fontWeight="600"
                             textAnchor="end"
@@ -1303,15 +1268,14 @@ export function StrategyOpsStudio({
                             +{fmtUsd(comp.totalWonArrUsd)}
                           </text>
 
-                          {/* Lost ARR Bar */}
                           <rect
                             x={arrStartX}
                             y={rowY + 29}
                             width={arrMaxW}
                             height="10"
-                            rx="3"
-                            fill="#080E20"
-                            stroke="#1E2B4D"
+                            rx="2"
+                            fill="#F3F2EE"
+                            stroke="#E5E2DC"
                             strokeWidth="0.8"
                           />
                           {lostW > 0 && (
@@ -1320,14 +1284,14 @@ export function StrategyOpsStudio({
                               y={rowY + 29}
                               width={lostW}
                               height="10"
-                              rx="3"
-                              fill="url(#sl-arr-lost)"
+                              rx="2"
+                              fill="#B91C1C"
                             />
                           )}
                           <text
                             x="864"
                             y={rowY + 37.5}
-                            fill="#FB7185"
+                            fill="#B91C1C"
                             fontSize="10"
                             fontWeight="600"
                             textAnchor="end"
@@ -1339,7 +1303,7 @@ export function StrategyOpsStudio({
                           <text
                             x={arrStartX}
                             y={rowY + 54}
-                            fill={netArr >= 0 ? "#34D399" : "#FB7185"}
+                            fill={netArr >= 0 ? "#166534" : "#B91C1C"}
                             fontSize="8.8"
                             fontWeight="600"
                           >
@@ -1354,32 +1318,32 @@ export function StrategyOpsStudio({
 
                 {/* Live Interactive Selection Inspector Bar */}
                 {focusedChartRival && (
-                  <div className="rounded-lg border border-[#1E2B4D] bg-[#080E20]/90 px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-3 text-[11px]">
+                  <div className="rounded-[6px] border border-[#E5E2DC] bg-[#FAFAF7] px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-3 text-[11px]">
                     <div className="flex flex-wrap items-center gap-2.5 min-w-0">
-                      <span className="rounded border border-[#F59E0B]/40 bg-[#F59E0B]/12 px-2 py-0.5 font-mono text-[10px] font-semibold text-[#FBBF24]">
+                      <span className="rounded-[4px] border border-[#FED7AA] bg-[#FFF7ED] px-2 py-0.5 font-mono text-[10px] font-semibold text-[#C2410C]">
                         {selectedChartComp === focusedChartRival.competitor ? "LOCKED" : "INSPECTING"}:{" "}
                         {focusedChartRival.competitor}
                       </span>
-                      <span className="font-mono text-[#CBD5E1] tabular-nums">
+                      <span className="font-mono text-[#57534E] tabular-nums">
                         Win Rate{" "}
-                        <strong className="text-[#F8FAFC]">
+                        <strong className="text-[#111110]">
                           {focusedChartRival.winRatePct !== null
                             ? `${focusedChartRival.winRatePct}%`
                             : "N/A"}
                         </strong>{" "}
                         · Pressure{" "}
-                        <strong className="text-[#FBBF24]">
+                        <strong className="text-[#C2410C]">
                           {focusedChartRival.pressureScore}/100
                         </strong>
                       </span>
                       {focusedChartRival.topVerifiedLossDrivers[0] && (
-                        <span className="text-[#7C8DB5] truncate">
+                        <span className="text-[#57534E] truncate">
                           Top Loss Driver:{" "}
-                          <strong className="text-[#FB7185]">
+                          <strong className="text-[#B91C1C]">
                             {DRIVER_LABELS[focusedChartRival.topVerifiedLossDrivers[0].driver]}
                           </strong>
                           {focusedChartRival.topVerifiedLossDrivers[0].corroboratedByRivalSignal && (
-                            <span className="ml-1 font-mono text-[9.5px] text-[#FBBF24]">
+                            <span className="ml-1 font-mono text-[9.5px] text-[#C2410C]">
                               (SIGNAL MATCH)
                             </span>
                           )}
@@ -1395,7 +1359,7 @@ export function StrategyOpsStudio({
                             findEvidenceQueryForCompetitor(focusedChartRival.competitor)
                           )
                         }
-                        className="inline-flex items-center gap-1 rounded-md border border-[#34D399]/35 bg-[#34D399]/10 px-2 py-1 font-mono text-[10px] text-[#34D399] hover:border-[#34D399]/65 hover:bg-[#34D399]/18 transition"
+                        className="inline-flex items-center gap-1 rounded-[4px] border border-[#BBF7D0] bg-[#F0FDF4] px-2 py-1 font-mono text-[10px] font-medium text-[#166534] hover:bg-[#DCFCE7] transition"
                       >
                         <FileCheck2 className="h-3 w-3" />
                         Inspect Evidence
@@ -1404,7 +1368,7 @@ export function StrategyOpsStudio({
                         type="button"
                         disabled={convertingCompetitor === focusedChartRival.competitor}
                         onClick={() => void handleConvertRivalToExperiment(focusedChartRival)}
-                        className="inline-flex items-center gap-1 rounded-md bg-gradient-to-r from-[#F59E0B] to-[#FBBF24] px-2.5 py-1 font-mono text-[10px] font-semibold text-[#060A18] hover:brightness-110 disabled:opacity-60 transition"
+                        className="inline-flex items-center gap-1 rounded-[4px] bg-[#C2410C] px-2.5 py-1 font-mono text-[10px] font-medium text-[#FFFFFF] hover:bg-[#9A3412] disabled:opacity-60 transition"
                       >
                         {convertingCompetitor === focusedChartRival.competitor ? (
                           <Loader2 className="h-3 w-3 animate-spin" />
@@ -1424,17 +1388,17 @@ export function StrategyOpsStudio({
           <section className="space-y-3">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div>
-                <h2 className="font-display text-sm font-semibold text-[#F8FAFC]">
+                <h2 className="font-display text-[19px] font-medium text-[#111110]">
                   Competitor Win-Rate Attribution &amp; Verified Loss Drivers
                 </h2>
-                <p className="text-xs text-[#7C8DB5]">
+                <p className="text-xs text-[#57534E]">
                   Correlated live against {activeRivalSignals.length} material War Room signal(s)
                 </p>
               </div>
               <button
                 type="button"
                 onClick={() => setShowWinLossForm((v) => !v)}
-                className="inline-flex items-center gap-1.5 rounded-lg bg-gradient-to-r from-[#F59E0B] to-[#FBBF24] px-3 py-1.5 text-xs font-semibold text-[#060A18] hover:brightness-110 transition"
+                className="inline-flex items-center gap-1.5 rounded-[6px] bg-[#C2410C] px-3 py-1.5 text-xs font-medium text-[#FFFFFF] hover:bg-[#9A3412] transition"
               >
                 <Plus className="h-3.5 w-3.5" />
                 {showWinLossForm ? "Hide Ingestion Form" : "Ingest Win-Loss / Feedback"}
@@ -1453,84 +1417,84 @@ export function StrategyOpsStudio({
                   return (
                   <div
                     key={comp.competitor}
-                    className={`rounded-xl border bg-[#0C1226]/90 p-4 flex flex-col justify-between gap-3 transition ${
+                    className={`rounded-[6px] border bg-[#FFFFFF] p-4 flex flex-col justify-between gap-3 transition ${
                       isChartSelected
-                        ? "border-[#F59E0B]/60 ring-1 ring-[#F59E0B]/40 shadow-[0_0_28px_-12px_rgba(245,158,11,0.45)]"
-                        : "border-[#1E2B4D] hover:border-[#2A3B66]"
+                        ? "border-[#C2410C] ring-1 ring-[#C2410C]/20"
+                        : "border-[#E5E2DC] hover:border-[#111110]"
                     }`}
                   >
                     <div className="space-y-3">
                       <div className="flex items-start justify-between gap-3">
                         <div>
                           <div className="flex flex-wrap items-center gap-2">
-                            <h3 className="font-display text-sm font-bold text-[#F8FAFC]">
+                            <h3 className="font-display text-[17px] font-medium text-[#111110]">
                               {comp.competitor}
                             </h3>
                             <span
-                              className={`rounded border px-2 py-0.5 font-mono text-[10px] uppercase ${
+                              className={`rounded-[4px] border px-2 py-0.5 font-mono text-[10px] uppercase ${
                                 PRESSURE_BADGE[comp.winRatePressure] || PRESSURE_BADGE.insufficient_data
                               }`}
                             >
                               {comp.winRatePressure.replace(/_/g, " ")} ({comp.pressureScore})
                             </span>
                             {isScenarioRival && (
-                              <span className="rounded border border-[#38BDF8]/35 bg-[#38BDF8]/10 px-1.5 py-0.5 font-mono text-[9px] uppercase text-[#38BDF8]">
+                              <span className="rounded-[4px] border border-[#FED7AA] bg-[#FFF7ED] px-1.5 py-0.5 font-mono text-[9px] uppercase font-semibold text-[#C2410C]">
                                 LIVE SIGNAL
                               </span>
                             )}
                           </div>
-                          <p className="mt-0.5 font-mono text-[11px] text-[#7C8DB5] tabular-nums">
+                          <p className="mt-0.5 font-mono text-[11px] text-[#57534E] tabular-nums">
                             {comp.wins} Won ({fmtUsd(comp.totalWonArrUsd)}) · {comp.losses} Lost (
                             {fmtUsd(comp.totalLostArrUsd)}) · {comp.feedbackOnly} Feedback
                           </p>
                         </div>
                         <div className="text-right shrink-0">
                           <div
-                            className={`font-mono text-xl font-bold tabular-nums ${
+                            className={`font-mono text-xl font-semibold tabular-nums ${
                               comp.winRatePct === null
-                                ? "text-[#7C8DB5]"
+                                ? "text-[#78716C]"
                                 : comp.winRatePct >= 70
-                                  ? "text-[#34D399]"
+                                  ? "text-[#166534]"
                                   : comp.winRatePct >= 50
-                                    ? "text-[#FBBF24]"
-                                    : "text-[#FB7185]"
+                                    ? "text-[#B45309]"
+                                    : "text-[#B91C1C]"
                             }`}
                           >
                             {comp.winRatePct !== null ? `${comp.winRatePct}%` : "N/A"}
                           </div>
-                          <div className="font-mono text-[10px] text-[#7C8DB5]">WIN RATE</div>
+                          <div className="font-mono text-[10px] text-[#78716C]">WIN RATE</div>
                         </div>
                       </div>
 
                       {/* Verified Loss Drivers */}
                       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
-                        <div className="rounded-lg border border-[#1E2B4D] bg-[#080E20] p-3 space-y-1.5">
-                          <div className="flex items-center gap-1.5 font-mono text-[10px] uppercase text-[#FB7185]">
+                        <div className="rounded-[6px] border border-[#E5E2DC] bg-[#FAFAF7] p-3 space-y-1.5">
+                          <div className="flex items-center gap-1.5 font-mono text-[10px] uppercase font-medium text-[#B91C1C]">
                             <TrendingDown className="h-3 w-3" />
                             Top Verified Loss Drivers
                           </div>
                           {comp.topVerifiedLossDrivers.length === 0 ? (
-                            <div className="text-[11px] text-[#53648E]">No closed losses logged.</div>
+                            <div className="text-[11px] text-[#78716C]">No closed losses logged.</div>
                           ) : (
                             comp.topVerifiedLossDrivers.slice(0, 3).map((d) => (
                               <div
                                 key={d.driver}
                                 className="flex items-center justify-between gap-2 text-[11px]"
                               >
-                                <span className="text-[#CBD5E1] truncate">
+                                <span className="text-[#111110] truncate">
                                   {DRIVER_LABELS[d.driver]}
                                   {d.corroboratedByRivalSignal && (
                                     <button
                                       type="button"
                                       onClick={() => openEvidenceInspector(linkedEvQuery)}
                                       title={`Inspect corroborated evidence for ${comp.competitor}`}
-                                      className="ml-1.5 rounded border border-[#F59E0B]/45 bg-[#F59E0B]/12 px-1 py-0.2 font-mono text-[9px] text-[#FBBF24] hover:border-[#FBBF24] hover:bg-[#F59E0B]/25 transition cursor-pointer"
+                                      className="ml-1.5 rounded-[4px] border border-[#FED7AA] bg-[#FFF7ED] px-1 py-0.2 font-mono text-[9px] font-medium text-[#C2410C] hover:bg-[#FFEDD5] transition cursor-pointer"
                                     >
                                       SIGNAL MATCH
                                     </button>
                                   )}
                                 </span>
-                                <span className="font-mono text-[10px] text-[#FB7185] shrink-0 tabular-nums">
+                                <span className="font-mono text-[10px] font-medium text-[#B91C1C] shrink-0 tabular-nums">
                                   {d.count} ({d.sharePct}%)
                                 </span>
                               </div>
@@ -1538,23 +1502,23 @@ export function StrategyOpsStudio({
                           )}
                         </div>
 
-                        <div className="rounded-lg border border-[#1E2B4D] bg-[#080E20] p-3 space-y-1.5">
-                          <div className="flex items-center gap-1.5 font-mono text-[10px] uppercase text-[#34D399]">
+                        <div className="rounded-[6px] border border-[#E5E2DC] bg-[#FAFAF7] p-3 space-y-1.5">
+                          <div className="flex items-center gap-1.5 font-mono text-[10px] uppercase font-medium text-[#166534]">
                             <TrendingUp className="h-3 w-3" />
                             Verified Win Themes
                           </div>
                           {comp.topWinThemes.length === 0 ? (
-                            <div className="text-[11px] text-[#53648E]">No wins logged yet.</div>
+                            <div className="text-[11px] text-[#78716C]">No wins logged yet.</div>
                           ) : (
                             comp.topWinThemes.slice(0, 3).map((w) => (
                               <div
                                 key={w.driver}
                                 className="flex items-center justify-between gap-2 text-[11px]"
                               >
-                                <span className="text-[#CBD5E1] truncate">
+                                <span className="text-[#111110] truncate">
                                   {DRIVER_LABELS[w.driver]}
                                 </span>
-                                <span className="font-mono text-[10px] text-[#34D399] shrink-0 tabular-nums">
+                                <span className="font-mono text-[10px] font-medium text-[#166534] shrink-0 tabular-nums">
                                   {w.count} · {fmtUsd(w.wonArrUsd)}
                                 </span>
                               </div>
@@ -1566,22 +1530,22 @@ export function StrategyOpsStudio({
                       {/* Correlated Rival Signals */}
                       {comp.correlatedSignals.length > 0 && (
                         <div className="space-y-1.5 pt-1">
-                          <div className="font-mono text-[10px] uppercase text-[#38BDF8]">
+                          <div className="font-mono text-[10px] uppercase text-[#57534E]">
                             Live Signal-to-Outcome Correlation
                           </div>
                           {comp.correlatedSignals.slice(0, 3).map((cs, i) => (
                             <div
                               key={`${cs.rivalField}-${i}`}
-                              className="rounded-lg border border-[#1E2B4D]/80 bg-[#080E20]/80 px-3 py-2 text-[11px] flex items-start justify-between gap-2"
+                              className="rounded-[6px] border border-[#E5E2DC] bg-[#FAFAF7] px-3 py-2 text-[11px] flex items-start justify-between gap-2"
                             >
-                              <span className="text-[#CBD5E1]">{cs.summary}</span>
+                              <span className="text-[#111110]">{cs.summary}</span>
                               <span
-                                className={`shrink-0 rounded px-1.5 py-0.5 font-mono text-[9px] uppercase ${
+                                className={`shrink-0 rounded-[4px] border px-1.5 py-0.5 font-mono text-[9px] uppercase font-medium ${
                                   cs.correlationStatus === "corroborated_threat"
-                                    ? "bg-[#FB7185]/15 text-[#FB7185]"
+                                    ? "border-[#FECACA] bg-[#FEF2F2] text-[#B91C1C]"
                                     : cs.correlationStatus === "counter_evidenced"
-                                      ? "bg-[#34D399]/15 text-[#34D399]"
-                                      : "bg-[#F59E0B]/15 text-[#FBBF24]"
+                                      ? "border-[#BBF7D0] bg-[#F0FDF4] text-[#166534]"
+                                      : "border-[#FDE68A] bg-[#FFFBEB] text-[#B45309]"
                                 }`}
                               >
                                 {cs.correlationStatus.replace(/_/g, " ")}
@@ -1592,13 +1556,13 @@ export function StrategyOpsStudio({
                       )}
                     </div>
 
-                    {/* Card Footer: Evidence Provenance + 1-Click Convert Signal -> Tracked Experiment */}
-                    <div className="pt-3 border-t border-[#1E2B4D]/80 flex flex-wrap items-center justify-between gap-2">
+                    {/* Card Footer */}
+                    <div className="pt-3 border-t border-[#E5E2DC] flex flex-wrap items-center justify-between gap-2">
                       <button
                         type="button"
                         onClick={() => openEvidenceInspector(linkedEvQuery)}
                         title={`Open Ascension Evidence Inspector for ${linkedEvQuery}`}
-                        className="inline-flex items-center gap-1.5 rounded-lg border border-[#34D399]/30 bg-[#080E20] px-2.5 py-1.5 font-mono text-[10px] text-[#34D399] hover:border-[#34D399]/65 hover:bg-[#34D399]/12 transition cursor-pointer"
+                        className="inline-flex items-center gap-1.5 rounded-[4px] border border-[#BBF7D0] bg-[#F0FDF4] px-2.5 py-1.5 font-mono text-[10px] font-medium text-[#166534] hover:bg-[#DCFCE7] transition cursor-pointer"
                       >
                         <FileCheck2 className="h-3 w-3" />
                         <span>{linkedEvQuery}</span>
@@ -1609,7 +1573,7 @@ export function StrategyOpsStudio({
                         type="button"
                         disabled={isConverting}
                         onClick={() => void handleConvertRivalToExperiment(comp)}
-                        className="inline-flex items-center gap-1.5 rounded-lg bg-gradient-to-r from-[#F59E0B] to-[#FBBF24] px-3 py-1.5 text-[11px] font-semibold text-[#060A18] hover:brightness-110 shadow-[0_6px_18px_-8px_rgba(245,158,11,0.75)] disabled:opacity-60 transition"
+                        className="inline-flex items-center gap-1.5 rounded-[6px] bg-[#C2410C] px-3 py-1.5 text-[11px] font-medium text-[#FFFFFF] hover:bg-[#9A3412] disabled:opacity-60 transition"
                       >
                         {isConverting ? (
                           <>
@@ -1630,7 +1594,7 @@ export function StrategyOpsStudio({
                 })}
               </div>
             ) : (
-              <div className="rounded-xl border border-[#1E2B4D] bg-[#0C1226]/80 p-6 text-center text-xs text-[#7C8DB5]">
+              <div className="rounded-[6px] border border-dashed border-[#E5E2DC] bg-[#FFFFFF] p-6 text-center text-xs text-[#57534E]">
                 No win-loss records in this organisation yet. Ingest CRM deal notes below to start
                 correlating competitor moves against revenue reality.
               </div>
@@ -1639,14 +1603,14 @@ export function StrategyOpsStudio({
 
           {/* Unsupported Strategic Inference Guard + Interactive Claim Checker */}
           <section className="grid grid-cols-1 lg:grid-cols-12 gap-4">
-            <div className="lg:col-span-7 rounded-xl border border-[#F59E0B]/35 bg-[#0C1226]/95 p-4 space-y-3">
-              <div className="flex items-center gap-2">
-                <AlertTriangle className="h-4 w-4 text-[#FBBF24]" />
+            <div className="lg:col-span-7 rounded-[6px] border border-[#E5E2DC] bg-[#FFFFFF] p-4 space-y-3">
+              <div className="flex items-center gap-2 pb-2.5 border-b border-[#E5E2DC]">
+                <AlertTriangle className="h-4 w-4 text-[#B45309]" />
                 <div>
-                  <h3 className="font-display text-sm font-semibold text-[#F8FAFC]">
+                  <h3 className="font-display text-[17px] font-medium text-[#111110]">
                     Unsupported Strategic Inference Guard
                   </h3>
-                  <p className="text-[11px] text-[#7C8DB5]">
+                  <p className="text-[11px] text-[#57534E]">
                     Flags reactive competitive plays lacking closed-deal win-loss backing or contradicted by actual wins
                   </p>
                 </div>
@@ -1657,31 +1621,31 @@ export function StrategyOpsStudio({
                   {analysis.unsupportedInferences.slice(0, 4).map((inf, idx) => (
                     <div
                       key={`${inf.competitor}-${inf.claimedDriver}-${idx}`}
-                      className="rounded-lg border border-[#1E2B4D] bg-[#080E20] p-3 space-y-1.5"
+                      className="rounded-[6px] border border-[#E5E2DC] bg-[#FAFAF7] p-3 space-y-1.5"
                     >
                       <div className="flex flex-wrap items-center justify-between gap-2">
-                        <span className="text-xs font-semibold text-[#F8FAFC]">
+                        <span className="text-xs font-semibold text-[#111110]">
                           {inf.proposedAction}
                         </span>
                         <span
-                          className={`rounded border px-2 py-0.5 font-mono text-[9.5px] uppercase ${
+                          className={`rounded-[4px] border px-2 py-0.5 font-mono text-[9.5px] uppercase font-medium ${
                             inf.status === "contradicted_by_winloss"
-                              ? "border-[#FB7185]/45 bg-[#FB7185]/15 text-[#FB7185]"
-                              : "border-[#F59E0B]/45 bg-[#F59E0B]/15 text-[#FBBF24]"
+                              ? "border-[#FECACA] bg-[#FEF2F2] text-[#B91C1C]"
+                              : "border-[#FDE68A] bg-[#FFFBEB] text-[#B45309]"
                           }`}
                         >
                           {inf.status.replace(/_/g, " ")}
                         </span>
                       </div>
-                      <p className="text-[11px] text-[#CBD5E1]/85">{inf.reasons[0]}</p>
-                      <p className="font-mono text-[10px] text-[#38BDF8]">
+                      <p className="text-[11px] text-[#57534E]">{inf.reasons[0]}</p>
+                      <p className="font-mono text-[10px] font-medium text-[#C2410C]">
                         Guardrail: {inf.recommendedAction}
                       </p>
                     </div>
                   ))}
                 </div>
               ) : (
-                <div className="rounded-lg border border-[#34D399]/30 bg-[#34D399]/8 p-3 text-xs text-[#34D399] flex items-center gap-2">
+                <div className="rounded-[6px] border border-[#BBF7D0] bg-[#F0FDF4] p-3 text-xs text-[#166534] flex items-center gap-2">
                   <ShieldCheck className="h-4 w-4 shrink-0" />
                   <span>
                     All active rival signal responses are currently aligned with recorded win-loss evidence.
@@ -1693,17 +1657,17 @@ export function StrategyOpsStudio({
             {/* Interactive Claim Gate */}
             <form
               onSubmit={handleCheckInference}
-              className="lg:col-span-5 rounded-xl border border-[#1E2B4D] bg-[#0C1226]/95 p-4 space-y-3"
+              className="lg:col-span-5 rounded-[6px] border border-[#E5E2DC] bg-[#FFFFFF] p-4 space-y-3"
             >
-              <div className="flex items-center gap-2">
-                <Sparkles className="h-4 w-4 text-[#38BDF8]" />
-                <h3 className="font-display text-sm font-semibold text-[#F8FAFC]">
+              <div className="flex items-center gap-2 pb-2.5 border-b border-[#E5E2DC]">
+                <Sparkles className="h-4 w-4 text-[#C2410C]" />
+                <h3 className="font-display text-[17px] font-medium text-[#111110]">
                   Test Strategic Inference Against Win-Loss
                 </h3>
               </div>
               <div className="grid grid-cols-2 gap-2.5">
                 <div>
-                  <label className="block font-mono text-[10px] uppercase text-[#7C8DB5] mb-1">
+                  <label className="block font-mono text-[10px] uppercase text-[#57534E] mb-1">
                     Competitor
                   </label>
                   <input
@@ -1714,7 +1678,7 @@ export function StrategyOpsStudio({
                   />
                 </div>
                 <div>
-                  <label className="block font-mono text-[10px] uppercase text-[#7C8DB5] mb-1">
+                  <label className="block font-mono text-[10px] uppercase text-[#57534E] mb-1">
                     Claimed Loss Driver
                   </label>
                   <select
@@ -1731,7 +1695,7 @@ export function StrategyOpsStudio({
                 </div>
               </div>
               <div>
-                <label className="block font-mono text-[10px] uppercase text-[#7C8DB5] mb-1">
+                <label className="block font-mono text-[10px] uppercase text-[#57534E] mb-1">
                   Proposed Strategic Move
                 </label>
                 <input
@@ -1745,7 +1709,7 @@ export function StrategyOpsStudio({
               <button
                 type="submit"
                 disabled={checkingClaim}
-                className="w-full inline-flex items-center justify-center gap-1.5 rounded-lg border border-[#38BDF8]/45 bg-[#38BDF8]/12 px-3 py-2 text-xs font-semibold text-[#38BDF8] hover:bg-[#38BDF8]/20 transition"
+                className="w-full inline-flex items-center justify-center gap-1.5 rounded-[6px] bg-[#111110] px-3 py-2 text-xs font-medium text-[#FFFFFF] hover:bg-[#292524] transition"
               >
                 {checkingClaim ? (
                   <Loader2 className="h-3.5 w-3.5 animate-spin" />
@@ -1757,25 +1721,25 @@ export function StrategyOpsStudio({
 
               {claimResult && (
                 <div
-                  className={`rounded-lg border p-3 space-y-1 text-[11px] ${
+                  className={`rounded-[6px] border p-3 space-y-1 text-[11px] ${
                     claimResult.supported
-                      ? "border-[#34D399]/40 bg-[#34D399]/10 text-[#CBD5E1]"
-                      : "border-[#FB7185]/45 bg-[#FB7185]/10 text-[#CBD5E1]"
+                      ? "border-[#BBF7D0] bg-[#F0FDF4] text-[#111110]"
+                      : "border-[#FECACA] bg-[#FEF2F2] text-[#111110]"
                   }`}
                 >
                   <div className="flex items-center justify-between font-mono text-[10px] font-semibold">
                     <span
-                      className={claimResult.supported ? "text-[#34D399]" : "text-[#FB7185]"}
+                      className={claimResult.supported ? "text-[#166534]" : "text-[#B91C1C]"}
                     >
                       {claimResult.supported ? "SUPPORTED" : claimResult.status.toUpperCase()}
                     </span>
-                    <span className="text-[#7C8DB5]">
+                    <span className="text-[#57534E]">
                       {claimResult.supportingDealCount}/{claimResult.requiredEvidenceThreshold} losses · Conf{" "}
                       {claimResult.confidencePct}%
                     </span>
                   </div>
-                  <p>{claimResult.reasons[0]}</p>
-                  <p className="font-mono text-[10px] text-[#FBBF24]">
+                  <p className="text-[#57534E]">{claimResult.reasons[0]}</p>
+                  <p className="font-mono text-[10px] font-medium text-[#C2410C]">
                     {claimResult.recommendedAction}
                   </p>
                 </div>
@@ -1787,25 +1751,25 @@ export function StrategyOpsStudio({
           {showWinLossForm && (
             <form
               onSubmit={handleIngestWinLoss}
-              className="rounded-xl border border-[#1E2B4D] bg-[#0C1226]/95 p-5 space-y-4"
+              className="rounded-[6px] border border-[#E5E2DC] bg-[#FFFFFF] p-5 space-y-4"
             >
-              <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-[#E5E2DC]">
                 <div>
-                  <h3 className="font-display text-sm font-semibold text-[#F8FAFC]">
+                  <h3 className="font-display text-[17px] font-medium text-[#111110]">
                     Ingest CRM Win-Loss Record or Raw Customer Feedback
                   </h3>
-                  <p className="text-[11px] text-[#7C8DB5]">
+                  <p className="text-[11px] text-[#57534E]">
                     Auto-persists org-scoped EvidenceRecord, updates Competitor Entity Memory, and recomputes attribution
                   </p>
                 </div>
-                <div className="inline-flex rounded-lg border border-[#1E2B4D] bg-[#080E20] p-0.5 text-[11px]">
+                <div className="inline-flex rounded-[6px] border border-[#E5E2DC] bg-[#F3F2EE] p-0.5 text-[11px]">
                   <button
                     type="button"
                     onClick={() => setIngestMode("structured")}
-                    className={`rounded-md px-2.5 py-1 font-medium transition ${
+                    className={`rounded-[4px] px-2.5 py-1 font-medium transition ${
                       ingestMode === "structured"
-                        ? "bg-[#162140] text-[#FBBF24]"
-                        : "text-[#7C8DB5] hover:text-[#F8FAFC]"
+                        ? "bg-[#FFFFFF] text-[#111110] shadow-[0_1px_2px_rgba(17,17,16,0.06)]"
+                        : "text-[#57534E] hover:text-[#111110]"
                     }`}
                   >
                     Structured Deal
@@ -1813,10 +1777,10 @@ export function StrategyOpsStudio({
                   <button
                     type="button"
                     onClick={() => setIngestMode("raw")}
-                    className={`rounded-md px-2.5 py-1 font-medium transition ${
+                    className={`rounded-[4px] px-2.5 py-1 font-medium transition ${
                       ingestMode === "raw"
-                        ? "bg-[#162140] text-[#FBBF24]"
-                        : "text-[#7C8DB5] hover:text-[#F8FAFC]"
+                        ? "bg-[#FFFFFF] text-[#111110] shadow-[0_1px_2px_rgba(17,17,16,0.06)]"
+                        : "text-[#57534E] hover:text-[#111110]"
                     }`}
                   >
                     Raw Batch Paste
@@ -1828,7 +1792,7 @@ export function StrategyOpsStudio({
                 <>
                   <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-3">
                     <div className="lg:col-span-2">
-                      <label className="block font-mono text-[10px] uppercase text-[#7C8DB5] mb-1">
+                      <label className="block font-mono text-[10px] uppercase text-[#57534E] mb-1">
                         Account / Deal Name
                       </label>
                       <input
@@ -1840,7 +1804,7 @@ export function StrategyOpsStudio({
                       />
                     </div>
                     <div>
-                      <label className="block font-mono text-[10px] uppercase text-[#7C8DB5] mb-1">
+                      <label className="block font-mono text-[10px] uppercase text-[#57534E] mb-1">
                         Competitor
                       </label>
                       <input
@@ -1851,7 +1815,7 @@ export function StrategyOpsStudio({
                       />
                     </div>
                     <div>
-                      <label className="block font-mono text-[10px] uppercase text-[#7C8DB5] mb-1">
+                      <label className="block font-mono text-[10px] uppercase text-[#57534E] mb-1">
                         Outcome
                       </label>
                       <select
@@ -1867,7 +1831,7 @@ export function StrategyOpsStudio({
                       </select>
                     </div>
                     <div>
-                      <label className="block font-mono text-[10px] uppercase text-[#7C8DB5] mb-1">
+                      <label className="block font-mono text-[10px] uppercase text-[#57534E] mb-1">
                         ARR (USD)
                       </label>
                       <input
@@ -1879,7 +1843,7 @@ export function StrategyOpsStudio({
                       />
                     </div>
                     <div>
-                      <label className="block font-mono text-[10px] uppercase text-[#7C8DB5] mb-1">
+                      <label className="block font-mono text-[10px] uppercase text-[#57534E] mb-1">
                         Primary Driver
                       </label>
                       <select
@@ -1897,7 +1861,7 @@ export function StrategyOpsStudio({
                   </div>
                   <div className="grid grid-cols-1 lg:grid-cols-4 gap-3">
                     <div className="lg:col-span-3">
-                      <label className="block font-mono text-[10px] uppercase text-[#7C8DB5] mb-1">
+                      <label className="block font-mono text-[10px] uppercase text-[#57534E] mb-1">
                         Verbatim Deal Note / Customer Quote
                       </label>
                       <textarea
@@ -1911,7 +1875,7 @@ export function StrategyOpsStudio({
                     </div>
                     <div className="space-y-2">
                       <div>
-                        <label className="block font-mono text-[10px] uppercase text-[#7C8DB5] mb-1">
+                        <label className="block font-mono text-[10px] uppercase text-[#57534E] mb-1">
                           Source Ref
                         </label>
                         <input
@@ -1923,7 +1887,7 @@ export function StrategyOpsStudio({
                       <button
                         type="submit"
                         disabled={submittingWl}
-                        className="w-full inline-flex items-center justify-center gap-1.5 rounded-lg bg-gradient-to-r from-[#F59E0B] to-[#FBBF24] px-3 py-2 text-xs font-semibold text-[#060A18] hover:brightness-110 transition"
+                        className="w-full inline-flex items-center justify-center gap-1.5 rounded-[6px] bg-[#C2410C] px-3 py-2 text-xs font-medium text-[#FFFFFF] hover:bg-[#9A3412] transition"
                       >
                         {submittingWl ? (
                           <Loader2 className="h-3.5 w-3.5 animate-spin" />
@@ -1947,17 +1911,17 @@ export function StrategyOpsStudio({
                   />
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <div className="flex items-center gap-2">
-                      <span className="font-mono text-[10px] text-[#7C8DB5]">Default Rival:</span>
+                      <span className="font-mono text-[10px] text-[#57534E]">Default Rival:</span>
                       <input
                         value={wlCompetitor}
                         onChange={(e) => setWlCompetitor(e.target.value)}
-                        className="rounded-lg border border-[#1E2B4D] bg-[#080E20] px-2.5 py-1 text-xs text-[#F8FAFC]"
+                        className="rounded-[6px] border border-[#E5E2DC] bg-[#FAFAF7] px-2.5 py-1 text-xs text-[#111110]"
                       />
                     </div>
                     <button
                       type="submit"
                       disabled={submittingWl}
-                      className="inline-flex items-center gap-1.5 rounded-lg bg-gradient-to-r from-[#F59E0B] to-[#FBBF24] px-4 py-2 text-xs font-semibold text-[#060A18] hover:brightness-110 transition"
+                      className="inline-flex items-center gap-1.5 rounded-[6px] bg-[#C2410C] px-4 py-2 text-xs font-medium text-[#FFFFFF] hover:bg-[#9A3412] transition"
                     >
                       {submittingWl ? (
                         <Loader2 className="h-3.5 w-3.5 animate-spin" />
@@ -1973,43 +1937,43 @@ export function StrategyOpsStudio({
           )}
 
           {/* Win-Loss Ledger */}
-          <section className="rounded-xl border border-[#1E2B4D] bg-[#0C1226]/90 overflow-hidden">
-            <div className="border-b border-[#1E2B4D]/80 bg-[#080E20]/70 px-5 py-3 flex items-center justify-between">
-              <h3 className="font-display text-sm font-semibold text-[#F8FAFC]">
+          <section className="rounded-[6px] border border-[#E5E2DC] bg-[#FFFFFF] overflow-hidden">
+            <div className="border-b border-[#E5E2DC] bg-[#F3F2EE] px-5 py-3 flex items-center justify-between">
+              <h3 className="font-display text-[17px] font-medium text-[#111110]">
                 Persisted Win-Loss &amp; Customer Feedback Ledger ({winLossRecords.length})
               </h3>
-              <span className="font-mono text-[10px] text-[#7C8DB5]">
+              <span className="font-mono text-[10px] text-[#57534E]">
                 Every record auto-linked to Evidence &amp; Entity Memory
               </span>
             </div>
-            <div className="divide-y divide-[#1E2B4D]/70">
+            <div className="divide-y divide-[#EDEAE4]">
               {winLossRecords.length === 0 ? (
-                <div className="p-6 text-center text-xs text-[#7C8DB5]">
+                <div className="p-6 text-center text-xs text-[#78716C]">
                   No records logged yet.
                 </div>
               ) : (
                 winLossRecords.slice(0, 20).map((rec) => (
-                  <div key={rec.id} className="px-5 py-3.5 space-y-1.5 hover:bg-[#111A36]/40 transition">
+                  <div key={rec.id} className="px-5 py-3.5 space-y-1.5 hover:bg-[#FAFAF7] transition">
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <div className="flex flex-wrap items-center gap-2">
                         <span
-                          className={`rounded border px-1.5 py-0.5 font-mono text-[10px] uppercase font-semibold ${OUTCOME_BADGE[rec.outcome]}`}
+                          className={`rounded-[4px] border px-1.5 py-0.5 font-mono text-[10px] uppercase font-semibold ${OUTCOME_BADGE[rec.outcome]}`}
                         >
                           {rec.outcome}
                         </span>
-                        <span className="text-xs font-semibold text-[#F8FAFC]">
+                        <span className="text-xs font-semibold text-[#111110]">
                           {rec.accountName}
                         </span>
-                        <span className="font-mono text-[11px] text-[#7C8DB5]">
+                        <span className="font-mono text-[11px] text-[#57534E]">
                           vs {rec.competitor}
                         </span>
-                        <span className="rounded border border-[#1E2B4D] bg-[#080E20] px-1.5 py-0.5 font-mono text-[10px] text-[#38BDF8]">
+                        <span className="rounded-[4px] border border-[#E5E2DC] bg-[#F3F2EE] px-1.5 py-0.5 font-mono text-[10px] text-[#57534E]">
                           {DRIVER_LABELS[rec.driverCategory]}
                         </span>
                       </div>
                       <div className="flex items-center gap-2 font-mono text-[11px] tabular-nums">
                         {rec.dealValueUsd > 0 && (
-                          <span className="text-[#FBBF24] font-semibold">
+                          <span className="text-[#111110] font-semibold">
                             {fmtUsd(rec.dealValueUsd)}
                           </span>
                         )}
@@ -2018,7 +1982,7 @@ export function StrategyOpsStudio({
                             type="button"
                             onClick={() => openEvidenceInspector(rec.evidenceId!)}
                             title={`Inspect verified evidence ${rec.evidenceId}`}
-                            className="inline-flex items-center gap-1 rounded border border-[#34D399]/30 bg-[#080E20] px-1.5 py-0.5 text-[10px] text-[#34D399] hover:border-[#34D399]/70 hover:bg-[#34D399]/15 transition cursor-pointer"
+                            className="inline-flex items-center gap-1 rounded-[4px] border border-[#BBF7D0] bg-[#F0FDF4] px-1.5 py-0.5 text-[10px] font-medium text-[#166534] hover:bg-[#DCFCE7] transition cursor-pointer"
                           >
                             <FileCheck2 className="h-3 w-3" />
                             <span>{rec.evidenceId}</span>
@@ -2026,14 +1990,14 @@ export function StrategyOpsStudio({
                           </button>
                         )}
                         {uxLayer === "advanced" && (
-                          <span className="text-[10px] text-[#53648E]">
+                          <span className="text-[10px] text-[#78716C]">
                             Conf {rec.confidenceScore}% · {rec.id}
                           </span>
                         )}
                       </div>
                     </div>
-                    <p className="text-xs text-[#CBD5E1]/85 leading-relaxed">{rec.rawNote}</p>
-                    <div className="font-mono text-[10px] text-[#53648E]">
+                    <p className="text-xs text-[#57534E] leading-relaxed">{rec.rawNote}</p>
+                    <div className="font-mono text-[10px] text-[#78716C]">
                       Source: {rec.sourceRef} · Segment: {rec.segment} · {rec.recordedAt.slice(0, 10)}
                     </div>
                   </div>
@@ -2049,24 +2013,24 @@ export function StrategyOpsStudio({
         <div className="space-y-5">
           {/* Loop E Outcome Summary Strip */}
           {outcomeSummary && (
-            <div className="rounded-xl border border-[#38BDF8]/30 bg-[#0C1226]/90 px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+            <div className="rounded-[6px] border border-[#E5E2DC] bg-[#FFFFFF] px-4 py-3 flex flex-wrap items-center justify-between gap-3">
               <div className="flex flex-wrap items-center gap-4 text-xs">
-                <span className="font-mono text-[10px] uppercase tracking-wider text-[#38BDF8] font-semibold">
+                <span className="font-mono text-[10px] uppercase tracking-[0.06em] text-[#C2410C] font-semibold">
                   Loop E Outcome Ledger
                 </span>
-                <span className="text-[#CBD5E1] font-mono tabular-nums">
-                  Measured: <strong className="text-[#34D399]">{outcomeSummary.measuredCount}</strong>
+                <span className="text-[#57534E] font-mono tabular-nums">
+                  Measured: <strong className="text-[#166534]">{outcomeSummary.measuredCount}</strong>
                 </span>
-                <span className="text-[#CBD5E1] font-mono tabular-nums">
+                <span className="text-[#57534E] font-mono tabular-nums">
                   User-Reported:{" "}
-                  <strong className="text-[#FBBF24]">{outcomeSummary.userReportedCount}</strong>
+                  <strong className="text-[#B45309]">{outcomeSummary.userReportedCount}</strong>
                 </span>
-                <span className="text-[#CBD5E1] font-mono tabular-nums">
+                <span className="text-[#57534E] font-mono tabular-nums">
                   Measured Time Recovered:{" "}
-                  <strong className="text-[#F8FAFC]">{outcomeSummary.measuredMinutesRecovered}m</strong>
+                  <strong className="text-[#111110]">{outcomeSummary.measuredMinutesRecovered}m</strong>
                 </span>
               </div>
-              <span className="font-mono text-[10px] text-[#7C8DB5]">
+              <span className="font-mono text-[10px] text-[#78716C]">
                 Measured outcomes strictly separated from estimates &amp; projections
               </span>
             </div>
@@ -2074,22 +2038,22 @@ export function StrategyOpsStudio({
 
           {/* Action Bar */}
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <h2 className="font-display text-sm font-semibold text-[#F8FAFC]">
+            <h2 className="font-display text-[19px] font-medium text-[#111110]">
               Tracked Competitive Experiments ({experiments.length})
             </h2>
             <div className="flex flex-wrap items-center gap-2">
               <button
                 type="button"
                 onClick={() => setShowDecForm((v) => !v)}
-                className="inline-flex items-center gap-1.5 rounded-lg border border-[#38BDF8]/45 bg-[#38BDF8]/10 px-3 py-1.5 text-xs font-semibold text-[#38BDF8] hover:bg-[#38BDF8]/20 transition"
+                className="inline-flex items-center gap-1.5 rounded-[6px] border border-[#E5E2DC] bg-[#FFFFFF] px-3 py-1.5 text-xs font-medium text-[#111110] hover:bg-[#FAFAF7] transition"
               >
-                <BookMarked className="h-3.5 w-3.5" />
+                <BookMarked className="h-3.5 w-3.5 text-[#57534E]" />
                 {showDecForm ? "Hide Decision Form" : "Log Decision"}
               </button>
               <button
                 type="button"
                 onClick={() => setShowExpForm((v) => !v)}
-                className="inline-flex items-center gap-1.5 rounded-lg bg-gradient-to-r from-[#F59E0B] to-[#FBBF24] px-3 py-1.5 text-xs font-semibold text-[#060A18] hover:brightness-110 transition"
+                className="inline-flex items-center gap-1.5 rounded-[6px] bg-[#C2410C] px-3 py-1.5 text-xs font-medium text-[#FFFFFF] hover:bg-[#9A3412] transition"
               >
                 <Plus className="h-3.5 w-3.5" />
                 {showExpForm ? "Hide Experiment Form" : "New Experiment"}
@@ -2101,10 +2065,10 @@ export function StrategyOpsStudio({
           {showExpForm && (
             <form
               onSubmit={handleCreateExperiment}
-              className="rounded-xl border border-[#F59E0B]/35 bg-[#0C1226]/95 p-5 space-y-3"
+              className="rounded-[6px] border border-[#C2410C] bg-[#FFFFFF] p-5 space-y-3"
             >
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <h3 className="font-display text-sm font-semibold text-[#F8FAFC]">
+              <div className="flex flex-wrap items-center justify-between gap-2 pb-2.5 border-b border-[#E5E2DC]">
+                <h3 className="font-display text-[17px] font-medium text-[#111110]">
                   Propose Strategic Counter-Move Experiment
                 </h3>
                 {result.materialSignals[0] && (
@@ -2121,7 +2085,7 @@ export function StrategyOpsStudio({
                       setExpTargetMetric("Competitive Win Rate +10% over 30d");
                       setExpBaseline("Current 30-day bake-off win rate");
                     }}
-                    className="font-mono text-[10px] text-[#38BDF8] hover:underline"
+                    className="font-mono text-[10px] font-medium text-[#C2410C] hover:underline"
                   >
                     Prefill from Top War Room Signal ({result.materialSignals[0].competitor})
                   </button>
@@ -2129,7 +2093,7 @@ export function StrategyOpsStudio({
               </div>
               <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
                 <div className="md:col-span-2">
-                  <label className="block font-mono text-[10px] uppercase text-[#7C8DB5] mb-1">
+                  <label className="block font-mono text-[10px] uppercase text-[#57534E] mb-1">
                     Experiment Title
                   </label>
                   <input
@@ -2141,7 +2105,7 @@ export function StrategyOpsStudio({
                   />
                 </div>
                 <div>
-                  <label className="block font-mono text-[10px] uppercase text-[#7C8DB5] mb-1">
+                  <label className="block font-mono text-[10px] uppercase text-[#57534E] mb-1">
                     Competitor
                   </label>
                   <input
@@ -2153,7 +2117,7 @@ export function StrategyOpsStudio({
                 </div>
               </div>
               <div>
-                <label className="block font-mono text-[10px] uppercase text-[#7C8DB5] mb-1">
+                <label className="block font-mono text-[10px] uppercase text-[#57534E] mb-1">
                   Falsifiable Hypothesis
                 </label>
                 <textarea
@@ -2167,7 +2131,7 @@ export function StrategyOpsStudio({
               </div>
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
                 <div>
-                  <label className="block font-mono text-[10px] uppercase text-[#7C8DB5] mb-1">
+                  <label className="block font-mono text-[10px] uppercase text-[#57534E] mb-1">
                     Rival Move Ref
                   </label>
                   <input
@@ -2178,7 +2142,7 @@ export function StrategyOpsStudio({
                   />
                 </div>
                 <div>
-                  <label className="block font-mono text-[10px] uppercase text-[#7C8DB5] mb-1">
+                  <label className="block font-mono text-[10px] uppercase text-[#57534E] mb-1">
                     Owner
                   </label>
                   <input
@@ -2189,7 +2153,7 @@ export function StrategyOpsStudio({
                   />
                 </div>
                 <div>
-                  <label className="block font-mono text-[10px] uppercase text-[#7C8DB5] mb-1">
+                  <label className="block font-mono text-[10px] uppercase text-[#57534E] mb-1">
                     Target Metric
                   </label>
                   <input
@@ -2201,7 +2165,7 @@ export function StrategyOpsStudio({
                   />
                 </div>
                 <div>
-                  <label className="block font-mono text-[10px] uppercase text-[#7C8DB5] mb-1">
+                  <label className="block font-mono text-[10px] uppercase text-[#57534E] mb-1">
                     Baseline Value
                   </label>
                   <input
@@ -2215,7 +2179,7 @@ export function StrategyOpsStudio({
               </div>
               <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
                 <div>
-                  <label className="block font-mono text-[10px] uppercase text-[#7C8DB5] mb-1">
+                  <label className="block font-mono text-[10px] uppercase text-[#57534E] mb-1">
                     Causal Inference Design (Correlation vs Causation)
                   </label>
                   <select
@@ -2236,7 +2200,7 @@ export function StrategyOpsStudio({
                   </select>
                 </div>
                 <div>
-                  <label className="block font-mono text-[10px] uppercase text-[#7C8DB5] mb-1">
+                  <label className="block font-mono text-[10px] uppercase text-[#57534E] mb-1">
                     Known Confounders (comma-separated)
                   </label>
                   <input
@@ -2251,7 +2215,7 @@ export function StrategyOpsStudio({
                 <button
                   type="submit"
                   disabled={submittingExp}
-                  className="inline-flex items-center gap-1.5 rounded-lg bg-gradient-to-r from-[#F59E0B] to-[#FBBF24] px-4 py-2 text-xs font-semibold text-[#060A18] hover:brightness-110 transition"
+                  className="inline-flex items-center gap-1.5 rounded-[6px] bg-[#C2410C] px-4 py-2 text-xs font-medium text-[#FFFFFF] hover:bg-[#9A3412] transition"
                 >
                   {submittingExp ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Plus className="h-3.5 w-3.5" />}
                   Create Experiment
@@ -2264,14 +2228,14 @@ export function StrategyOpsStudio({
           {showDecForm && (
             <form
               onSubmit={handleCreateDecision}
-              className="rounded-xl border border-[#38BDF8]/35 bg-[#0C1226]/95 p-5 space-y-3"
+              className="rounded-[6px] border border-[#111110] bg-[#FFFFFF] p-5 space-y-3"
             >
-              <h3 className="font-display text-sm font-semibold text-[#F8FAFC]">
+              <h3 className="font-display text-[17px] font-medium text-[#111110] pb-2.5 border-b border-[#E5E2DC]">
                 Record Executive Decision Journal Entry
               </h3>
               <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
                 <div className="md:col-span-2">
-                  <label className="block font-mono text-[10px] uppercase text-[#7C8DB5] mb-1">
+                  <label className="block font-mono text-[10px] uppercase text-[#57534E] mb-1">
                     Decision Title
                   </label>
                   <input
@@ -2283,7 +2247,7 @@ export function StrategyOpsStudio({
                   />
                 </div>
                 <div>
-                  <label className="block font-mono text-[10px] uppercase text-[#7C8DB5] mb-1">
+                  <label className="block font-mono text-[10px] uppercase text-[#57534E] mb-1">
                     Competitor / Scope
                   </label>
                   <input
@@ -2295,7 +2259,7 @@ export function StrategyOpsStudio({
               </div>
               <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
                 <div>
-                  <label className="block font-mono text-[10px] uppercase text-[#7C8DB5] mb-1">
+                  <label className="block font-mono text-[10px] uppercase text-[#57534E] mb-1">
                     Decision Made
                   </label>
                   <textarea
@@ -2307,7 +2271,7 @@ export function StrategyOpsStudio({
                   />
                 </div>
                 <div>
-                  <label className="block font-mono text-[10px] uppercase text-[#7C8DB5] mb-1">
+                  <label className="block font-mono text-[10px] uppercase text-[#57534E] mb-1">
                     Evidence-Backed Rationale
                   </label>
                   <textarea
@@ -2321,7 +2285,7 @@ export function StrategyOpsStudio({
               </div>
               <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
                 <div className="md:col-span-2">
-                  <label className="block font-mono text-[10px] uppercase text-[#7C8DB5] mb-1">
+                  <label className="block font-mono text-[10px] uppercase text-[#57534E] mb-1">
                     Alternatives Considered (one per line)
                   </label>
                   <textarea
@@ -2334,7 +2298,7 @@ export function StrategyOpsStudio({
                 </div>
                 <div className="space-y-2">
                   <div>
-                    <label className="block font-mono text-[10px] uppercase text-[#7C8DB5] mb-1">
+                    <label className="block font-mono text-[10px] uppercase text-[#57534E] mb-1">
                       Review Date
                     </label>
                     <input
@@ -2347,7 +2311,7 @@ export function StrategyOpsStudio({
                   <button
                     type="submit"
                     disabled={submittingDec}
-                    className="w-full inline-flex items-center justify-center gap-1.5 rounded-lg border border-[#38BDF8]/50 bg-[#38BDF8]/15 px-3 py-2 text-xs font-semibold text-[#38BDF8] hover:bg-[#38BDF8]/25 transition"
+                    className="w-full inline-flex items-center justify-center gap-1.5 rounded-[6px] bg-[#111110] px-3 py-2 text-xs font-medium text-[#FFFFFF] hover:bg-[#292524] transition"
                   >
                     {submittingDec ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <BookMarked className="h-3.5 w-3.5" />}
                     Save Decision Entry
@@ -2360,7 +2324,7 @@ export function StrategyOpsStudio({
           {/* Experiment Cards */}
           <div className="space-y-3">
             {experiments.length === 0 ? (
-              <div className="rounded-xl border border-[#1E2B4D] bg-[#0C1226]/80 p-6 text-center text-xs text-[#7C8DB5]">
+              <div className="rounded-[6px] border border-dashed border-[#E5E2DC] bg-[#FFFFFF] p-6 text-center text-xs text-[#57534E]">
                 No strategic experiments tracked for this organisation yet.
               </div>
             ) : (
@@ -2371,30 +2335,30 @@ export function StrategyOpsStudio({
                 return (
                   <div
                     key={exp.id}
-                    className={`rounded-xl border bg-[#0C1226]/95 p-4 space-y-3 transition ${
+                    className={`rounded-[6px] border bg-[#FFFFFF] p-4 space-y-3 transition ${
                       isNewlyCreated
-                        ? "border-[#F59E0B]/70 ring-1 ring-[#F59E0B]/45 shadow-[0_0_28px_-10px_rgba(245,158,11,0.55)]"
-                        : "border-[#1E2B4D]"
+                        ? "border-[#C2410C] ring-1 ring-[#C2410C]/20"
+                        : "border-[#E5E2DC]"
                     }`}
                   >
                     <div className="flex flex-wrap items-start justify-between gap-3">
                       <div className="space-y-1 max-w-3xl">
                         <div className="flex flex-wrap items-center gap-2">
                           <span
-                            className={`rounded border px-2 py-0.5 font-mono text-[10px] uppercase font-semibold ${STATUS_BADGE[exp.status]}`}
+                            className={`rounded-[4px] border px-2 py-0.5 font-mono text-[10px] uppercase font-semibold ${STATUS_BADGE[exp.status]}`}
                           >
                             {exp.status}
                           </span>
-                          <span className="rounded border border-[#1E2B4D] bg-[#080E20] px-2 py-0.5 font-mono text-[10px] text-[#38BDF8]">
+                          <span className="rounded-[4px] border border-[#E5E2DC] bg-[#FAFAF7] px-2 py-0.5 font-mono text-[10px] font-medium text-[#111110]">
                             {exp.competitor}
                           </span>
                           <span
-                            className={`rounded border px-2 py-0.5 font-mono text-[10px] uppercase ${
+                            className={`rounded-[4px] border px-2 py-0.5 font-mono text-[10px] uppercase ${
                               exp.causalDesign === "controlled_split"
-                                ? "border-emerald-500/40 bg-emerald-500/12 text-emerald-300"
+                                ? "border-[#BBF7D0] bg-[#F0FDF4] text-[#166534]"
                                 : exp.causalDesign === "correlational_only"
-                                  ? "border-amber-500/40 bg-amber-500/12 text-amber-300"
-                                  : "border-sky-500/35 bg-sky-500/10 text-sky-300"
+                                  ? "border-[#FDE68A] bg-[#FFFBEB] text-[#B45309]"
+                                  : "border-[#E5E2DC] bg-[#F3F2EE] text-[#57534E]"
                             }`}
                           >
                             {exp.causalDesign === "controlled_split"
@@ -2405,27 +2369,27 @@ export function StrategyOpsStudio({
                           </span>
                           {exp.outcomeVerdict !== "pending" && (
                             <span
-                              className={`rounded border px-2 py-0.5 font-mono text-[10px] uppercase ${
+                              className={`rounded-[4px] border px-2 py-0.5 font-mono text-[10px] uppercase font-medium ${
                                 exp.outcomeVerdict === "validated"
-                                  ? "border-[#34D399]/45 bg-[#34D399]/12 text-[#34D399]"
+                                  ? "border-[#BBF7D0] bg-[#F0FDF4] text-[#166534]"
                                   : exp.outcomeVerdict === "invalidated"
-                                    ? "border-[#FB7185]/45 bg-[#FB7185]/12 text-[#FB7185]"
-                                    : "border-[#F59E0B]/45 bg-[#F59E0B]/12 text-[#FBBF24]"
+                                    ? "border-[#FECACA] bg-[#FEF2F2] text-[#B91C1C]"
+                                    : "border-[#FDE68A] bg-[#FFFBEB] text-[#B45309]"
                               }`}
                             >
                               Verdict: {exp.outcomeVerdict.replace(/_/g, " ")}
                             </span>
                           )}
                           {exp.linkedOutcomeId && (
-                            <span className="rounded border border-[#34D399]/35 bg-[#080E20] px-1.5 py-0.5 font-mono text-[10px] text-[#34D399]">
+                            <span className="rounded-[4px] border border-[#BBF7D0] bg-[#F0FDF4] px-1.5 py-0.5 font-mono text-[10px] text-[#166534]">
                               Loop E: {exp.linkedOutcomeId}
                             </span>
                           )}
                         </div>
-                        <h3 className="font-display text-sm font-bold text-[#F8FAFC]">
+                        <h3 className="font-display text-[17px] font-medium text-[#111110]">
                           {exp.title}
                         </h3>
-                        <p className="text-xs text-[#CBD5E1]/85 leading-relaxed">
+                        <p className="text-xs text-[#57534E] leading-relaxed">
                           {exp.hypothesis}
                         </p>
                       </div>
@@ -2437,7 +2401,7 @@ export function StrategyOpsStudio({
                             type="button"
                             disabled={busy}
                             onClick={() => void handleUpdateExperimentStatus(exp.id, "approved")}
-                            className="inline-flex items-center gap-1 rounded-lg border border-[#38BDF8]/45 bg-[#38BDF8]/12 px-2.5 py-1.5 text-[11px] font-semibold text-[#38BDF8] hover:bg-[#38BDF8]/20 transition"
+                            className="inline-flex items-center gap-1 rounded-[6px] border border-[#FED7AA] bg-[#FFF7ED] px-2.5 py-1.5 text-[11px] font-medium text-[#C2410C] hover:bg-[#FFEDD5] transition"
                           >
                             <CheckCircle2 className="h-3.5 w-3.5" />
                             Approve
@@ -2448,7 +2412,7 @@ export function StrategyOpsStudio({
                             type="button"
                             disabled={busy}
                             onClick={() => void handleUpdateExperimentStatus(exp.id, "running")}
-                            className="inline-flex items-center gap-1 rounded-lg border border-[#A78BFA]/45 bg-[#A78BFA]/12 px-2.5 py-1.5 text-[11px] font-semibold text-[#C4B5FD] hover:bg-[#A78BFA]/20 transition"
+                            className="inline-flex items-center gap-1 rounded-[6px] bg-[#111110] px-2.5 py-1.5 text-[11px] font-medium text-[#FFFFFF] hover:bg-[#292524] transition"
                           >
                             <Play className="h-3.5 w-3.5" />
                             Launch
@@ -2474,7 +2438,7 @@ export function StrategyOpsStudio({
                                 setEvalLessons(exp.lessonsLearned || "");
                               }
                             }}
-                            className="inline-flex items-center gap-1 rounded-lg bg-gradient-to-r from-[#F59E0B] to-[#FBBF24] px-2.5 py-1.5 text-[11px] font-semibold text-[#060A18] hover:brightness-110 transition"
+                            className="inline-flex items-center gap-1 rounded-[6px] bg-[#C2410C] px-2.5 py-1.5 text-[11px] font-medium text-[#FFFFFF] hover:bg-[#9A3412] transition"
                           >
                             <Sparkles className="h-3.5 w-3.5" />
                             Log Outcome (Loop E)
@@ -2485,7 +2449,7 @@ export function StrategyOpsStudio({
                             type="button"
                             disabled={busy}
                             onClick={() => void handleUpdateExperimentStatus(exp.id, "stopped")}
-                            className="inline-flex items-center gap-1 rounded-lg border border-[#1E2B4D] bg-[#080E20] px-2 py-1.5 text-[11px] text-[#7C8DB5] hover:text-[#FB7185] hover:border-[#FB7185]/40 transition"
+                            className="inline-flex items-center gap-1 rounded-[6px] border border-[#E5E2DC] bg-[#FAFAF7] px-2 py-1.5 text-[11px] text-[#57534E] hover:text-[#B91C1C] hover:border-[#FECACA] transition"
                             title="Stop experiment"
                           >
                             <StopCircle className="h-3.5 w-3.5" />
@@ -2495,45 +2459,45 @@ export function StrategyOpsStudio({
                     </div>
 
                     {/* Metrics Row */}
-                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5 rounded-lg border border-[#1E2B4D]/80 bg-[#080E20] p-3 text-[11px]">
+                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5 rounded-[6px] border border-[#E5E2DC] bg-[#FAFAF7] p-3 text-[11px]">
                       <div>
-                        <span className="block font-mono text-[9.5px] uppercase text-[#53648E]">
+                        <span className="block font-mono text-[9.5px] uppercase text-[#78716C]">
                           Rival Move Ref
                         </span>
-                        <span className="text-[#CBD5E1]">{exp.rivalMoveRef}</span>
+                        <span className="text-[#111110]">{exp.rivalMoveRef}</span>
                       </div>
                       <div>
-                        <span className="block font-mono text-[9.5px] uppercase text-[#53648E]">
+                        <span className="block font-mono text-[9.5px] uppercase text-[#78716C]">
                           Target Metric
                         </span>
-                        <span className="text-[#F8FAFC]">{exp.targetMetric}</span>
+                        <span className="font-medium text-[#111110]">{exp.targetMetric}</span>
                       </div>
                       <div>
-                        <span className="block font-mono text-[9.5px] uppercase text-[#53648E]">
+                        <span className="block font-mono text-[9.5px] uppercase text-[#78716C]">
                           Baseline Value
                         </span>
-                        <span className="font-mono text-[#7C8DB5]">{exp.baselineValue}</span>
+                        <span className="font-mono text-[#57534E]">{exp.baselineValue}</span>
                       </div>
                       <div>
-                        <span className="block font-mono text-[9.5px] uppercase text-[#53648E]">
+                        <span className="block font-mono text-[9.5px] uppercase text-[#78716C]">
                           Actual Outcome ({exp.metricBasis})
                         </span>
-                        <span className="font-mono text-[#34D399]">
+                        <span className="font-mono font-medium text-[#166534]">
                           {exp.actualValue || "Awaiting measurement"}
                         </span>
                       </div>
                     </div>
 
                     {exp.lessonsLearned && (
-                      <div className="rounded-lg border border-[#34D399]/25 bg-[#34D399]/6 px-3 py-2 text-xs text-[#CBD5E1]">
-                        <span className="font-mono text-[10px] uppercase text-[#34D399] mr-2">
+                      <div className="rounded-[6px] border border-[#BBF7D0] bg-[#F0FDF4] px-3 py-2 text-xs text-[#111110]">
+                        <span className="font-mono text-[10px] uppercase font-semibold text-[#166534] mr-2">
                           Lessons Learned:
                         </span>
                         {exp.lessonsLearned}
                       </div>
                     )}
 
-                    <div className="flex flex-wrap items-center justify-between gap-2 font-mono text-[10px] text-[#53648E]">
+                    <div className="flex flex-wrap items-center justify-between gap-2 font-mono text-[10px] text-[#78716C]">
                       <span>
                         Owner: {exp.owner}
                         {exp.approvedBy ? ` · Approved by ${exp.approvedBy}` : ""}
@@ -2548,23 +2512,23 @@ export function StrategyOpsStudio({
                     {isEvalOpen && (
                       <form
                         onSubmit={(e) => void handleSubmitEvaluation(e, exp.id)}
-                        className="rounded-lg border border-[#F59E0B]/40 bg-[#080E20] p-4 space-y-3"
+                        className="rounded-[6px] border border-[#C2410C] bg-[#FAFAF7] p-4 space-y-3"
                       >
                         <div className="flex items-center justify-between">
-                          <span className="font-mono text-[10px] font-semibold uppercase text-[#FBBF24]">
+                          <span className="font-mono text-[10px] font-semibold uppercase text-[#C2410C]">
                             Close Loop E — Record Measured Experiment Outcome
                           </span>
                           <button
                             type="button"
                             onClick={() => setEvaluatingId(null)}
-                            className="text-[#7C8DB5] hover:text-[#F8FAFC]"
+                            className="text-[#78716C] hover:text-[#111110]"
                           >
                             <XCircle className="h-4 w-4" />
                           </button>
                         </div>
                         <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                           <div>
-                            <label className="block font-mono text-[10px] uppercase text-[#7C8DB5] mb-1">
+                            <label className="block font-mono text-[10px] uppercase text-[#57534E] mb-1">
                               Actual Measured Value
                             </label>
                             <input
@@ -2576,7 +2540,7 @@ export function StrategyOpsStudio({
                             />
                           </div>
                           <div>
-                            <label className="block font-mono text-[10px] uppercase text-[#7C8DB5] mb-1">
+                            <label className="block font-mono text-[10px] uppercase text-[#57534E] mb-1">
                               Outcome Verdict
                             </label>
                             <select
@@ -2591,7 +2555,7 @@ export function StrategyOpsStudio({
                             </select>
                           </div>
                           <div>
-                            <label className="block font-mono text-[10px] uppercase text-[#7C8DB5] mb-1">
+                            <label className="block font-mono text-[10px] uppercase text-[#57534E] mb-1">
                               Epistemic Basis
                             </label>
                             <select
@@ -2606,7 +2570,7 @@ export function StrategyOpsStudio({
                           </div>
                         </div>
                         <div>
-                          <label className="block font-mono text-[10px] uppercase text-[#7C8DB5] mb-1">
+                          <label className="block font-mono text-[10px] uppercase text-[#57534E] mb-1">
                             Lessons Learned (Persisted to Organisational Memory)
                           </label>
                           <textarea
@@ -2622,7 +2586,7 @@ export function StrategyOpsStudio({
                           <button
                             type="submit"
                             disabled={busy}
-                            className="inline-flex items-center gap-1.5 rounded-lg bg-gradient-to-r from-[#F59E0B] to-[#FBBF24] px-4 py-1.5 text-xs font-semibold text-[#060A18] hover:brightness-110 transition"
+                            className="inline-flex items-center gap-1.5 rounded-[6px] bg-[#C2410C] px-4 py-1.5 text-xs font-medium text-[#FFFFFF] hover:bg-[#9A3412] transition"
                           >
                             {busy ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <CheckCircle2 className="h-3.5 w-3.5" />}
                             Save Outcome to Loop E
@@ -2637,21 +2601,21 @@ export function StrategyOpsStudio({
           </div>
 
           {/* Decision Journal Timeline */}
-          <section className="rounded-xl border border-[#1E2B4D] bg-[#0C1226]/90 overflow-hidden">
-            <div className="border-b border-[#1E2B4D]/80 bg-[#080E20]/70 px-5 py-3 flex items-center justify-between">
+          <section className="rounded-[6px] border border-[#E5E2DC] bg-[#FFFFFF] overflow-hidden">
+            <div className="border-b border-[#E5E2DC] bg-[#F3F2EE] px-5 py-3 flex items-center justify-between">
               <div className="flex items-center gap-2">
-                <BookMarked className="h-4 w-4 text-[#FBBF24]" />
-                <h3 className="font-display text-sm font-semibold text-[#F8FAFC]">
+                <BookMarked className="h-4 w-4 text-[#57534E]" />
+                <h3 className="font-display text-[17px] font-medium text-[#111110]">
                   Executive Decision Journal ({decisionJournal.length})
                 </h3>
               </div>
-              <span className="font-mono text-[10px] text-[#7C8DB5]">
+              <span className="font-mono text-[10px] text-[#57534E]">
                 Immutable decision provenance &amp; rejected alternatives
               </span>
             </div>
-            <div className="divide-y divide-[#1E2B4D]/70">
+            <div className="divide-y divide-[#EDEAE4]">
               {decisionJournal.length === 0 ? (
-                <div className="p-6 text-center text-xs text-[#7C8DB5]">
+                <div className="p-6 text-center text-xs text-[#78716C]">
                   No decisions logged yet.
                 </div>
               ) : (
@@ -2659,13 +2623,13 @@ export function StrategyOpsStudio({
                   <div key={dec.id} className="p-4 space-y-2">
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <div className="flex flex-wrap items-center gap-2">
-                        <span className="font-display text-xs font-bold text-[#F8FAFC]">
+                        <span className="text-xs font-semibold text-[#111110]">
                           {dec.title}
                         </span>
-                        <span className="rounded border border-[#1E2B4D] bg-[#080E20] px-1.5 py-0.5 font-mono text-[10px] text-[#38BDF8]">
+                        <span className="rounded-[4px] border border-[#E5E2DC] bg-[#FAFAF7] px-1.5 py-0.5 font-mono text-[10px] text-[#57534E]">
                           {dec.competitor}
                         </span>
-                        <span className="rounded border border-[#34D399]/35 bg-[#34D399]/10 px-1.5 py-0.5 font-mono text-[9.5px] uppercase text-[#34D399]">
+                        <span className="rounded-[4px] border border-[#BBF7D0] bg-[#F0FDF4] px-1.5 py-0.5 font-mono text-[9.5px] uppercase font-medium text-[#166534]">
                           {dec.status}
                         </span>
                       </div>
@@ -2676,22 +2640,22 @@ export function StrategyOpsStudio({
                             type="button"
                             onClick={() => openEvidenceInspector(evId)}
                             title={`Inspect linked evidence ${evId}`}
-                            className="inline-flex items-center gap-1 rounded border border-[#34D399]/30 bg-[#080E20] px-1.5 py-0.5 font-mono text-[10px] text-[#34D399] hover:border-[#34D399]/70 hover:bg-[#34D399]/15 transition cursor-pointer"
+                            className="inline-flex items-center gap-1 rounded-[4px] border border-[#BBF7D0] bg-[#F0FDF4] px-1.5 py-0.5 font-mono text-[10px] font-medium text-[#166534] hover:bg-[#DCFCE7] transition cursor-pointer"
                           >
                             <FileCheck2 className="h-3 w-3" />
                             <span>{evId}</span>
                             <ExternalLink className="h-2.5 w-2.5 opacity-75" />
                           </button>
                         ))}
-                        <span className="font-mono text-[10px] text-[#7C8DB5]">
+                        <span className="font-mono text-[10px] text-[#78716C]">
                           Owner: {dec.owner}
                           {dec.reviewDate ? ` · Review ${dec.reviewDate}` : ""}
                         </span>
                       </div>
                     </div>
-                    <p className="text-xs text-[#F8FAFC]/90">{dec.decision}</p>
-                    <p className="text-xs text-[#CBD5E1]/75 leading-relaxed">
-                      <span className="font-mono text-[10px] uppercase text-[#FBBF24] mr-1.5">
+                    <p className="text-xs text-[#111110]">{dec.decision}</p>
+                    <p className="text-xs text-[#57534E] leading-relaxed">
+                      <span className="font-mono text-[10px] uppercase font-semibold text-[#C2410C] mr-1.5">
                         Rationale:
                       </span>
                       {dec.rationale}
@@ -2701,7 +2665,7 @@ export function StrategyOpsStudio({
                         {dec.alternativesConsidered.map((alt, i) => (
                           <span
                             key={i}
-                            className="rounded border border-[#1E2B4D] bg-[#080E20] px-2 py-0.5 text-[10.5px] text-[#7C8DB5]"
+                            className="rounded-[4px] border border-[#E5E2DC] bg-[#FAFAF7] px-2 py-0.5 text-[10.5px] text-[#57534E]"
                           >
                             Rejected alt: {alt}
                           </span>
@@ -2722,16 +2686,16 @@ export function StrategyOpsStudio({
           {/* Quick Live Snapshot Capture Bar */}
           <form
             onSubmit={handleCaptureSnapshot}
-            className="rounded-xl border border-[#1E2B4D] bg-[#0C1226]/95 p-4 space-y-3"
+            className="rounded-[6px] border border-[#E5E2DC] bg-[#FFFFFF] p-4 space-y-3"
           >
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="flex items-center gap-2">
-                <Globe className="h-4 w-4 text-[#38BDF8]" />
+                <Globe className="h-4 w-4 text-[#57534E]" />
                 <div>
-                  <h3 className="font-display text-sm font-semibold text-[#F8FAFC]">
+                  <h3 className="font-display text-[17px] font-medium text-[#111110]">
                     Capture &amp; Deduplicate Live Competitor Snapshot
                   </h3>
-                  <p className="text-[11px] text-[#7C8DB5]">
+                  <p className="text-[11px] text-[#57534E]">
                     Persists SHA-256 history to the server org store and automatically suppresses duplicate announcements
                   </p>
                 </div>
@@ -2765,7 +2729,7 @@ export function StrategyOpsStudio({
               <button
                 type="submit"
                 disabled={capturingSnap}
-                className="sm:col-span-2 inline-flex items-center justify-center gap-1.5 rounded-lg bg-gradient-to-r from-[#F59E0B] to-[#FBBF24] px-3 py-2 text-xs font-semibold text-[#060A18] hover:brightness-110 transition"
+                className="sm:col-span-2 inline-flex items-center justify-center gap-1.5 rounded-[6px] bg-[#C2410C] px-3 py-2 text-xs font-medium text-[#FFFFFF] hover:bg-[#9A3412] transition"
               >
                 {capturingSnap ? (
                   <Loader2 className="h-3.5 w-3.5 animate-spin" />
@@ -2778,61 +2742,61 @@ export function StrategyOpsStudio({
           </form>
 
           {/* Timeline */}
-          <section className="rounded-xl border border-[#1E2B4D] bg-[#0C1226]/90 overflow-hidden">
-            <div className="border-b border-[#1E2B4D]/80 bg-[#080E20]/70 px-5 py-3 flex flex-wrap items-center justify-between gap-2">
+          <section className="rounded-[6px] border border-[#E5E2DC] bg-[#FFFFFF] overflow-hidden">
+            <div className="border-b border-[#E5E2DC] bg-[#F3F2EE] px-5 py-3 flex flex-wrap items-center justify-between gap-2">
               <div className="flex items-center gap-2">
-                <Clock className="h-4 w-4 text-[#FBBF24]" />
-                <h3 className="font-display text-sm font-semibold text-[#F8FAFC]">
+                <Clock className="h-4 w-4 text-[#57534E]" />
+                <h3 className="font-display text-[17px] font-medium text-[#111110]">
                   Server-Persisted Longitudinal Snapshot Diff Timeline ({snapshots.length})
                 </h3>
               </div>
-              <span className="font-mono text-[10px] text-[#34D399]">
+              <span className="font-mono text-[10px] font-medium text-[#166534]">
                 {totalSuppressedDuplicates} duplicate announcement(s) suppressed
               </span>
             </div>
 
-            <div className="divide-y divide-[#1E2B4D]/70">
+            <div className="divide-y divide-[#EDEAE4]">
               {snapshots.length === 0 ? (
-                <div className="p-6 text-center text-xs text-[#7C8DB5]">
+                <div className="p-6 text-center text-xs text-[#78716C]">
                   No longitudinal snapshots persisted yet. Capture a public competitor URL above or
                   from Live Watchlist.
                 </div>
               ) : (
                 snapshots.map((snap) => (
-                  <div key={snap.id} className="p-4 space-y-2.5 hover:bg-[#111A36]/40 transition">
+                  <div key={snap.id} className="p-4 space-y-2.5 hover:bg-[#FAFAF7] transition">
                     <div className="flex flex-wrap items-start justify-between gap-2">
                       <div className="space-y-1">
                         <div className="flex flex-wrap items-center gap-2">
-                          <span className="font-display text-xs font-bold text-[#F8FAFC]">
+                          <span className="text-xs font-semibold text-[#111110]">
                             {snap.competitor}
                           </span>
-                          <span className="rounded border border-[#1E2B4D] bg-[#080E20] px-1.5 py-0.5 font-mono text-[9.5px] uppercase text-[#38BDF8]">
+                          <span className="rounded-[4px] border border-[#E5E2DC] bg-[#F3F2EE] px-1.5 py-0.5 font-mono text-[9.5px] uppercase text-[#57534E]">
                             {snap.category}
                           </span>
                           <span
-                            className={`rounded border px-1.5 py-0.5 font-mono text-[9.5px] uppercase ${
+                            className={`rounded-[4px] border px-1.5 py-0.5 font-mono text-[9.5px] uppercase font-medium ${
                               snap.isMaterialChange
-                                ? "border-[#F59E0B]/45 bg-[#F59E0B]/12 text-[#FBBF24]"
-                                : "border-[#1E2B4D] bg-[#080E20] text-[#7C8DB5]"
+                                ? "border-[#FED7AA] bg-[#FFF7ED] text-[#C2410C]"
+                                : "border-[#E5E2DC] bg-[#FAFAF7] text-[#57534E]"
                             }`}
                           >
                             {snap.isMaterialChange ? "Material Delta" : "Baseline / Minor"}
                           </span>
                           {snap.duplicateSuppressedCount > 0 && (
-                            <span className="rounded border border-[#34D399]/35 bg-[#34D399]/10 px-1.5 py-0.5 font-mono text-[9.5px] text-[#34D399]">
+                            <span className="rounded-[4px] border border-[#BBF7D0] bg-[#F0FDF4] px-1.5 py-0.5 font-mono text-[9.5px] text-[#166534]">
                               {snap.duplicateSuppressedCount} duplicate(s) suppressed
                             </span>
                           )}
                         </div>
-                        <div className="font-mono text-[11px] text-[#7C8DB5] break-all">
+                        <div className="font-mono text-[11px] text-[#57534E] break-all">
                           {snap.url}
                         </div>
                       </div>
 
-                      <div className="text-right font-mono text-[10px] text-[#7C8DB5] space-y-0.5 shrink-0">
-                        <div className="text-[#CBD5E1]">
+                      <div className="text-right font-mono text-[10px] text-[#78716C] space-y-0.5 shrink-0 tabular-nums">
+                        <div className="text-[#57534E]">
                           SHA-256:{" "}
-                          <span className="text-[#FBBF24]">
+                          <span className="font-semibold text-[#111110]">
                             {uxLayer === "advanced"
                               ? snap.contentHash
                               : `${snap.contentHash.slice(0, 14)}…`}
@@ -2844,7 +2808,7 @@ export function StrategyOpsStudio({
                       </div>
                     </div>
 
-                    <div className="rounded-lg border border-[#1E2B4D] bg-[#080E20] px-3 py-2 text-xs text-[#CBD5E1]">
+                    <div className="rounded-[6px] border border-[#E5E2DC] bg-[#FAFAF7] px-3 py-2 text-xs text-[#111110]">
                       {snap.diffSummary}
                     </div>
 
@@ -2852,7 +2816,7 @@ export function StrategyOpsStudio({
                       {snap.extractedPrices.slice(0, 5).map((p) => (
                         <span
                           key={p}
-                          className="rounded border border-[#F59E0B]/35 bg-[#F59E0B]/10 px-2 py-0.5 font-mono text-[10px] text-[#FBBF24]"
+                          className="rounded-[4px] border border-[#FED7AA] bg-[#FFF7ED] px-2 py-0.5 font-mono text-[10px] font-medium text-[#C2410C]"
                         >
                           {p}
                         </span>
@@ -2860,7 +2824,7 @@ export function StrategyOpsStudio({
                       {snap.securityKeywords.slice(0, 5).map((k) => (
                         <span
                           key={k}
-                          className="rounded border border-[#38BDF8]/35 bg-[#38BDF8]/10 px-2 py-0.5 font-mono text-[10px] text-[#38BDF8]"
+                          className="rounded-[4px] border border-[#E5E2DC] bg-[#F3F2EE] px-2 py-0.5 font-mono text-[10px] text-[#57534E]"
                         >
                           {k}
                         </span>
@@ -2870,7 +2834,7 @@ export function StrategyOpsStudio({
                           type="button"
                           onClick={() => openEvidenceInspector(snap.evidenceId!)}
                           title={`Inspect snapshot evidence ${snap.evidenceId}`}
-                          className="ml-auto inline-flex items-center gap-1 rounded border border-[#34D399]/30 bg-[#080E20] px-1.5 py-0.5 font-mono text-[10px] text-[#34D399] hover:border-[#34D399]/70 hover:bg-[#34D399]/15 transition cursor-pointer"
+                          className="ml-auto inline-flex items-center gap-1 rounded-[4px] border border-[#BBF7D0] bg-[#F0FDF4] px-1.5 py-0.5 font-mono text-[10px] font-medium text-[#166534] hover:bg-[#DCFCE7] transition cursor-pointer"
                         >
                           <FileCheck2 className="h-3 w-3" />
                           <span>{snap.evidenceId}</span>
@@ -2880,7 +2844,7 @@ export function StrategyOpsStudio({
                     </div>
 
                     {uxLayer === "advanced" && (
-                      <div className="font-mono text-[10px] text-[#53648E] break-all">
+                      <div className="font-mono text-[10px] text-[#78716C] break-all">
                         Announcement Hash: {snap.announcementHash}
                         {snap.previousSnapshotId ? ` · Prior: ${snap.previousSnapshotId}` : ""}
                       </div>

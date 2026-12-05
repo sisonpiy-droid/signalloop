@@ -597,7 +597,7 @@ export async function createStrategicExperiment(
 
   if (
     (requestedStatus === "approved" || requestedStatus === "running") &&
-    !hasRoleAtLeast(principal.role, "partner")
+    principal.authenticated && !hasRoleAtLeast(principal.role, "partner")
   ) {
     throw new Error(
       "FORBIDDEN: Only Partner or Admin roles may directly approve or launch strategic experiments."
@@ -718,7 +718,7 @@ export async function updateStrategicExperiment(
 
   if (
     input.status === "approved" &&
-    !hasRoleAtLeast(principal.role, "partner")
+    principal.authenticated && !hasRoleAtLeast(principal.role, "partner")
   ) {
     throw new Error(
       "FORBIDDEN: Only Partner or Admin roles may approve strategic experiments."

@@ -4,11 +4,12 @@ import crypto from 'node:crypto';
 import type { NextRequest, NextResponse } from 'next/server';
 import { APP_PLATFORM_CONFIG } from './appConfig';
 import { isAuthorizedSchedulerRequest } from './crypto';
+import { getDb } from './db';
 import {
   appendAuditLog,
+  ensureGuestOrgExists,
   hasRoleAtLeast,
   hashPassword,
-  loadPlatformState,
   mutatePlatformState,
   verifyPassword,
 } from './store';
@@ -88,26 +89,30 @@ function parseCookieFromHeader(cookieHeader: string | null, name: string): strin
 }
 
 export async function resolvePrincipal(req?: NextRequest | Request): Promise<RequestPrincipal> {
-  const state = await loadPlatformState();
+  const db = await getDb();
+  const guestOrgId = `org_guest_${APP_PLATFORM_CONFIG.appSlug}`;
 
   if (req && isAuthorizedSchedulerRequest(req)) {
-    const guestOrgId = `org_guest_${APP_PLATFORM_CONFIG.appSlug}`;
-    const targetOrg = state.organisations[0];
+    await ensureGuestOrgExists(db);
+    const orgsRes = await db.query<{ id: string; slug: string; name: string }>(
+      'SELECT id, slug, name FROM organisations ORDER BY created_at ASC'
+    );
+    const targetOrg = orgsRes.rows[0];
     return {
       authenticated: true,
       authMode: 'scheduler-token',
       userId: 'system_scheduler',
       email: 'scheduler@internal.local',
       displayName: 'Authenticated Scheduler',
-      orgId: targetOrg?.id ?? guestOrgId,
-      orgName: targetOrg?.name ?? APP_PLATFORM_CONFIG.appName,
-      orgSlug: targetOrg?.slug ?? `${APP_PLATFORM_CONFIG.appSlug}-onboarding`,
+      orgId: targetOrg ? String(targetOrg.id) : guestOrgId,
+      orgName: targetOrg ? String(targetOrg.name) : APP_PLATFORM_CONFIG.appName,
+      orgSlug: targetOrg ? String(targetOrg.slug) : `${APP_PLATFORM_CONFIG.appSlug}-onboarding`,
       role: 'admin',
       restrictedRoomIds: [],
-      availableOrgs: state.organisations.map((o) => ({
-        id: o.id,
-        name: o.name,
-        slug: o.slug,
+      availableOrgs: orgsRes.rows.map((o) => ({
+        id: String(o.id),
+        name: String(o.name),
+        slug: String(o.slug),
         role: 'admin' as OrgRole,
       })),
     };
@@ -129,36 +134,77 @@ export async function resolvePrincipal(req?: NextRequest | Request): Promise<Req
     if (rawToken) {
       const tokenHash = hashToken(rawToken);
       const now = Date.now();
-      const session = state.sessions.find(
-        (s) => s.tokenHash === tokenHash && new Date(s.expiresAt).getTime() > now
+      const sessRes = await db.query<{
+        user_id: string;
+        org_id: string;
+        csrf_token: string;
+        expires_at: string;
+      }>(
+        'SELECT user_id, org_id, csrf_token, expires_at FROM sessions WHERE token_hash = $1 LIMIT 1',
+        [tokenHash]
       );
-      if (session) {
-        const user = state.users.find((u) => u.id === session.userId);
-        const org = state.organisations.find((o) => o.id === session.orgId);
-        const membership = state.memberships.find(
-          (m) => m.userId === session.userId && m.orgId === session.orgId
-        );
+      const session = sessRes.rows[0];
+      if (session && new Date(String(session.expires_at)).getTime() > now) {
+        const userId = String(session.user_id);
+        const orgId = String(session.org_id);
+        const [userRes, orgRes, memsRes] = await Promise.all([
+          db.query<{ id: string; email: string; display_name: string }>(
+            'SELECT id, email, display_name FROM users WHERE id = $1 LIMIT 1',
+            [userId]
+          ),
+          db.query<{ id: string; slug: string; name: string }>(
+            'SELECT id, slug, name FROM organisations WHERE id = $1 LIMIT 1',
+            [orgId]
+          ),
+          db.query<{
+            org_id: string;
+            role: string;
+            restricted_room_ids_json: unknown;
+            org_name: string;
+            org_slug: string;
+          }>(
+            `SELECT m.org_id, m.role, m.restricted_room_ids_json, o.name AS org_name, o.slug AS org_slug
+             FROM memberships m
+             INNER JOIN organisations o ON o.id = m.org_id
+             WHERE m.user_id = $1`,
+            [userId]
+          ),
+        ]);
+        const user = userRes.rows[0];
+        const org = orgRes.rows[0];
+        const membership = memsRes.rows.find((m) => String(m.org_id) === orgId);
         if (user && org && membership) {
-          const availableOrgs = state.memberships
-            .filter((m) => m.userId === user.id)
-            .map((m) => {
-              const o = state.organisations.find((item) => item.id === m.orgId);
-              return o ? { id: o.id, name: o.name, slug: o.slug, role: m.role } : null;
-            })
-            .filter((x): x is { id: string; name: string; slug: string; role: OrgRole } => Boolean(x));
+          let restrictedRoomIds: string[] = [];
+          if (typeof membership.restricted_room_ids_json === 'string') {
+            try {
+              const parsed = JSON.parse(membership.restricted_room_ids_json);
+              if (Array.isArray(parsed)) restrictedRoomIds = parsed.map(String);
+            } catch {
+              restrictedRoomIds = [];
+            }
+          } else if (Array.isArray(membership.restricted_room_ids_json)) {
+            restrictedRoomIds = membership.restricted_room_ids_json.map(String);
+          }
+
+          const availableOrgs = memsRes.rows.map((m) => ({
+            id: String(m.org_id),
+            name: String(m.org_name),
+            slug: String(m.org_slug),
+            role: String(m.role) as OrgRole,
+          }));
 
           return {
             authenticated: true,
             authMode: 'session-cookie',
-            userId: user.id,
-            email: user.email,
-            displayName: user.displayName,
-            orgId: org.id,
-            orgName: org.name,
-            orgSlug: org.slug,
-            role: membership.role,
-            restrictedRoomIds: membership.restrictedRoomIds,
-            csrfToken: session.csrfToken,
+            userId: String(user.id),
+            email: String(user.email),
+            displayName: String(user.display_name),
+            orgId: String(org.id),
+            orgName: String(org.name),
+            orgSlug: String(org.slug),
+            role: String(membership.role) as OrgRole,
+            restrictedRoomIds,
+            csrfToken: String(session.csrf_token),
             availableOrgs,
           };
         }
@@ -166,8 +212,12 @@ export async function resolvePrincipal(req?: NextRequest | Request): Promise<Req
     }
   }
 
-  const guestOrgId = `org_guest_${APP_PLATFORM_CONFIG.appSlug}`;
-  const guestOrg = state.organisations.find((o) => o.id === guestOrgId);
+  await ensureGuestOrgExists(db);
+  const guestRes = await db.query<{ id: string; slug: string; name: string }>(
+    'SELECT id, slug, name FROM organisations WHERE id = $1 LIMIT 1',
+    [guestOrgId]
+  );
+  const guestOrg = guestRes.rows[0];
 
   return {
     authenticated: false,
@@ -175,9 +225,9 @@ export async function resolvePrincipal(req?: NextRequest | Request): Promise<Req
     userId: 'usr_anonymous_guest',
     email: 'guest@unauthenticated.local',
     displayName: 'Guest (Sign in to create a private workspace)',
-    orgId: guestOrg?.id ?? guestOrgId,
-    orgName: guestOrg?.name ?? `${APP_PLATFORM_CONFIG.appName} — Getting Started`,
-    orgSlug: guestOrg?.slug ?? `${APP_PLATFORM_CONFIG.appSlug}-onboarding`,
+    orgId: guestOrg ? String(guestOrg.id) : guestOrgId,
+    orgName: guestOrg ? String(guestOrg.name) : `${APP_PLATFORM_CONFIG.appName} — Getting Started`,
+    orgSlug: guestOrg ? String(guestOrg.slug) : `${APP_PLATFORM_CONFIG.appSlug}-onboarding`,
     role: 'viewer',
     restrictedRoomIds: [],
     availableOrgs: [],

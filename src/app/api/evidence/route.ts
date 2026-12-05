@@ -1,7 +1,10 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { resolvePrincipal } from '@/lib/platform/auth';
+import { assertRole, resolvePrincipal } from '@/lib/platform/auth';
 import { listEvidenceForPrincipal, recordEvidence } from '@/lib/platform/evidence';
 import type { EvidenceClassification, EvidenceRecord } from '@/lib/platform/types';
+
+export const runtime = 'nodejs';
+export const dynamic = 'force-dynamic';
 
 export async function GET(req: NextRequest) {
   const principal = await resolvePrincipal(req);
@@ -21,6 +24,16 @@ export async function GET(req: NextRequest) {
 
 export async function POST(req: NextRequest) {
   const principal = await resolvePrincipal(req);
+  if (principal.authenticated) {
+    try {
+      assertRole(principal, 'analyst');
+    } catch (err) {
+      return NextResponse.json(
+        { error: err instanceof Error ? err.message : 'Forbidden' },
+        { status: 403 }
+      );
+    }
+  }
   let body: {
     entityId?: string;
     restrictedRoomId?: string;
@@ -41,6 +54,10 @@ export async function POST(req: NextRequest) {
     body = (await req.json()) as typeof body;
   } catch {
     return NextResponse.json({ error: 'Invalid JSON request body.' }, { status: 400 });
+  }
+
+  if (!body.claim?.trim()) {
+    return NextResponse.json({ error: 'Evidence claim is required.' }, { status: 400 });
   }
 
   try {

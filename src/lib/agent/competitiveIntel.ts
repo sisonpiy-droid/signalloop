@@ -24,6 +24,7 @@ import {
   appendAuditLog,
   deleteDomainRecord,
   getDomainRecord,
+  insertSingleAuditLogRow,
   listDomainRecords,
   listMonitorSnapshots,
   mutatePlatformState,
@@ -379,16 +380,14 @@ export async function saveCompanyProfile(
     sourceRef: "workspace:company_profile",
   });
 
-  await mutatePlatformState((st) => {
-    appendAuditLog(st, {
-      orgId: principal.orgId,
-      actorId: principal.userId,
-      actorRole: principal.role,
-      action: "company_profile.saved",
-      resourceType: "company_profile",
-      resourceId: "primary",
-      details: { companyName: profile.companyName, stage: profile.stage },
-    });
+  await insertSingleAuditLogRow({
+    orgId: principal.orgId,
+    actorId: principal.userId,
+    actorRole: principal.role,
+    action: "company_profile.saved",
+    resourceType: "company_profile",
+    resourceId: "primary",
+    details: { companyName: profile.companyName, stage: profile.stage },
   });
 
   return profile;
@@ -505,16 +504,14 @@ export async function addCompetitor(
   };
 
   await upsertDomainRecord(principal, "competitor_profile", id, record);
-  await mutatePlatformState((st) => {
-    appendAuditLog(st, {
-      orgId: principal.orgId,
-      actorId: principal.userId,
-      actorRole: principal.role,
-      action: "competitor.created",
-      resourceType: "competitor",
-      resourceId: id,
-      details: { name: record.name, sourceCount: sources.length },
-    });
+  await insertSingleAuditLogRow({
+    orgId: principal.orgId,
+    actorId: principal.userId,
+    actorRole: principal.role,
+    action: "competitor.created",
+    resourceType: "competitor",
+    resourceId: id,
+    details: { name: record.name, sourceCount: sources.length },
   });
 
   return record;

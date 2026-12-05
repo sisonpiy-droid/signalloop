@@ -327,7 +327,7 @@ export function parseWinLossRawNotes(
   const lines = rawText
     .split(/\r?\n/)
     .map((l) => l.replace(/^\s*(?:[-*•]|\d+[.)])\s*/, "").trim())
-    .filter((l) => l.length >= 10);
+    .filter((l) => l.length >= 4);
 
   return lines.slice(0, 40).map((line, idx) => {
     const outcome = detectOutcomeFromText(line);

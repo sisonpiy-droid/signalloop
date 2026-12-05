@@ -57,7 +57,6 @@ import {
   type ModelSettingsState,
   type WorkspaceState,
 } from "@/lib/workspace-storage";
-import { prefersReducedMotion } from "@/lib/gsap";
 import { CommandPalette, type AppViewId } from "./CommandPalette";
 import { HomeShowcaseView } from "./HomeShowcaseView";
 import { CommandCentreView } from "./CommandCentreView";
@@ -201,14 +200,12 @@ export function SignalLoopApp({
     setWorkspaceHydrated(true);
   }, []);
 
-  // Reset dropdown state and gently return to top when switching views
+  // Reset dropdown state and cleanly return to top when switching views
   useEffect(() => {
     setToolsMenuOpen(false);
-    if (typeof window !== "undefined" && window.scrollY > 120) {
-      window.scrollTo({
-        top: 0,
-        behavior: prefersReducedMotion() ? "auto" : "smooth",
-      });
+    setMobileMenuOpen(false);
+    if (typeof window !== "undefined") {
+      window.scrollTo({ top: 0, behavior: "instant" });
     }
   }, [activeView]);
 
@@ -460,6 +457,24 @@ export function SignalLoopApp({
     setConstraints(nextProfile);
     setSelectedPresetId("custom");
     setWorkspace((prev) => ({ ...prev, companyProfile: nextProfile }));
+    // Sync to server-side competitive intelligence workspace so Desk/Battlecards stay aligned
+    void fetch("/api/competitors", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        action: "save_company",
+        companyName: nextProfile.companyName,
+        stage: nextProfile.stage,
+        priority: nextProfile.priority,
+        runwayMonths: nextProfile.runwayMonths,
+        teamSize: nextProfile.teamSize,
+        primaryKpi: nextProfile.primaryKpi,
+        targetSegment: nextProfile.targetSegment,
+        productPositioning: nextProfile.productPositioning,
+      }),
+    })
+      .then(() => setTenantRefreshKey((n) => n + 1))
+      .catch(() => undefined);
     void executePipeline({
       presetId: "custom",
       nextConstraints: nextProfile,
@@ -1143,7 +1158,7 @@ export function SignalLoopApp({
                     Add a competitor URL in Competitors or paste field notes in Ingest to run a strategy debate on real market changes.
                   </p>
                 </div>
-                <div className="flex items-center gap-2">
+                <div className="flex flex-wrap items-center gap-2">
                   <button
                     type="button"
                     onClick={() => setActiveView("competitors")}
@@ -1157,6 +1172,13 @@ export function SignalLoopApp({
                     className="rounded-[6px] border border-[#E5E2DC] bg-[#FFFFFF] px-3 py-1.5 text-xs font-medium text-[#111110] hover:bg-[#F3F2EE] transition"
                   >
                     Paste field notes
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setActiveView("watchlist")}
+                    className="rounded-[6px] border border-[#E5E2DC] bg-[#FFFFFF] px-3 py-1.5 text-xs font-medium text-[#111110] hover:bg-[#F3F2EE] transition"
+                  >
+                    Scan live URL
                   </button>
                 </div>
               </div>

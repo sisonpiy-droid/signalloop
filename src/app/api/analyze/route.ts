@@ -5,6 +5,7 @@ import type { AnalysisRequest, CompanyConstraints, CompetitorSnapshotItem } from
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
+export const maxDuration = 60;
 
 function sanitizeConstraints(
   input: Partial<CompanyConstraints> | undefined,

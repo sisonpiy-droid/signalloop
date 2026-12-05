@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { ArrowRight, FileInput, Layers, Sparkles } from "lucide-react";
+import { ArrowRight, FileInput, Layers, Loader2, Sparkles } from "lucide-react";
 import { structureRawIntelText } from "@/lib/agent/intel-parser";
 import type { CompetitorSnapshotItem, SignalCategory } from "@/lib/agent/types";
 
@@ -261,9 +261,15 @@ export function IngestIntelView({
               onClick={() => onRunIngestedAnalysis(structuredPreview, replacePreset)}
               className="inline-flex items-center gap-2 rounded-[6px] bg-[#C2410C] px-4 py-2 text-xs font-medium text-[#FFFFFF] hover:bg-[#9A3412] disabled:opacity-50 transition"
             >
-              <FileInput className="h-3.5 w-3.5" />
-              Run 7-Node War-Game ({structuredPreview.length} items)
-              <ArrowRight className="h-3.5 w-3.5" />
+              {isRunning ? (
+                <Loader2 className="h-3.5 w-3.5 animate-spin" />
+              ) : (
+                <FileInput className="h-3.5 w-3.5" />
+              )}
+              {isRunning
+                ? "Running 7-Node War-Game…"
+                : `Run 7-Node War-Game (${structuredPreview.length} items)`}
+              {!isRunning && <ArrowRight className="h-3.5 w-3.5" />}
             </button>
           </div>
         </div>

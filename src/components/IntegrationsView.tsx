@@ -133,10 +133,15 @@ export function IntegrationsView({
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ provider, disconnect: true }),
       });
+      const out = (await res.json().catch(() => ({}))) as { error?: string };
       if (res.ok) {
         setVaultNotice(`Disconnected ${provider} and purged stored credentials.`);
         await loadIntegrations();
+      } else {
+        setVaultNotice(out.error || `Failed to disconnect ${provider}.`);
       }
+    } catch {
+      setVaultNotice("Network error reaching /api/integrations.");
     } finally {
       setVaultBusy(null);
     }
@@ -344,32 +349,40 @@ export function IntegrationsView({
                   ) : (
                     <div className="flex items-center justify-between gap-2 pt-2 border-t border-[#EDEAE4]">
                       <span className="font-mono text-[10px] text-[#78716C] uppercase">{item.authType}</span>
-                      {item.status === "connected" ? (
-                        <button
-                          type="button"
-                          onClick={() => void handleDisconnect(item.provider)}
-                          className="inline-flex items-center gap-1 text-[11px] text-[#B91C1C] hover:underline"
-                        >
-                          <Unplug className="h-3 w-3" />
-                          Disconnect
-                        </button>
-                      ) : (
-                        <button
-                          type="button"
-                          disabled={!authenticated}
-                          onClick={() => {
-                            setConfiguringProvider(item.provider);
-                            setCredApiKey("");
-                            setCredBaseUrl("");
-                            setCredEmail("");
-                          }}
-                          title={!authenticated ? "Sign in as Partner/Admin to connect integrations" : "Configure credentials"}
-                          className="inline-flex items-center gap-1 rounded-[4px] border border-[#E5E2DC] bg-[#FFFFFF] px-2 py-1 text-[11px] font-medium text-[#111110] hover:border-[#111110] disabled:opacity-45 transition"
-                        >
-                          <KeyRound className="h-3 w-3 text-[#C2410C]" />
-                          Configure
-                        </button>
-                      )}
+                      <div className="flex items-center gap-2">
+                        {(item.status === "connected" || item.hasCredentials) && (
+                          <button
+                            type="button"
+                            disabled={vaultBusy === item.provider}
+                            onClick={() => void handleDisconnect(item.provider)}
+                            className="inline-flex items-center gap-1 text-[11px] text-[#B91C1C] hover:underline disabled:opacity-45"
+                          >
+                            <Unplug className="h-3 w-3" />
+                            {item.status === "connected" ? "Disconnect" : "Clear"}
+                          </button>
+                        )}
+                        {item.status !== "connected" && (
+                          <button
+                            type="button"
+                            disabled={vaultBusy === item.provider}
+                            onClick={() => {
+                              setConfiguringProvider(item.provider);
+                              setCredApiKey("");
+                              setCredBaseUrl("");
+                              setCredEmail("");
+                            }}
+                            title={
+                              authenticated
+                                ? "Configure & live-verify credentials"
+                                : "Configure & live-verify credentials in Guest Sandbox"
+                            }
+                            className="inline-flex items-center gap-1 rounded-[4px] border border-[#E5E2DC] bg-[#FFFFFF] px-2 py-1 text-[11px] font-medium text-[#111110] hover:border-[#111110] disabled:opacity-45 transition"
+                          >
+                            <KeyRound className="h-3 w-3 text-[#C2410C]" />
+                            Configure
+                          </button>
+                        )}
+                      </div>
                     </div>
                   )}
                 </div>

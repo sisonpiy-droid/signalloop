@@ -52,6 +52,7 @@ export function WatchlistView({
   const [category, setCategory] = useState<SignalCategory>("pricing");
   const [capturingId, setCapturingId] = useState<string | null>(null);
   const [scanError, setScanError] = useState<string | null>(null);
+  const [scanSuccess, setScanSuccess] = useState<string | null>(null);
   const [selectedId, setSelectedId] = useState<string>(
     initialSelectedId ?? watchlist[0]?.id ?? ""
   );
@@ -68,10 +69,26 @@ export function WatchlistView({
   const handleAddTarget = (e: React.FormEvent) => {
     e.preventDefault();
     if (!competitor.trim() || !url.trim()) return;
+    setScanError(null);
+    setScanSuccess(null);
+    const trimmed = url.trim();
+    const normalizedUrl = /^[a-zA-Z][a-zA-Z0-9+.-]*:/.test(trimmed)
+      ? trimmed
+      : `https://${trimmed}`;
+    try {
+      const parsed = new URL(normalizedUrl);
+      if (parsed.protocol !== "http:" && parsed.protocol !== "https:") {
+        setScanError("Only public http:// or https:// URLs are allowed.");
+        return;
+      }
+    } catch {
+      setScanError("Please enter a valid public URL (e.g. https://competitor.com/pricing).");
+      return;
+    }
     const newItem: WatchlistItem = {
       id: `wl-${Date.now().toString(36)}`,
       competitor: competitor.trim(),
-      url: url.trim(),
+      url: normalizedUrl,
       category,
       label: label.trim() || `${category.charAt(0).toUpperCase() + category.slice(1)} Monitor`,
       createdAt: new Date().toISOString(),
@@ -83,6 +100,7 @@ export function WatchlistView({
     setCompetitor("");
     setUrl("");
     setLabel("");
+    setScanSuccess(`Added ${newItem.competitor} (${normalizedUrl}) to watchlist. Click "Capture Snapshot" to fetch live HTML & SHA-256 hash.`);
   };
 
   const handleRemove = (id: string) => {
@@ -96,6 +114,7 @@ export function WatchlistView({
   const handleCapture = async (item: WatchlistItem) => {
     setCapturingId(item.id);
     setScanError(null);
+    setScanSuccess(null);
     setSelectedId(item.id);
 
     try {
@@ -136,6 +155,9 @@ export function WatchlistView({
       });
       onUpdateWatchlist(next);
       onSnapshotCaptured?.();
+      setScanSuccess(
+        `Captured live snapshot for ${item.competitor} (${snap.wordCount} words, ${snap.extractedPrices.length} price token(s), SHA-256 ${snap.contentHash.slice(0, 10)}).`
+      );
     } catch {
       setScanError("Network error invoking /api/snapshot.");
     } finally {
@@ -151,6 +173,7 @@ export function WatchlistView({
         : w
     );
     onUpdateWatchlist(next);
+    setScanSuccess(`Updated baseline snapshot for ${item.competitor}.`);
   };
 
   const handlePipeSnapshotToWarRoom = (item: WatchlistItem) => {
@@ -160,11 +183,17 @@ export function WatchlistView({
     }
     if (!item.latestSnapshot) return;
     const snap = item.latestSnapshot;
+    let pathname = "/";
+    try {
+      pathname = new URL(snap.url).pathname || "/";
+    } catch {
+      pathname = "/";
+    }
     const synthesized: CompetitorSnapshotItem = {
       id: `live-snap-${snap.contentHash.slice(0, 8)}`,
       competitor: snap.competitor,
       category: snap.category,
-      field: `Live Snapshot (${new URL(snap.url).pathname || "/"})`,
+      field: `Live Snapshot (${pathname})`,
       baselineValue: "Prior monitored state",
       currentValue:
         snap.extractedPrices.length > 0
@@ -200,9 +229,34 @@ export function WatchlistView({
       </div>
 
       {scanError && (
-        <div className="flex items-center gap-2 rounded-[6px] border border-[#FECACA] bg-[#FEF2F2] px-3.5 py-2.5 text-xs text-[#B91C1C]">
-          <AlertCircle className="h-4 w-4 shrink-0" />
-          <span>{scanError}</span>
+        <div className="flex items-center justify-between gap-2 rounded-[6px] border border-[#FECACA] bg-[#FEF2F2] px-3.5 py-2.5 text-xs text-[#B91C1C]">
+          <span className="inline-flex items-center gap-2">
+            <AlertCircle className="h-4 w-4 shrink-0" />
+            <span>{scanError}</span>
+          </span>
+          <button
+            type="button"
+            onClick={() => setScanError(null)}
+            className="font-mono text-[10px] uppercase opacity-75 hover:opacity-100"
+          >
+            Dismiss
+          </button>
+        </div>
+      )}
+
+      {scanSuccess && (
+        <div className="flex items-center justify-between gap-2 rounded-[6px] border border-[#BBF7D0] bg-[#F0FDF4] px-3.5 py-2.5 text-xs text-[#166534]">
+          <span className="inline-flex items-center gap-2">
+            <CheckCircle2 className="h-4 w-4 shrink-0" />
+            <span>{scanSuccess}</span>
+          </span>
+          <button
+            type="button"
+            onClick={() => setScanSuccess(null)}
+            className="font-mono text-[10px] uppercase opacity-75 hover:opacity-100"
+          >
+            Dismiss
+          </button>
         </div>
       )}
 
@@ -229,8 +283,8 @@ export function WatchlistView({
             Live Target URL (https://)
           </label>
           <input
-            type="url"
-            placeholder="https://competitor.com/pricing"
+            type="text"
+            placeholder="https://competitor.com/pricing or linear.app/pricing"
             value={url}
             onChange={(e) => setUrl(e.target.value)}
             required
@@ -279,6 +333,15 @@ export function WatchlistView({
       {/* Split Layout: Watchlist Table (Left) + Snapshot & Diff Inspector (Right) */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
         <div className="lg:col-span-5 space-y-2">
+          {watchlist.length === 0 && (
+            <div className="rounded-[6px] border border-dashed border-[#E5E2DC] bg-[#FFFFFF] p-6 space-y-1.5 text-xs text-[#57534E]">
+              <div className="font-semibold text-[#111110]">No live URL targets monitored yet</div>
+              <p>
+                Enter any public competitor pricing, changelog, or status URL above and click{" "}
+                <span className="font-medium text-[#111110]">Add Target</span> to capture a live SHA-256 baseline snapshot.
+              </p>
+            </div>
+          )}
           {watchlist.map((item) => {
             const isSelected = selectedItem?.id === item.id;
             const isCapturing = capturingId === item.id;

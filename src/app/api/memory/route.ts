@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { resolvePrincipal } from '@/lib/platform/auth';
+import { assertRole, resolvePrincipal } from '@/lib/platform/auth';
 import {
   linkEntityEdge,
   searchOrgMemory,
@@ -7,6 +7,9 @@ import {
   writeOrgMemory,
 } from '@/lib/platform/memory';
 import type { MemoryLayer } from '@/lib/platform/types';
+
+export const runtime = 'nodejs';
+export const dynamic = 'force-dynamic';
 
 export async function GET(req: NextRequest) {
   const principal = await resolvePrincipal(req);
@@ -20,6 +23,16 @@ export async function GET(req: NextRequest) {
 
 export async function POST(req: NextRequest) {
   const principal = await resolvePrincipal(req);
+  if (principal.authenticated) {
+    try {
+      assertRole(principal, 'analyst');
+    } catch (err) {
+      return NextResponse.json(
+        { error: err instanceof Error ? err.message : 'Forbidden' },
+        { status: 403 }
+      );
+    }
+  }
   let body: {
     kind?: 'memory' | 'entity' | 'edge';
     layer?: MemoryLayer;

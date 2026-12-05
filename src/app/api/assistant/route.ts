@@ -2,6 +2,10 @@ import { NextRequest, NextResponse } from 'next/server';
 import { runWorkspaceAssistant } from '@/lib/platform/assistant';
 import { resolvePrincipal } from '@/lib/platform/auth';
 
+export const runtime = 'nodejs';
+export const dynamic = 'force-dynamic';
+export const maxDuration = 60;
+
 export async function POST(req: NextRequest) {
   const principal = await resolvePrincipal(req);
   let body: {
@@ -16,6 +20,13 @@ export async function POST(req: NextRequest) {
     body = (await req.json()) as typeof body;
   } catch {
     return NextResponse.json({ error: 'Invalid JSON request body.' }, { status: 400 });
+  }
+
+  if (!body.query?.trim()) {
+    return NextResponse.json(
+      { error: 'Please enter a question or workflow instruction for the assistant.' },
+      { status: 400 }
+    );
   }
 
   try {

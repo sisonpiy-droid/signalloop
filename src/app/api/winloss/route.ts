@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { resolvePrincipal } from "@/lib/platform/auth";
+import { assertRole, resolvePrincipal } from "@/lib/platform/auth";
 import {
   evaluateStrategicInference,
   ingestRawWinLossBatch,
@@ -14,6 +14,19 @@ import {
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
+
+function parseFlexibleUsd(val: unknown): number | undefined {
+  if (typeof val === "number" && Number.isFinite(val)) return Math.max(0, Math.round(val));
+  if (typeof val !== "string") return undefined;
+  const cleaned = val.trim().replace(/[$,\s]/g, "");
+  if (!cleaned) return undefined;
+  const m = cleaned.match(/^(\d+(?:\.\d+)?)([kKmM])?$/);
+  if (!m) return undefined;
+  const base = Number(m[1]);
+  if (!Number.isFinite(base)) return undefined;
+  const mult = m[2]?.toLowerCase() === "m" ? 1_000_000 : m[2]?.toLowerCase() === "k" ? 1_000 : 1;
+  return Math.max(0, Math.round(base * mult));
+}
 
 export async function GET(req: NextRequest) {
   const principal = await resolvePrincipal(req);
@@ -35,11 +48,13 @@ export async function POST(req: NextRequest) {
     accountName?: string;
     competitor?: string;
     outcome?: DealOutcome;
-    dealValueUsd?: number;
+    dealValueUsd?: number | string;
     segment?: string;
     driverCategory?: LossDriverCategory;
     secondaryDrivers?: LossDriverCategory[];
     rawNote?: string;
+    note?: string;
+    notes?: string;
     sourceRef?: string;
     rawNotesText?: string;
     csvText?: string;
@@ -47,6 +62,9 @@ export async function POST(req: NextRequest) {
     defaultSegment?: string;
     rivalSignals?: RivalSignalInput[];
     inference?: StrategicInferenceCheckInput;
+    proposedAction?: string;
+    claimedDriver?: LossDriverCategory;
+    claimText?: string;
   };
 
   try {
@@ -74,20 +92,25 @@ export async function POST(req: NextRequest) {
     }
 
     if (body.action === "evaluate_inference") {
-      if (!body.inference?.competitor || !body.inference?.proposedAction) {
+      const infCompetitor = (body.inference?.competitor || body.competitor || "").trim();
+      const infAction = (body.inference?.proposedAction || body.proposedAction || "").trim();
+      if (!infCompetitor || !infAction) {
         return NextResponse.json(
-          { error: "inference.competitor and inference.proposedAction are required." },
+          {
+            error:
+              "Please specify both a competitor name and a proposed strategic action to validate against win-loss records.",
+          },
           { status: 400 }
         );
       }
       const { records } = await listWinLossForOrg(principal);
       const evaluation = evaluateStrategicInference(
         {
-          competitor: body.inference.competitor,
-          claimedDriver: body.inference.claimedDriver || "pricing",
-          proposedAction: body.inference.proposedAction,
-          claimText: body.inference.claimText,
-          minSupportingLosses: body.inference.minSupportingLosses,
+          competitor: infCompetitor,
+          claimedDriver: body.inference?.claimedDriver || body.claimedDriver || "pricing",
+          proposedAction: infAction,
+          claimText: body.inference?.claimText || body.claimText,
+          minSupportingLosses: body.inference?.minSupportingLosses,
         },
         records,
         rivalSignals
@@ -95,11 +118,26 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ orgId: principal.orgId, evaluation });
     }
 
+    // Mutating actions require analyst+ for authenticated users, while guest sandbox works smoothly
+    if (principal.authenticated) {
+      try {
+        assertRole(principal, "analyst");
+      } catch (err) {
+        return NextResponse.json(
+          { error: err instanceof Error ? err.message : "Forbidden" },
+          { status: 403 }
+        );
+      }
+    }
+
     if (body.action === "ingest_csv" || typeof body.csvText === "string") {
       const csv = (body.csvText || "").trim();
       if (!csv) {
         return NextResponse.json(
-          { error: "csvText is required for CSV/Gong import." },
+          {
+            error:
+              "Paste CSV rows with a header (e.g. account,competitor,outcome,deal_value,driver,note) to import Win-Loss / Gong records.",
+          },
           { status: 400 }
         );
       }
@@ -127,7 +165,10 @@ export async function POST(req: NextRequest) {
       const rawText = (body.rawNotesText || "").trim();
       if (!rawText) {
         return NextResponse.json(
-          { error: "rawNotesText is required for batch ingestion." },
+          {
+            error:
+              "Paste at least one deal debrief or customer feedback line to ingest in batch mode.",
+          },
           { status: 400 }
         );
       }
@@ -151,15 +192,38 @@ export async function POST(req: NextRequest) {
       );
     }
 
+    const accountName = body.accountName?.trim() || "";
+    const competitor = body.competitor?.trim() || (accountName ? "Primary Rival" : "");
+    const rawNoteInput = (body.rawNote ?? body.note ?? body.notes ?? "").trim();
+    const outcome = body.outcome || "feedback";
+    const resolvedNote =
+      rawNoteInput ||
+      (accountName && competitor
+        ? `${accountName}: ${outcome} vs ${competitor}${body.driverCategory ? ` (primary driver: ${body.driverCategory})` : ""}.`
+        : "");
+
+    if (!competitor) {
+      return NextResponse.json(
+        { error: "Please enter the competitor name (e.g. Acme Cloud) to log this deal debrief." },
+        { status: 400 }
+      );
+    }
+    if (!resolvedNote) {
+      return NextResponse.json(
+        { error: "Please enter a brief deal debrief or customer feedback note." },
+        { status: 400 }
+      );
+    }
+
     const { record, evidence } = await ingestWinLossRecord(principal, {
-      accountName: body.accountName,
-      competitor: body.competitor || "",
-      outcome: body.outcome || "feedback",
-      dealValueUsd: body.dealValueUsd,
+      accountName: accountName || undefined,
+      competitor,
+      outcome,
+      dealValueUsd: parseFlexibleUsd(body.dealValueUsd),
       segment: body.segment,
       driverCategory: body.driverCategory,
       secondaryDrivers: body.secondaryDrivers,
-      rawNote: body.rawNote || "",
+      rawNote: resolvedNote,
       sourceRef: body.sourceRef,
     });
 

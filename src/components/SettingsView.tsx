@@ -219,7 +219,7 @@ export function SettingsView({
     setAppliedTemplateId(null);
     setDataNotice({
       ok: true,
-      text: "Workspace reset to default settings and starter watchlist.",
+      text: "Workspace reset to clean empty defaults.",
     });
   };
 

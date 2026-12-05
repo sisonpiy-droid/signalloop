@@ -1,7 +1,7 @@
 "use client";
 
-import { useState } from "react";
-import { Check, Play, RotateCcw, Sliders, Terminal } from "lucide-react";
+import { useEffect, useState } from "react";
+import { Check, Loader2, Play, RotateCcw, Sliders, Terminal } from "lucide-react";
 import { AGENT_PROMPTS, type AgentPromptSpec } from "@/lib/agent/prompts";
 import { DEFAULT_ATTRIBUTION_WEIGHTS, normalizeAttributionWeights } from "@/lib/agent/filter";
 import type { AttributionWeights, CustomPromptDirectives } from "@/lib/agent/types";
@@ -68,6 +68,11 @@ export function CalibrationView({
   const [draftDirectives, setDraftDirectives] = useState<CustomPromptDirectives>(directives);
   const [activeAgent, setActiveAgent] = useState<AgentPromptSpec["id"]>("offense");
   const [savedFlash, setSavedFlash] = useState(false);
+
+  useEffect(() => {
+    setDraftWeights(weights);
+    setDraftDirectives(directives);
+  }, [weights, directives]);
 
   const normalized = normalizeAttributionWeights(draftWeights);
 
@@ -145,7 +150,12 @@ export function CalibrationView({
             onClick={handleApply}
             className="inline-flex items-center gap-1.5 rounded-[6px] bg-[#C2410C] px-3.5 py-1.5 text-xs font-medium text-[#FFFFFF] hover:bg-[#9A3412] disabled:opacity-50 transition"
           >
-            {savedFlash ? (
+            {isRunning ? (
+              <>
+                <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                Re-Scoring…
+              </>
+            ) : savedFlash ? (
               <>
                 <Check className="h-3.5 w-3.5" />
                 Applied &amp; Re-Scored

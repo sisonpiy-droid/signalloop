@@ -573,8 +573,8 @@ export async function createStrategicExperiment(
     competitor?: string;
     owner?: string;
     status?: ExperimentStatus;
-    targetMetric: string;
-    baselineValue: string;
+    targetMetric?: string;
+    baselineValue?: string;
     metricBasis?: MetricBasis;
     causalDesign?: CausalDesignType;
     confounders?: string[];
@@ -585,12 +585,11 @@ export async function createStrategicExperiment(
 ): Promise<StrategicExperiment> {
   const title = input.title?.trim();
   const hypothesis = input.hypothesis?.trim();
-  const targetMetric = input.targetMetric?.trim();
-  const baselineValue = input.baselineValue?.trim();
+  const targetMetric =
+    input.targetMetric?.trim() || "Competitive Win Rate & Retention Lift (+10% over 30d)";
+  const baselineValue = input.baselineValue?.trim() || "Current 30-day baseline";
   if (!title) throw new Error("Experiment title is required.");
   if (!hypothesis) throw new Error("Experiment hypothesis is required.");
-  if (!targetMetric) throw new Error("Target metric is required.");
-  if (!baselineValue) throw new Error("Baseline value is required.");
 
   const requestedStatus: ExperimentStatus =
     input.status && VALID_STATUSES.has(input.status) ? input.status : "proposed";

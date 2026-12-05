@@ -477,11 +477,31 @@ async function createPostgresAdapter(connectionString: string): Promise<Relation
     ssl: isLocal ? undefined : { rejectUnauthorized: isNeon ? true : false },
   });
 
-  // Apply normalized V3 schema if migrations table is missing our version
-  const migrationPath = path.join(process.cwd(), 'db', 'migrations', '0002_ascension_v3_normalized.sql');
-  if (fs.existsSync(migrationPath)) {
-    const ddl = fs.readFileSync(migrationPath, 'utf-8');
-    await pool.query(ddl);
+  // Fast cold-start path on Neon/PostgreSQL: check ascension_schema_migrations first
+  // and skip executing the full DDL migration if SCHEMA_VERSION is already applied.
+  try {
+    let schemaAlreadyApplied = false;
+    try {
+      const migRes = await pool.query<{ version: string }>(
+        'SELECT version FROM ascension_schema_migrations WHERE version = $1',
+        [SCHEMA_VERSION]
+      );
+      schemaAlreadyApplied = migRes.rows.some((r) => String(r.version) === SCHEMA_VERSION);
+    } catch {
+      // Table does not exist yet on a fresh database — apply full migration below
+      schemaAlreadyApplied = false;
+    }
+
+    if (!schemaAlreadyApplied) {
+      const migrationPath = path.join(process.cwd(), 'db', 'migrations', '0002_ascension_v3_normalized.sql');
+      if (fs.existsSync(migrationPath)) {
+        const ddl = fs.readFileSync(migrationPath, 'utf-8');
+        await pool.query(ddl);
+      }
+    }
+  } catch (err) {
+    await pool.end().catch(() => undefined);
+    throw err;
   }
   activePgPool = pool;
 

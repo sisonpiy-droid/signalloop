@@ -49,7 +49,9 @@ interface CommandCentreViewProps {
   onPrincipalChange?: () => void;
   onCompanyProfileSynced?: (constraints: CompanyConstraints) => void;
   onSendSignalsToWarRoom?: (signals: CompetitorSnapshotItem[]) => void;
-  onNavigate?: (view: "war-room" | "strategy-ops" | "ingest" | "integrations" | "settings") => void;
+  onNavigate?: (
+    view: "command-centre" | "competitors" | "battlecards" | "war-room" | "strategy-ops" | "ingest" | "integrations" | "settings"
+  ) => void;
 }
 
 interface WorkspacePayload {
@@ -366,8 +368,9 @@ export function CommandCentreView({
 
   const handleRemoveCompetitorOrSource = async (competitorId: string, sourceId?: string) => {
     setBusyAction(`rm-${sourceId || competitorId}`);
+    setNotice(null);
     try {
-      await fetch("/api/competitors", {
+      const res = await fetch("/api/competitors", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -376,7 +379,18 @@ export function CommandCentreView({
           sourceId,
         }),
       });
-      await fetchAll();
+      const out = (await res.json().catch(() => ({}))) as { error?: string };
+      if (!res.ok) {
+        setNotice({ ok: false, text: out.error || "Failed to remove item." });
+      } else {
+        setNotice({
+          ok: true,
+          text: sourceId ? "Removed monitoring source." : "Removed competitor from monitoring roster.",
+        });
+        await fetchAll();
+      }
+    } catch {
+      setNotice({ ok: false, text: "Network error removing item." });
     } finally {
       setBusyAction(null);
     }
@@ -483,7 +497,12 @@ export function CommandCentreView({
           text: `Logged real battlecard adoption for ${bc.competitorName} into Loop E /api/outcomes.`,
         });
         await fetchAll();
+      } else {
+        const out = (await res.json().catch(() => ({}))) as { error?: string };
+        setNotice({ ok: false, text: out.error || "Failed to log battlecard adoption." });
       }
+    } catch {
+      setNotice({ ok: false, text: "Network error logging battlecard adoption." });
     } finally {
       setBusyAction(null);
     }
@@ -540,7 +559,7 @@ export function CommandCentreView({
       detail: "SHA-256 fingerprint + price tokens",
       done: onboarding.hasSnapshots,
       action: () => {
-        if (authenticated && onboarding.hasSources) void handlePoll();
+        if (onboarding.hasSources) void handlePoll();
         else setShowAddRivalForm(true);
       },
     },
@@ -550,7 +569,8 @@ export function CommandCentreView({
       detail: `${timeline.length} verified structural change(s)`,
       done: onboarding.hasVerifiedChanges,
       action: () => {
-        if (authenticated && onboarding.hasSources) void handlePoll();
+        if (onboarding.hasSources) void handlePoll();
+        else setShowAddRivalForm(true);
       },
     },
   ];
@@ -647,8 +667,9 @@ export function CommandCentreView({
                 </button>
                 <button
                   type="button"
-                  disabled={!authenticated || busyAction === "poll-all" || !onboarding.hasSources}
+                  disabled={busyAction === "poll-all" || !onboarding.hasSources}
                   onClick={() => void handlePoll()}
+                  title={!onboarding.hasSources ? "Add a competitor monitoring URL first" : "Poll all enabled sources live"}
                   className="inline-flex items-center gap-1.5 rounded-[6px] border border-[#E5E2DC] bg-[#FFFFFF] px-3.5 py-2 text-xs font-medium text-[#111110] hover:bg-[#F3F2EE] disabled:opacity-45 transition"
                 >
                   {busyAction === "poll-all" ? (
@@ -831,7 +852,7 @@ export function CommandCentreView({
               )}
 
               {/* Inline Add Competitor to Monitor Form */}
-              {(showAddRivalForm || (authenticated && onboarding.hasCompany && !onboarding.hasCompetitors)) && (
+              {(showAddRivalForm || (onboarding.hasCompany && !onboarding.hasCompetitors)) && (
                 <form
                   onSubmit={handleAddCompetitor}
                   className="rounded-[6px] border border-[#E5E2DC] bg-[#FFFFFF] overflow-hidden"
@@ -877,7 +898,7 @@ export function CommandCentreView({
                         ))}
                       </select>
                       <input
-                        type="url"
+                        type="text"
                         required
                         value={newRivalSourceUrl}
                         onChange={(e) => setNewRivalSourceUrl(e.target.value)}
@@ -886,7 +907,7 @@ export function CommandCentreView({
                       />
                       <button
                         type="submit"
-                        disabled={!authenticated || busyAction === "add-comp"}
+                        disabled={busyAction === "add-comp"}
                         className="sm:col-span-2 inline-flex items-center justify-center gap-1.5 rounded-[6px] bg-[#C2410C] px-3 py-2 text-xs font-medium text-[#FFFFFF] hover:bg-[#9A3412] disabled:opacity-45 transition"
                       >
                         {busyAction === "add-comp" ? (
@@ -898,8 +919,8 @@ export function CommandCentreView({
                       </button>
                     </div>
                     {!authenticated && (
-                      <p className="font-mono text-[10.5px] text-[#B45309]">
-                        Sign in or create a workspace above to persist monitored competitors.
+                      <p className="font-mono text-[10.5px] text-[#57534E]">
+                        Guest Sandbox active — saves immediately. Create a private workspace above for isolated team persistence.
                       </p>
                     )}
                   </div>
@@ -1018,7 +1039,7 @@ export function CommandCentreView({
                       )}
                       <button
                         type="submit"
-                        disabled={busyAction === "company" || !authenticated}
+                        disabled={busyAction === "company"}
                         className="inline-flex items-center gap-1.5 rounded-[6px] bg-[#C2410C] px-4 py-1.5 text-xs font-medium text-[#FFFFFF] hover:bg-[#9A3412] disabled:opacity-45 transition"
                       >
                         {busyAction === "company" && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
@@ -1255,7 +1276,7 @@ export function CommandCentreView({
                         </div>
                         <button
                           type="button"
-                          disabled={!authenticated || busyAction === `poll-${c.id}` || c.sources.length === 0}
+                          disabled={busyAction === `poll-${c.id}` || c.sources.length === 0}
                           onClick={() => void handlePoll({ competitorId: c.id })}
                           className="rounded-[4px] border border-[#E5E2DC] bg-[#FAFAF7] px-2 py-1 font-mono text-[10px] text-[#111110] hover:bg-[#F3F2EE] disabled:opacity-45 transition shrink-0"
                         >
@@ -1311,8 +1332,9 @@ export function CommandCentreView({
             </div>
             <button
               type="button"
-              disabled={!authenticated || busyAction === "poll-all" || !onboarding.hasSources}
+              disabled={busyAction === "poll-all" || !onboarding.hasSources}
               onClick={() => void handlePoll()}
+              title={!onboarding.hasSources ? "Add a competitor monitoring URL first" : "Poll all enabled sources live"}
               className="inline-flex items-center gap-1.5 rounded-[6px] bg-[#C2410C] px-3.5 py-2 text-xs font-medium text-[#FFFFFF] hover:bg-[#9A3412] disabled:opacity-45 transition"
             >
               {busyAction === "poll-all" ? (
@@ -1369,7 +1391,7 @@ export function CommandCentreView({
                 ))}
               </select>
               <input
-                type="url"
+                type="text"
                 value={newRivalSourceUrl}
                 onChange={(e) => setNewRivalSourceUrl(e.target.value)}
                 placeholder="Initial Source URL (https://...)"
@@ -1377,10 +1399,14 @@ export function CommandCentreView({
               />
               <button
                 type="submit"
-                disabled={!authenticated || busyAction === "add-comp"}
+                disabled={busyAction === "add-comp"}
                 className="md:col-span-1 inline-flex items-center justify-center gap-1 rounded-[6px] bg-[#C2410C] px-3 py-2 text-xs font-medium text-[#FFFFFF] hover:bg-[#9A3412] disabled:opacity-45 transition"
               >
-                <Plus className="h-3.5 w-3.5" />
+                {busyAction === "add-comp" ? (
+                  <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                ) : (
+                  <Plus className="h-3.5 w-3.5" />
+                )}
                 Add
               </button>
             </div>
@@ -1433,7 +1459,7 @@ export function CommandCentreView({
                       </button>
                       <button
                         type="button"
-                        disabled={!authenticated || busyAction === `poll-${comp.id}` || comp.sources.length === 0}
+                        disabled={busyAction === `poll-${comp.id}` || comp.sources.length === 0}
                         onClick={() => void handlePoll({ competitorId: comp.id })}
                         className="inline-flex items-center gap-1 rounded-[6px] bg-[#C2410C] px-2.5 py-1.5 text-xs font-medium text-[#FFFFFF] hover:bg-[#9A3412] disabled:opacity-45 transition"
                       >
@@ -1446,7 +1472,7 @@ export function CommandCentreView({
                       </button>
                       <button
                         type="button"
-                        disabled={!authenticated || busyAction === `poll-${comp.id}` || comp.sources.length === 0}
+                        disabled={busyAction === `poll-${comp.id}` || comp.sources.length === 0}
                         onClick={() => void handlePoll({ competitorId: comp.id, runControlLoop: true })}
                         className="inline-flex items-center gap-1 rounded-[6px] border border-[#E5E2DC] bg-[#FFFFFF] px-2.5 py-1.5 text-xs font-medium text-[#111110] hover:border-[#111110] disabled:opacity-45 transition"
                         title="Runs 5-step V3 Control-Plane Loop (Observe -> Diff -> Investigate -> Battlecard -> Approval-Gated Outcome)"
@@ -1479,7 +1505,7 @@ export function CommandCentreView({
                         ))}
                       </select>
                       <input
-                        type="url"
+                        type="text"
                         value={srcUrl}
                         onChange={(e) => setSrcUrl(e.target.value)}
                         placeholder="https://competitor.com/pricing"
@@ -1494,9 +1520,11 @@ export function CommandCentreView({
                       />
                       <button
                         type="button"
+                        disabled={busyAction === `src-${comp.id}` || !srcUrl.trim()}
                         onClick={() => void handleAddSource(comp.id)}
-                        className="sm:col-span-2 rounded-[6px] bg-[#C2410C] px-3 py-1.5 text-xs font-medium text-[#FFFFFF] hover:bg-[#9A3412]"
+                        className="sm:col-span-2 inline-flex items-center justify-center gap-1 rounded-[6px] bg-[#C2410C] px-3 py-1.5 text-xs font-medium text-[#FFFFFF] hover:bg-[#9A3412] disabled:opacity-45"
                       >
+                        {busyAction === `src-${comp.id}` && <Loader2 className="h-3 w-3 animate-spin" />}
                         Save Source
                       </button>
                     </div>
@@ -1553,7 +1581,7 @@ export function CommandCentreView({
                               </div>
                               <button
                                 type="button"
-                                disabled={!authenticated || busyAction === `poll-${src.id}`}
+                                disabled={busyAction === `poll-${src.id}`}
                                 onClick={() => void handlePoll({ competitorId: comp.id, sourceId: src.id })}
                                 className="rounded-[6px] border border-[#E5E2DC] bg-[#FFFFFF] px-2.5 py-1 text-[11px] font-medium text-[#111110] hover:bg-[#F3F2EE] disabled:opacity-45"
                               >
@@ -1715,8 +1743,9 @@ export function CommandCentreView({
             </div>
             <button
               type="button"
-              disabled={!authenticated || busyAction === "bc-all" || competitors.length === 0}
+              disabled={busyAction === "bc-all" || competitors.length === 0}
               onClick={() => void handleGenerateBattlecard()}
+              title={competitors.length === 0 ? "Add a competitor first" : "Refresh all battlecards & weekly digest"}
               className="inline-flex items-center gap-1.5 rounded-[6px] bg-[#C2410C] px-3.5 py-2 text-xs font-medium text-[#FFFFFF] hover:bg-[#9A3412] disabled:opacity-45 transition"
             >
               {busyAction === "bc-all" ? (
@@ -1730,12 +1759,40 @@ export function CommandCentreView({
 
           {/* Battlecard Cards */}
           {battlecards.length === 0 ? (
-            <div className="rounded-[6px] border border-dashed border-[#E5E2DC] bg-[#FFFFFF] p-8 space-y-1.5">
-              <p className="text-sm font-medium text-[#111110]">No battlecards compiled yet.</p>
-              <p className="text-xs text-[#57534E] max-w-xl">
-                Add competitors, poll their monitored sources (or ingest win-loss notes), and click
-                &ldquo;Refresh All Battlecards &amp; Digest&rdquo; to compile verified sales battlecards.
-              </p>
+            <div className="rounded-[6px] border border-dashed border-[#E5E2DC] bg-[#FFFFFF] p-8 space-y-3">
+              <div className="space-y-1">
+                <p className="text-sm font-medium text-[#111110]">No battlecards compiled yet.</p>
+                <p className="text-xs text-[#57534E] max-w-xl">
+                  Add competitors, poll their monitored sources (or ingest win-loss notes), and compile
+                  evidence-backed sales battlecards.
+                </p>
+              </div>
+              <div className="flex flex-wrap items-center gap-2">
+                {competitors.length > 0 ? (
+                  <button
+                    type="button"
+                    disabled={busyAction === "bc-all"}
+                    onClick={() => void handleGenerateBattlecard()}
+                    className="inline-flex items-center gap-1.5 rounded-[6px] bg-[#C2410C] px-3.5 py-2 text-xs font-medium text-[#FFFFFF] hover:bg-[#9A3412] disabled:opacity-45 transition"
+                  >
+                    {busyAction === "bc-all" ? (
+                      <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                    ) : (
+                      <Sparkles className="h-3.5 w-3.5" />
+                    )}
+                    Generate Battlecards ({competitors.length} rival{competitors.length === 1 ? "" : "s"})
+                  </button>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={() => onNavigate?.("competitors")}
+                    className="inline-flex items-center gap-1.5 rounded-[6px] bg-[#C2410C] px-3.5 py-2 text-xs font-medium text-[#FFFFFF] hover:bg-[#9A3412] transition"
+                  >
+                    <Plus className="h-3.5 w-3.5" />
+                    Add First Competitor
+                  </button>
+                )}
+              </div>
             </div>
           ) : (
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
@@ -1768,17 +1825,17 @@ export function CommandCentreView({
                     <div className="flex items-center gap-1.5">
                       <button
                         type="button"
-                        disabled={!authenticated || busyAction === `bc-${bc.competitorId}`}
+                        disabled={busyAction === `bc-${bc.competitorId}`}
                         onClick={() => void handleGenerateBattlecard(bc.competitorId)}
-                        className="rounded-[6px] border border-[#E5E2DC] bg-[#FFFFFF] px-2.5 py-1 text-[11px] font-medium text-[#111110] hover:bg-[#FAFAF7]"
+                        className="rounded-[6px] border border-[#E5E2DC] bg-[#FFFFFF] px-2.5 py-1 text-[11px] font-medium text-[#111110] hover:bg-[#FAFAF7] disabled:opacity-45"
                       >
-                        Refresh
+                        {busyAction === `bc-${bc.competitorId}` ? "Refreshing..." : "Refresh"}
                       </button>
                       <button
                         type="button"
-                        disabled={!authenticated || busyAction === `adopt-${bc.id}`}
+                        disabled={busyAction === `adopt-${bc.id}`}
                         onClick={() => void handleRecordAdoption(bc)}
-                        className="rounded-[6px] border border-[#BBF7D0] bg-[#F0FDF4] px-2.5 py-1 text-[11px] font-medium text-[#166534] hover:bg-[#DCFCE7] transition"
+                        className="rounded-[6px] border border-[#BBF7D0] bg-[#F0FDF4] px-2.5 py-1 text-[11px] font-medium text-[#166534] hover:bg-[#DCFCE7] disabled:opacity-45 transition"
                       >
                         Used in Deal ({bc.adoptionCount})
                       </button>

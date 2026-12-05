@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { resolvePrincipal } from "@/lib/platform/auth";
+import { assertRole, resolvePrincipal } from "@/lib/platform/auth";
 import { listOutcomesForOrg } from "@/lib/platform/outcomes";
 import type { MetricBasis } from "@/lib/platform/types";
 import {
@@ -31,6 +31,16 @@ export async function GET(req: NextRequest) {
 
 export async function POST(req: NextRequest) {
   const principal = await resolvePrincipal(req);
+  if (principal.authenticated) {
+    try {
+      assertRole(principal, "analyst");
+    } catch (err) {
+      return NextResponse.json(
+        { error: err instanceof Error ? err.message : "Forbidden" },
+        { status: 403 }
+      );
+    }
+  }
 
   let body: {
     kind?: "experiment" | "decision";
@@ -69,11 +79,18 @@ export async function POST(req: NextRequest) {
 
   try {
     if (body.kind === "decision") {
+      const title = body.title?.trim() || "";
+      const decision = body.decision?.trim() || "";
+      const rationale =
+        body.rationale?.trim() ||
+        (decision
+          ? `Logged in Decision Journal: ${decision.slice(0, 140)}`
+          : "");
       const entry = await createDecisionJournalEntry(principal, {
-        title: body.title || "",
+        title,
         competitor: body.competitor,
-        decision: body.decision || "",
-        rationale: body.rationale || "",
+        decision,
+        rationale,
         alternativesConsidered: body.alternativesConsidered,
         evidenceIds: body.evidenceIds,
         experimentId: body.experimentId,
@@ -83,15 +100,27 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ orgId: principal.orgId, decision: entry }, { status: 201 });
     }
 
+    const title = body.title?.trim() || "";
+    const hypothesis =
+      body.hypothesis?.trim() ||
+      (title
+        ? `Counter-move experiment "${title}" will improve competitive conversion without eroding list-price margins.`
+        : "");
+    const targetMetric =
+      body.targetMetric?.trim() ||
+      "Competitive Win Rate & Retention Lift (+10% over 30d)";
+    const baselineValue =
+      body.baselineValue?.trim() || "Current 30-day baseline";
+
     const experiment = await createStrategicExperiment(principal, {
-      title: body.title || "",
-      hypothesis: body.hypothesis || "",
+      title,
+      hypothesis,
       rivalMoveRef: body.rivalMoveRef || "",
       competitor: body.competitor,
       owner: body.owner,
       status: body.status,
-      targetMetric: body.targetMetric || "",
-      baselineValue: body.baselineValue || "",
+      targetMetric,
+      baselineValue,
       metricBasis: body.metricBasis,
       causalDesign: body.causalDesign,
       confounders: body.confounders,
@@ -116,6 +145,16 @@ export async function POST(req: NextRequest) {
 
 export async function PATCH(req: NextRequest) {
   const principal = await resolvePrincipal(req);
+  if (principal.authenticated) {
+    try {
+      assertRole(principal, "analyst");
+    } catch (err) {
+      return NextResponse.json(
+        { error: err instanceof Error ? err.message : "Forbidden" },
+        { status: 403 }
+      );
+    }
+  }
 
   let body: {
     kind?: "experiment" | "decision";

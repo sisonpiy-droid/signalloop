@@ -1,12 +1,15 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { APP_PLATFORM_CONFIG } from '@/lib/platform/appConfig';
-import { resolvePrincipal } from '@/lib/platform/auth';
+import { assertRole, resolvePrincipal } from '@/lib/platform/auth';
 import {
   buildMonthlyImpactReportMarkdown,
   listOutcomesForOrg,
   recordOutcomeAndFeedback,
 } from '@/lib/platform/outcomes';
 import type { MetricBasis } from '@/lib/platform/types';
+
+export const runtime = 'nodejs';
+export const dynamic = 'force-dynamic';
 
 export async function GET(req: NextRequest) {
   const principal = await resolvePrincipal(req);
@@ -32,6 +35,16 @@ export async function GET(req: NextRequest) {
 
 export async function POST(req: NextRequest) {
   const principal = await resolvePrincipal(req);
+  if (principal.authenticated) {
+    try {
+      assertRole(principal, 'analyst');
+    } catch (err) {
+      return NextResponse.json(
+        { error: err instanceof Error ? err.message : 'Forbidden' },
+        { status: 403 }
+      );
+    }
+  }
   let body: {
     runId?: string;
     entityId?: string;
@@ -39,8 +52,8 @@ export async function POST(req: NextRequest) {
     metricBasis?: MetricBasis;
     recommendationAccepted?: boolean;
     reworkRequired?: boolean;
-    baselineMinutes?: number;
-    actualMinutes?: number;
+    baselineMinutes?: number | string;
+    actualMinutes?: number | string;
     expectedOutcome?: string;
     actualOutcome?: string;
     userCorrection?: string;
@@ -52,6 +65,12 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: 'Invalid JSON request body.' }, { status: 400 });
   }
 
+  const parseOptMinutes = (v: number | string | undefined): number | undefined => {
+    if (v === undefined || v === null || v === '') return undefined;
+    const n = Number(v);
+    return Number.isFinite(n) && n >= 0 ? n : undefined;
+  };
+
   try {
     const outcome = await recordOutcomeAndFeedback(principal, {
       runId: body.runId,
@@ -60,10 +79,10 @@ export async function POST(req: NextRequest) {
       metricBasis: body.metricBasis || 'user_reported',
       recommendationAccepted: body.recommendationAccepted,
       reworkRequired: body.reworkRequired,
-      baselineMinutes: body.baselineMinutes,
-      actualMinutes: body.actualMinutes,
-      expectedOutcome: body.expectedOutcome || '',
-      actualOutcome: body.actualOutcome || '',
+      baselineMinutes: parseOptMinutes(body.baselineMinutes),
+      actualMinutes: parseOptMinutes(body.actualMinutes),
+      expectedOutcome: body.expectedOutcome?.trim() || 'Workflow outcome logged',
+      actualOutcome: body.actualOutcome?.trim() || body.expectedOutcome?.trim() || 'Observed outcome recorded',
       userCorrection: body.userCorrection,
       suggestedImprovement: body.suggestedImprovement,
     });

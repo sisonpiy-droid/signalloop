@@ -111,13 +111,13 @@ export function StrategyOpsStudio({
   const primaryScenarioRival =
     result.headlinePattern.competitorsInvolved[0] ||
     result.materialSignals[0]?.competitor ||
-    "VelocityGrid";
+    "";
 
   // Win-Loss State
   const [winLossRecords, setWinLossRecords] = useState<WinLossRecord[]>([]);
   const [analysis, setAnalysis] = useState<WinLossCorrelationReport | null>(null);
   const [showWinLossForm, setShowWinLossForm] = useState(uxLayer !== "executive");
-  const [ingestMode, setIngestMode] = useState<"structured" | "raw">("structured");
+  const [ingestMode, setIngestMode] = useState<"structured" | "raw" | "csv">("structured");
   const [wlAccount, setWlAccount] = useState("");
   const [wlCompetitor, setWlCompetitor] = useState(primaryScenarioRival);
   const [wlOutcome, setWlOutcome] = useState<DealOutcome>("lost");
@@ -127,6 +127,7 @@ export function StrategyOpsStudio({
   const [wlNote, setWlNote] = useState("");
   const [wlSourceRef, setWlSourceRef] = useState("CRM Deal Debrief");
   const [rawNotesText, setRawNotesText] = useState("");
+  const [csvText, setCsvText] = useState("");
   const [submittingWl, setSubmittingWl] = useState(false);
 
   // Interactive SVG Chart & 1-Click Experiment Conversion State
@@ -272,26 +273,34 @@ export function StrategyOpsStudio({
     setSubmittingWl(true);
     try {
       const payload =
-        ingestMode === "raw"
+        ingestMode === "csv"
           ? {
-              action: "ingest_batch",
-              rawNotesText,
+              action: "ingest_csv",
+              csvText,
               defaultCompetitor: wlCompetitor,
               defaultSegment: wlSegment,
               rivalSignals: activeRivalSignals,
             }
-          : {
-              action: "ingest",
-              accountName: wlAccount || "Enterprise Prospect",
-              competitor: wlCompetitor,
-              outcome: wlOutcome,
-              dealValueUsd: Number(wlValue) || 0,
-              segment: wlSegment,
-              driverCategory: wlDriver,
-              rawNote: wlNote,
-              sourceRef: wlSourceRef,
-              rivalSignals: activeRivalSignals,
-            };
+          : ingestMode === "raw"
+            ? {
+                action: "ingest_batch",
+                rawNotesText,
+                defaultCompetitor: wlCompetitor,
+                defaultSegment: wlSegment,
+                rivalSignals: activeRivalSignals,
+              }
+            : {
+                action: "ingest",
+                accountName: wlAccount || "Enterprise Prospect",
+                competitor: wlCompetitor,
+                outcome: wlOutcome,
+                dealValueUsd: Number(wlValue) || 0,
+                segment: wlSegment,
+                driverCategory: wlDriver,
+                rawNote: wlNote,
+                sourceRef: wlSourceRef,
+                rivalSignals: activeRivalSignals,
+              };
 
       const res = await fetch("/api/winloss", {
         method: "POST",
@@ -305,7 +314,12 @@ export function StrategyOpsStudio({
       }
       setWinLossRecords(data.records ?? []);
       setAnalysis(data.analysis ?? null);
-      if (ingestMode === "raw") {
+      if (ingestMode === "csv") {
+        setCsvText("");
+        flash(
+          `Imported ${data.ingestedCount} CSV/Gong win-loss row(s), created ${data.evidenceIds?.length ?? 0} EvidenceRecord(s), and updated entity memory.`
+        );
+      } else if (ingestMode === "raw") {
         setRawNotesText("");
         flash(
           `Ingested ${data.ingestedCount} win-loss record(s), created ${data.evidenceIds?.length ?? 0} EvidenceRecord(s), and updated entity memory.`
@@ -317,6 +331,8 @@ export function StrategyOpsStudio({
           `Persisted win-loss record (${data.record?.id}) with traceable evidence ${data.evidence?.id}.`
         );
       }
+    } catch {
+      flash("Network error reaching /api/winloss. Please retry.", "err");
     } finally {
       setSubmittingWl(false);
     }
@@ -345,6 +361,8 @@ export function StrategyOpsStudio({
         return;
       }
       setClaimResult(data.evaluation);
+    } catch {
+      flash("Network error validating strategic claim.", "err");
     } finally {
       setCheckingClaim(false);
     }
@@ -385,6 +403,8 @@ export function StrategyOpsStudio({
       setExpBaseline("");
       setShowExpForm(false);
       flash(`Created Strategic Experiment "${data.experiment.title}" (status: proposed).`);
+    } catch {
+      flash("Network error reaching /api/experiments.", "err");
     } finally {
       setSubmittingExp(false);
     }
@@ -411,6 +431,8 @@ export function StrategyOpsStudio({
       );
       if (data.outcomeSummary) setOutcomeSummary(data.outcomeSummary);
       flash(`Experiment transitioned to ${status.toUpperCase()}.`);
+    } catch {
+      flash("Network error updating experiment status.", "err");
     } finally {
       setUpdatingExpId(null);
     }
@@ -448,6 +470,8 @@ export function StrategyOpsStudio({
       flash(
         `Outcome logged to Loop E (${data.outcomeRecord?.id ?? "persisted"}) & lessons written to Org Memory.`
       );
+    } catch {
+      flash("Network error logging experiment evaluation.", "err");
     } finally {
       setUpdatingExpId(null);
     }
@@ -485,6 +509,8 @@ export function StrategyOpsStudio({
       setDecAlts("");
       setShowDecForm(false);
       flash("Decision Journal entry persisted & indexed in procedural memory.");
+    } catch {
+      flash("Network error logging decision entry.", "err");
     } finally {
       setSubmittingDec(false);
     }
@@ -524,6 +550,8 @@ export function StrategyOpsStudio({
       setSnapUrl("");
       setSnapComp("");
       await loadAll();
+    } catch {
+      flash("Network error reaching /api/snapshot.", "err");
     } finally {
       setCapturingSnap(false);
     }
@@ -1594,9 +1622,34 @@ export function StrategyOpsStudio({
                 })}
               </div>
             ) : (
-              <div className="rounded-[6px] border border-dashed border-[#E5E2DC] bg-[#FFFFFF] p-6 text-center text-xs text-[#57534E]">
-                No win-loss records in this organisation yet. Ingest CRM deal notes below to start
-                correlating competitor moves against revenue reality.
+              <div className="rounded-[6px] border border-dashed border-[#E5E2DC] bg-[#FFFFFF] p-6 text-center space-y-3 text-xs text-[#57534E]">
+                <p>
+                  No win-loss records in this organisation yet. Log a CRM deal debrief or import CSV/Gong notes to
+                  correlate competitor moves against revenue reality.
+                </p>
+                <div className="flex flex-wrap items-center justify-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setIngestMode("structured");
+                      setShowWinLossForm(true);
+                    }}
+                    className="inline-flex items-center gap-1.5 rounded-[6px] bg-[#C2410C] px-3.5 py-1.5 text-xs font-medium text-[#FFFFFF] hover:bg-[#9A3412] transition"
+                  >
+                    <Plus className="h-3.5 w-3.5" />
+                    Log First Win-Loss Deal
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setIngestMode("csv");
+                      setShowWinLossForm(true);
+                    }}
+                    className="inline-flex items-center gap-1.5 rounded-[6px] border border-[#E5E2DC] bg-[#FFFFFF] px-3.5 py-1.5 text-xs font-medium text-[#111110] hover:bg-[#F3F2EE] transition"
+                  >
+                    Import CSV / Gong Notes
+                  </button>
+                </div>
               </div>
             )}
           </section>
@@ -1785,10 +1838,49 @@ export function StrategyOpsStudio({
                   >
                     Raw Batch Paste
                   </button>
+                  <button
+                    type="button"
+                    onClick={() => setIngestMode("csv")}
+                    className={`rounded-[4px] px-2.5 py-1 font-medium transition ${
+                      ingestMode === "csv"
+                        ? "bg-[#FFFFFF] text-[#111110] shadow-[0_1px_2px_rgba(17,17,16,0.06)]"
+                        : "text-[#57534E] hover:text-[#111110]"
+                    }`}
+                  >
+                    CSV / Gong
+                  </button>
                 </div>
               </div>
 
-              {ingestMode === "structured" ? (
+              {ingestMode === "csv" ? (
+                <div className="space-y-3">
+                  <textarea
+                    rows={5}
+                    value={csvText}
+                    onChange={(e) => setCsvText(e.target.value)}
+                    placeholder={`account,competitor,outcome,deal_value,segment,driver,note\nAcme Corp,ApexCloud,lost,65000,Enterprise,pricing,Lost on bundled enterprise seat tier\nNorthstar Labs,ApexCloud,won,48000,Mid-Market,reliability,Won on 99.95% SLA and faster onboarding`}
+                    className={`font-mono ${inputCls}`}
+                    required
+                  />
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <span className="font-mono text-[10px] text-[#57534E]">
+                      Header columns auto-mapped (account, competitor, outcome, deal_value, driver, note)
+                    </span>
+                    <button
+                      type="submit"
+                      disabled={submittingWl}
+                      className="inline-flex items-center gap-1.5 rounded-[6px] bg-[#C2410C] px-4 py-2 text-xs font-medium text-[#FFFFFF] hover:bg-[#9A3412] transition"
+                    >
+                      {submittingWl ? (
+                        <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                      ) : (
+                        <Plus className="h-3.5 w-3.5" />
+                      )}
+                      Import CSV / Gong Rows
+                    </button>
+                  </div>
+                </div>
+              ) : ingestMode === "structured" ? (
                 <>
                   <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-3">
                     <div className="lg:col-span-2">
@@ -2154,26 +2246,24 @@ export function StrategyOpsStudio({
                 </div>
                 <div>
                   <label className="block font-mono text-[10px] uppercase text-[#57534E] mb-1">
-                    Target Metric
+                    Target Metric (optional)
                   </label>
                   <input
                     value={expTargetMetric}
                     onChange={(e) => setExpTargetMetric(e.target.value)}
-                    placeholder="e.g. >= 70% bake-off win rate"
+                    placeholder="Default: Competitive Win Rate Lift (+10%)"
                     className={inputCls}
-                    required
                   />
                 </div>
                 <div>
                   <label className="block font-mono text-[10px] uppercase text-[#57534E] mb-1">
-                    Baseline Value
+                    Baseline Value (optional)
                   </label>
                   <input
                     value={expBaseline}
                     onChange={(e) => setExpBaseline(e.target.value)}
-                    placeholder="e.g. 58% win rate"
+                    placeholder="Default: Current 30-day baseline"
                     className={inputCls}
-                    required
                   />
                 </div>
               </div>
@@ -2324,8 +2414,16 @@ export function StrategyOpsStudio({
           {/* Experiment Cards */}
           <div className="space-y-3">
             {experiments.length === 0 ? (
-              <div className="rounded-[6px] border border-dashed border-[#E5E2DC] bg-[#FFFFFF] p-6 text-center text-xs text-[#57534E]">
-                No strategic experiments tracked for this organisation yet.
+              <div className="rounded-[6px] border border-dashed border-[#E5E2DC] bg-[#FFFFFF] p-6 text-center space-y-3 text-xs text-[#57534E]">
+                <p>No strategic experiments tracked for this organisation yet.</p>
+                <button
+                  type="button"
+                  onClick={() => setShowExpForm(true)}
+                  className="inline-flex items-center gap-1.5 rounded-[6px] bg-[#C2410C] px-3.5 py-1.5 text-xs font-medium text-[#FFFFFF] hover:bg-[#9A3412] transition"
+                >
+                  <Plus className="h-3.5 w-3.5" />
+                  Propose First Experiment
+                </button>
               </div>
             ) : (
               experiments.map((exp) => {
@@ -2615,8 +2713,16 @@ export function StrategyOpsStudio({
             </div>
             <div className="divide-y divide-[#EDEAE4]">
               {decisionJournal.length === 0 ? (
-                <div className="p-6 text-center text-xs text-[#78716C]">
-                  No decisions logged yet.
+                <div className="p-6 text-center space-y-3 text-xs text-[#78716C]">
+                  <p>No decisions logged yet.</p>
+                  <button
+                    type="button"
+                    onClick={() => setShowDecForm(true)}
+                    className="inline-flex items-center gap-1.5 rounded-[6px] border border-[#E5E2DC] bg-[#FFFFFF] px-3.5 py-1.5 text-xs font-medium text-[#111110] hover:bg-[#F3F2EE] transition"
+                  >
+                    <BookMarked className="h-3.5 w-3.5 text-[#57534E]" />
+                    Log First Decision
+                  </button>
                 </div>
               ) : (
                 decisionJournal.map((dec) => (

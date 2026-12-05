@@ -1,4 +1,11 @@
 import {
+  GEMINI_DIRECT_MODELS,
+  callGeminiDirect,
+  getGeminiDirectApiKeys,
+  isGeminiDirectConfigured,
+  normalizeGeminiDirectModelId,
+} from "../platform/geminiDirect";
+import {
   VERIFIED_GOOGLE_MODELS,
   callGoogleViaOpenRouter,
   getOpenRouterApiKey,
@@ -27,10 +34,10 @@ export interface LLMDebateAttempt {
 export const LOCAL_ENGINE_LABEL = "Local Quantitative Engine (V3)";
 
 interface ResolvedProvider {
-  provider: "gemini" | "openai" | "anthropic";
+  provider: "gemini_direct" | "openrouter";
   apiKey: string;
   model: string;
-  baseUrl?: string;
+  secondaryOpenRouterKey?: string;
 }
 
 export function resolveLLMProvider(llmConfig?: LLMConfig): ResolvedProvider | null {
@@ -41,21 +48,43 @@ export function resolveLLMProvider(llmConfig?: LLMConfig): ResolvedProvider | nu
     return null;
   }
 
-  const key = llmConfig?.apiKey?.trim() || getOpenRouterApiKey();
-  if (!key) return null;
+  const explicitKey = llmConfig?.apiKey?.trim() || "";
+  const isExplicitOpenRouter = explicitKey.startsWith("sk-or-");
+  const directKeys = getGeminiDirectApiKeys(isExplicitOpenRouter ? undefined : explicitKey);
+  const openRouterKey = getOpenRouterApiKey(isExplicitOpenRouter ? explicitKey : undefined);
 
-  let model: string = VERIFIED_GOOGLE_MODELS.reasoning;
-  try {
-    model = normalizeGoogleModelId(llmConfig?.model, "reasoning");
-  } catch {
-    model = VERIFIED_GOOGLE_MODELS.default;
+  // Primary: Google AI Studio Direct (multi-key failover)
+  if (directKeys.length > 0 && !isExplicitOpenRouter) {
+    let model: string = GEMINI_DIRECT_MODELS.reasoning;
+    try {
+      model = normalizeGeminiDirectModelId(llmConfig?.model, "reasoning");
+    } catch {
+      model = GEMINI_DIRECT_MODELS.default;
+    }
+    return {
+      provider: "gemini_direct",
+      apiKey: directKeys[0],
+      model,
+      secondaryOpenRouterKey: openRouterKey || undefined,
+    };
   }
 
-  return {
-    provider: "gemini",
-    apiKey: key,
-    model,
-  };
+  // Secondary: OpenRouter Google-Only
+  if (openRouterKey) {
+    let model: string = VERIFIED_GOOGLE_MODELS.reasoning;
+    try {
+      model = normalizeGoogleModelId(llmConfig?.model, "reasoning");
+    } catch {
+      model = VERIFIED_GOOGLE_MODELS.default;
+    }
+    return {
+      provider: "openrouter",
+      apiKey: openRouterKey,
+      model,
+    };
+  }
+
+  return null;
 }
 
 function extractJsonObject(raw: string): Record<string, unknown> | null {
@@ -264,15 +293,60 @@ export async function testModelConnectivity(llmConfig?: LLMConfig): Promise<{
     return {
       ok: false,
       provider: providerChoice,
-      model: llmConfig?.model || VERIFIED_GOOGLE_MODELS.default,
+      model: llmConfig?.model || GEMINI_DIRECT_MODELS.default,
       latencyMs: Math.max(1, Math.round(performance.now() - startedAt)),
-      message: "OPENROUTER_API_KEY is not configured. Add an OpenRouter key or use Local Quantitative Engine.",
+      message:
+        "Neither GEMINI_API_KEY (Google AI Studio) nor OPENROUTER_API_KEY is configured. Add a key or use Local Quantitative Engine.",
     };
   }
 
+  if (resolved.provider === "gemini_direct") {
+    const directProbe = await callGeminiDirect({
+      apiKey: llmConfig?.apiKey?.trim() || undefined,
+      model: resolved.model,
+      tier: "default",
+      userPrompt: "Respond with OK.",
+      maxTokens: 16,
+      temperature: 0,
+      timeoutMs: 8000,
+    });
+
+    if (directProbe.ok) {
+      return {
+        ok: true,
+        provider: "google-ai-studio-direct",
+        model: directProbe.modelUsed,
+        latencyMs: directProbe.latencyMs,
+        message: `Connected to Google AI Studio Direct (${directProbe.modelUsed}) in ${directProbe.latencyMs}ms.`,
+      };
+    }
+
+    if (!resolved.secondaryOpenRouterKey) {
+      return {
+        ok: false,
+        provider: "google-ai-studio-direct",
+        model: resolved.model,
+        latencyMs: directProbe.latencyMs,
+        message: directProbe.error || "Google AI Studio connectivity check failed.",
+      };
+    }
+  }
+
+  const orKey =
+    resolved.provider === "openrouter"
+      ? resolved.apiKey
+      : resolved.secondaryOpenRouterKey;
+  const orModel = (() => {
+    try {
+      return normalizeGoogleModelId(llmConfig?.model, "default");
+    } catch {
+      return VERIFIED_GOOGLE_MODELS.default;
+    }
+  })();
+
   const probe = await callGoogleViaOpenRouter({
-    apiKey: resolved.apiKey,
-    model: resolved.model,
+    apiKey: orKey,
+    model: orModel,
     userPrompt: "Respond with OK.",
     maxTokens: 12,
     temperature: 0,
@@ -283,7 +357,7 @@ export async function testModelConnectivity(llmConfig?: LLMConfig): Promise<{
     return {
       ok: false,
       provider: "openrouter",
-      model: resolved.model,
+      model: orModel,
       latencyMs: probe.latencyMs,
       message: probe.error || "OpenRouter Google check failed.",
     };
@@ -322,54 +396,115 @@ export async function attemptLiveLLMDebate(
     headlinePattern,
     customDirectives
   );
-  const call = await callGoogleViaOpenRouter({
-    apiKey: resolved.apiKey,
-    model: resolved.model,
-    tier: "reasoning",
-    systemPrompt:
-      "You are SignalLoop's quantitative 3-agent strategic war-gaming synthesizer. Return strictly valid JSON with no markdown fences.",
-    userPrompt: prompt,
-    temperature: 0.3,
-    maxTokens: 2400,
-    jsonMode: true,
-    timeoutMs: 16_000,
-  });
+  const sysPrompt =
+    "You are SignalLoop's quantitative 3-agent strategic war-gaming synthesizer. Return strictly valid JSON with no markdown fences.";
 
-  if (!call.ok || !call.text) {
-    return {
-      usedLive: false,
-      providerUsed: LOCAL_ENGINE_LABEL,
-      fallbackReason: call.error || mapHttpError(call.httpStatus ?? 503, "OpenRouter Google"),
-    };
+  let lastError: string | undefined;
+
+  // Primary: Google AI Studio Direct (multi-key failover)
+  if (resolved.provider === "gemini_direct" || isGeminiDirectConfigured()) {
+    const directCall = await callGeminiDirect({
+      apiKey:
+        llmConfig?.apiKey?.trim() && !llmConfig.apiKey.trim().startsWith("sk-or-")
+          ? llmConfig.apiKey.trim()
+          : undefined,
+      model: resolved.provider === "gemini_direct" ? resolved.model : GEMINI_DIRECT_MODELS.reasoning,
+      tier: "reasoning",
+      systemPrompt: sysPrompt,
+      userPrompt: prompt,
+      temperature: 0.3,
+      maxTokens: 2400,
+      jsonMode: true,
+      timeoutMs: 16_000,
+    });
+
+    if (directCall.ok && directCall.text) {
+      const parsed = extractJsonObject(directCall.text);
+      if (parsed) {
+        const merged = mergeWithBaseline(
+          parsed,
+          baseline,
+          materialSignals,
+          headlinePattern,
+          constraints
+        );
+        if (merged) {
+          return {
+            usedLive: true,
+            providerUsed: `Google AI Studio (${directCall.modelUsed})`,
+            debate: merged,
+          };
+        }
+        lastError = "Google AI Studio debate missed required round fields; falling back.";
+      } else {
+        lastError = "Google AI Studio response failed JSON schema validation; falling back.";
+      }
+    } else {
+      lastError =
+        directCall.error ||
+        mapHttpError(directCall.httpStatus ?? 503, "Google AI Studio");
+    }
   }
 
-  const parsed = extractJsonObject(call.text);
-  if (!parsed) {
-    return {
-      usedLive: false,
-      providerUsed: LOCAL_ENGINE_LABEL,
-      fallbackReason: "Live OpenRouter Google response failed JSON schema validation; routed to Local Quantitative Engine.",
-    };
-  }
+  // Secondary: OpenRouter Google-Only
+  const orKey =
+    resolved.provider === "openrouter"
+      ? resolved.apiKey
+      : resolved.secondaryOpenRouterKey || getOpenRouterApiKey();
+  if (orKey) {
+    const orModel = (() => {
+      try {
+        return normalizeGoogleModelId(llmConfig?.model, "reasoning");
+      } catch {
+        return VERIFIED_GOOGLE_MODELS.reasoning;
+      }
+    })();
 
-  const merged = mergeWithBaseline(
-    parsed,
-    baseline,
-    materialSignals,
-    headlinePattern,
-    constraints
-  );
-  if (!merged) {
-    return {
-      usedLive: false,
-      providerUsed: LOCAL_ENGINE_LABEL,
-      fallbackReason: "Live OpenRouter Google debate missed required round fields; routed to Local Quantitative Engine.",
-    };
+    const call = await callGoogleViaOpenRouter({
+      apiKey: orKey,
+      model: orModel,
+      tier: "reasoning",
+      systemPrompt: sysPrompt,
+      userPrompt: prompt,
+      temperature: 0.3,
+      maxTokens: 2400,
+      jsonMode: true,
+      timeoutMs: 16_000,
+    });
+
+    if (call.ok && call.text) {
+      const parsed = extractJsonObject(call.text);
+      if (parsed) {
+        const merged = mergeWithBaseline(
+          parsed,
+          baseline,
+          materialSignals,
+          headlinePattern,
+          constraints
+        );
+        if (merged) {
+          return {
+            usedLive: true,
+            providerUsed: `OpenRouter Google (${call.modelUsed})`,
+            debate: merged,
+          };
+        }
+        lastError =
+          "Live OpenRouter Google debate missed required round fields; routed to Local Quantitative Engine.";
+      } else {
+        lastError =
+          "Live OpenRouter Google response failed JSON schema validation; routed to Local Quantitative Engine.";
+      }
+    } else {
+      lastError =
+        call.error || mapHttpError(call.httpStatus ?? 503, "OpenRouter Google");
+    }
   }
 
   return {
-    usedLive: true,
-    providerUsed: `OpenRouter Google (${call.modelUsed})`,
-    debate: merged,
+    usedLive: false,
+    providerUsed: LOCAL_ENGINE_LABEL,
+    fallbackReason:
+      lastError || "Live Google AI providers unavailable; routed to Local Quantitative Engine.",
   };
 }

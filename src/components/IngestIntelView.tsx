@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { ArrowRight, FileInput, Layers, Loader2, Sparkles } from "lucide-react";
+import { ArrowRight, FileInput, Layers, Loader2 } from "lucide-react";
 import { structureRawIntelText } from "@/lib/agent/intel-parser";
 import type { CompetitorSnapshotItem, SignalCategory } from "@/lib/agent/types";
 
@@ -136,7 +136,7 @@ export function IngestIntelView({
             onClick={() => applyTemplate(tpl)}
             className="inline-flex items-center gap-1.5 rounded-[6px] border border-[#E5E2DC] bg-[#FFFFFF] px-2.5 py-1 text-xs text-[#111110] hover:border-[#111110] hover:bg-[#FAFAF7] transition"
           >
-            <Sparkles className="h-3 w-3 text-[#C2410C]" />
+            <FileInput className="h-3 w-3 text-[#C2410C]" />
             {tpl.label}
           </button>
         ))}

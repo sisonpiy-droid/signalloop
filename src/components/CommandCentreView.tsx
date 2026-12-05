@@ -10,6 +10,7 @@ import {
   CheckCircle2,
   Clock,
   Copy,
+  Download,
   ExternalLink,
   FileText,
   Globe,
@@ -18,10 +19,10 @@ import {
   Play,
   Plus,
   Radar,
+  Radio,
   RefreshCw,
   ShieldAlert,
   ShieldCheck,
-  Sparkles,
   Swords,
   Trash2,
   UserPlus,
@@ -39,6 +40,7 @@ import type { MonitoredSourceType, SourceHealthStatus } from "@/lib/agent/layere
 import { SOURCE_COVERAGE_CATALOG } from "@/lib/agent/presets";
 import type { CompanyConstraints, CompanyStage, CompetitorSnapshotItem, PriorityKPI } from "@/lib/agent/types";
 import { BusinessImpactCard } from "./BusinessImpactCard";
+import { SignalLoopVisualsV5, downloadBattlecardMarkdown } from "./SignalLoopVisualsV5";
 import { openEvidenceInspector } from "./platform/AscensionPlatformDock";
 
 export type CommandCentreSection = "overview" | "competitors" | "battlecards";
@@ -400,8 +402,10 @@ export function CommandCentreView({
     competitorId?: string;
     sourceId?: string;
     runControlLoop?: boolean;
+    includeExa?: boolean;
+    action?: "poll" | "live_exa_intel" | "poll_and_exa";
   }) => {
-    const key = params?.sourceId || params?.competitorId || "all";
+    const key = params?.sourceId || params?.competitorId || (params?.includeExa ? "live-all" : "all");
     setBusyAction(`poll-${key}`);
     setNotice(null);
     try {
@@ -409,8 +413,10 @@ export function CommandCentreView({
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
+          action: params?.action ?? (params?.includeExa ? "poll_and_exa" : "poll"),
           competitorId: params?.competitorId,
           sourceId: params?.sourceId,
+          includeExa: params?.includeExa ?? false,
           runControlLoop: params?.runControlLoop ?? false,
           autoRefreshBattlecards: true,
         }),
@@ -420,6 +426,7 @@ export function CommandCentreView({
         materialChangesCount?: number;
         blockedCount?: number;
         mode?: string;
+        exaIntel?: { exaConfigured?: boolean; totalFindings?: number; evidenceCreated?: number; message?: string };
         run?: { id: string; state: string };
         error?: string;
       };
@@ -429,6 +436,14 @@ export function CommandCentreView({
         setNotice({
           ok: true,
           text: `Executed V3 Control-Plane Loop (${out.run.id}) -> state: ${out.run.state}. Inspect Control Plane dock for step trace & approval.`,
+        });
+      } else if (out.mode === "firecrawl_and_exa_poll" || out.mode === "live_exa_intel") {
+        const exaPart = out.exaIntel?.exaConfigured
+          ? ` Exa: ${out.exaIntel.totalFindings ?? 0} verified source(s).`
+          : " Exa: unconfigured (zero fabricated intel).";
+        setNotice({
+          ok: true,
+          text: `Live Poll (Firecrawl + Exa) finished: ${out.polledCount ?? 0} source(s) polled, ${out.materialChangesCount ?? 0} material diff(s), ${out.blockedCount ?? 0} WAF/CAPTCHA.${exaPart}`,
         });
       } else {
         setNotice({
@@ -667,19 +682,34 @@ export function CommandCentreView({
                 </button>
                 <button
                   type="button"
-                  disabled={busyAction === "poll-all" || !onboarding.hasSources}
-                  onClick={() => void handlePoll()}
-                  title={!onboarding.hasSources ? "Add a competitor monitoring URL first" : "Poll all enabled sources live"}
+                  disabled={busyAction === "poll-live-all" || (!onboarding.hasSources && competitors.length === 0)}
+                  onClick={() => void handlePoll({ includeExa: true })}
+                  title={
+                    !onboarding.hasSources && competitors.length === 0
+                      ? "Add a competitor first"
+                      : "Poll monitored URLs via SSRF-guarded Firecrawl + pull live Exa neural search intel"
+                  }
                   className="inline-flex items-center gap-1.5 rounded-[6px] border border-[#E5E2DC] bg-[#FFFFFF] px-3.5 py-2 text-xs font-medium text-[#111110] hover:bg-[#F3F2EE] disabled:opacity-45 transition"
                 >
-                  {busyAction === "poll-all" ? (
+                  {busyAction === "poll-live-all" ? (
                     <Loader2 className="h-3.5 w-3.5 animate-spin text-[#C2410C]" />
                   ) : (
-                    <Play className="h-3.5 w-3.5 text-[#C2410C]" />
+                    <Radio className="h-3.5 w-3.5 text-[#C2410C]" />
                   )}
-                  Run Live Poll
+                  Poll Live (Firecrawl + Exa)
                 </button>
               </div>
+            </div>
+            <div className="mt-3 flex flex-wrap items-center gap-2 font-mono text-[10px] text-[#78716C]">
+              <span className="rounded-[4px] border border-[#E5E2DC] bg-[#FFFFFF] px-2 py-0.5 text-[#57534E]">
+                FIRECRAWL SSRF SCRAPER
+              </span>
+              <span className="rounded-[4px] border border-[#E5E2DC] bg-[#FFFFFF] px-2 py-0.5 text-[#57534E]">
+                EXA NEURAL SEARCH
+              </span>
+              <span className="rounded-[4px] border border-[#E5E2DC] bg-[#FFFFFF] px-2 py-0.5 text-[#57534E]">
+                GOOGLE AI STUDIO DIRECT
+              </span>
             </div>
           </section>
 
@@ -1196,6 +1226,14 @@ export function CommandCentreView({
                 )}
               </section>
 
+              {/* Interactive Competitive Visualizations (Zero Fake Data) */}
+              <SignalLoopVisualsV5
+                competitors={competitors}
+                timeline={timeline}
+                tenantRefreshKey={tenantRefreshKey}
+                compact
+              />
+
               {/* Honest Measured Business Impact Card */}
               <BusinessImpactCard
                 avgDetectionLatencyMs={data?.avgDetectionLatencyMs ?? null}
@@ -1477,8 +1515,18 @@ export function CommandCentreView({
                         className="inline-flex items-center gap-1 rounded-[6px] border border-[#E5E2DC] bg-[#FFFFFF] px-2.5 py-1.5 text-xs font-medium text-[#111110] hover:border-[#111110] disabled:opacity-45 transition"
                         title="Runs 5-step V3 Control-Plane Loop (Observe -> Diff -> Investigate -> Battlecard -> Approval-Gated Outcome)"
                       >
-                        <Sparkles className="h-3.5 w-3.5 text-[#C2410C]" />
+                        <Activity className="h-3.5 w-3.5 text-[#C2410C]" />
                         Run V3 Agent Loop
+                      </button>
+                      <button
+                        type="button"
+                        disabled={busyAction === `poll-${comp.id}`}
+                        onClick={() => void handlePoll({ competitorId: comp.id, includeExa: true })}
+                        className="inline-flex items-center gap-1 rounded-[6px] border border-[#E5E2DC] bg-[#FFFFFF] px-2.5 py-1.5 text-xs font-medium text-[#111110] hover:border-[#111110] disabled:opacity-45 transition"
+                        title="Poll sources via Firecrawl + fetch live Exa intel & synthesize Gemini 3.5 Flash battlecard"
+                      >
+                        <Radio className="h-3.5 w-3.5 text-[#C2410C]" />
+                        Firecrawl + Exa
                       </button>
                       <button
                         type="button"
@@ -1751,7 +1799,7 @@ export function CommandCentreView({
               {busyAction === "bc-all" ? (
                 <Loader2 className="h-3.5 w-3.5 animate-spin" />
               ) : (
-                <Sparkles className="h-3.5 w-3.5" />
+                <RefreshCw className="h-3.5 w-3.5" />
               )}
               Refresh All Battlecards &amp; Digest
             </button>
@@ -1778,7 +1826,7 @@ export function CommandCentreView({
                     {busyAction === "bc-all" ? (
                       <Loader2 className="h-3.5 w-3.5 animate-spin" />
                     ) : (
-                      <Sparkles className="h-3.5 w-3.5" />
+                      <FileText className="h-3.5 w-3.5" />
                     )}
                     Generate Battlecards ({competitors.length} rival{competitors.length === 1 ? "" : "s"})
                   </button>
@@ -1822,7 +1870,16 @@ export function CommandCentreView({
                       </div>
                       <p className="text-xs text-[#57534E] mt-1">{bc.overview}</p>
                     </div>
-                    <div className="flex items-center gap-1.5">
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      <button
+                        type="button"
+                        onClick={() => downloadBattlecardMarkdown(bc)}
+                        className="inline-flex items-center gap-1 rounded-[6px] border border-[#E5E2DC] bg-[#FFFFFF] px-2.5 py-1 text-[11px] font-medium text-[#111110] hover:bg-[#FAFAF7] transition"
+                        title="Download this battlecard as a formatted Markdown dossier"
+                      >
+                        <Download className="h-3 w-3 text-[#57534E]" />
+                        Export Markdown
+                      </button>
                       <button
                         type="button"
                         disabled={busyAction === `bc-${bc.competitorId}`}

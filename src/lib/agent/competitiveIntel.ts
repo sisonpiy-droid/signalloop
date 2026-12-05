@@ -12,6 +12,11 @@
 
 import crypto from "node:crypto";
 import { recordEvidence } from "../platform/evidence";
+import {
+  GEMINI_DIRECT_MODELS,
+  callGeminiDirect,
+  isGeminiDirectConfigured,
+} from "../platform/geminiDirect";
 import { upsertEntityNode, writeOrgMemory } from "../platform/memory";
 import {
   callGoogleViaOpenRouter,
@@ -181,7 +186,7 @@ export interface BattlecardDocument {
   };
   citedEvidenceIds: string[];
   citedSnapshotIds: string[];
-  llmMode: "openrouter_google" | "deterministic_local";
+  llmMode: "gemini_direct" | "openrouter_google" | "deterministic_local";
   modelUsed?: string;
   adoptionCount: number;
   lastAdoptedAt?: string;
@@ -230,7 +235,7 @@ export interface WeeklyIntelligenceDigest {
   battlecardsUpdated: number;
   activeExperimentsCount: number;
   markdown: string;
-  llmMode: "openrouter_google" | "deterministic_local";
+  llmMode: "gemini_direct" | "openrouter_google" | "deterministic_local";
 }
 
 export interface PollSourceOutcome {
@@ -1258,31 +1263,69 @@ export async function generateOrUpdateBattlecard(
   let llmMode: BattlecardDocument["llmMode"] = "deterministic_local";
   let modelUsed: string | undefined;
 
-  // Optional Google-Only OpenRouter narrative polish strictly grounded in verified evidence IDs
-  if (hasVerifiedData && isOpenRouterConfigured() && options?.disableLiveLlm !== true) {
+  // Optional Google AI Studio Direct (primary) / OpenRouter Google (secondary) narrative polish
+  // strictly grounded in verified evidence IDs
+  if (
+    hasVerifiedData &&
+    (isGeminiDirectConfigured() || isOpenRouterConfigured()) &&
+    options?.disableLiveLlm !== true
+  ) {
     const evContext = [
-      ...compTimeline.slice(0, 5).map((e) => `[${e.evidenceId}] (${e.detectedAt.slice(0, 10)}) ${e.diffSummary}`),
+      ...compTimeline.slice(0, 6).map((e) => `[${e.evidenceId}] (${e.detectedAt.slice(0, 10)}) ${e.diffSummary} — ${e.sourceUrl}`),
       ...compWinLoss.slice(0, 5).map((w) => `[${w.evidenceId || w.id}] (${w.outcome.toUpperCase()}, ${w.driverCategory}) ${w.rawNote}`),
     ].join("\n");
 
-    const llmCall = await callGoogleViaOpenRouter({
-      model: VERIFIED_GOOGLE_MODELS.default,
-      systemPrompt:
-        "You are a B2B Competitive Intelligence PMM analyst. Return strict JSON { overview, positioningDelta, trapSettingQuestions: string[] }. Cite ONLY facts present in the supplied evidence lines and include evidence IDs like [EV-...]. Never invent facts or metrics.",
-      userPrompt: `Own company: ${ownName} (${companyProfile?.productPositioning || "unspecified"})\nCompetitor: ${competitorName}\nObserved pricing: ${latestPrices.join(", ") || "none"}\nObserved capabilities: ${latestCaps.join(", ") || "none"}\n\nVerified Evidence:\n${evContext}`,
-      jsonMode: true,
-      maxTokens: 420,
-      temperature: 0.1,
-      timeoutMs: 10_000,
-    });
+    const sysPrompt =
+      "You are a B2B Competitive Intelligence PMM analyst. Return strict JSON { overview, positioningDelta, trapSettingQuestions: string[], counterTalkTracks?: Array<{ objection: string, counter: string, evidenceId: string }> }. Cite ONLY facts present in the supplied evidence lines and include evidence IDs like [EV-...]. Never invent facts, URLs, or metrics.";
+    const usrPrompt = `Own company: ${ownName} (${companyProfile?.productPositioning || "unspecified"})\nCompetitor: ${competitorName}\nObserved pricing: ${latestPrices.join(", ") || "none"}\nObserved capabilities: ${latestCaps.join(", ") || "none"}\n\nVerified Evidence:\n${evContext}`;
 
-    if (llmCall.ok && llmCall.text) {
+    let llmText: string | undefined;
+    let usedMode: BattlecardDocument["llmMode"] = "deterministic_local";
+    let usedModel: string | undefined;
+
+    if (isGeminiDirectConfigured()) {
+      const directCall = await callGeminiDirect({
+        model: GEMINI_DIRECT_MODELS.default,
+        tier: "default",
+        systemPrompt: sysPrompt,
+        userPrompt: usrPrompt,
+        jsonMode: true,
+        maxTokens: 560,
+        temperature: 0.1,
+        timeoutMs: 12_000,
+      });
+      if (directCall.ok && directCall.text) {
+        llmText = directCall.text;
+        usedMode = "gemini_direct";
+        usedModel = directCall.modelUsed;
+      }
+    }
+
+    if (!llmText && isOpenRouterConfigured()) {
+      const llmCall = await callGoogleViaOpenRouter({
+        model: VERIFIED_GOOGLE_MODELS.default,
+        systemPrompt: sysPrompt,
+        userPrompt: usrPrompt,
+        jsonMode: true,
+        maxTokens: 520,
+        temperature: 0.1,
+        timeoutMs: 10_000,
+      });
+      if (llmCall.ok && llmCall.text) {
+        llmText = llmCall.text;
+        usedMode = "openrouter_google";
+        usedModel = llmCall.modelUsed;
+      }
+    }
+
+    if (llmText) {
       try {
-        const cleaned = llmCall.text.replace(/^```(?:json)?\s*/i, "").replace(/```$/i, "").trim();
+        const cleaned = llmText.replace(/^```(?:json)?\s*/i, "").replace(/```$/i, "").trim();
         const parsed = JSON.parse(cleaned) as {
           overview?: string;
           positioningDelta?: string;
           trapSettingQuestions?: string[];
+          counterTalkTracks?: Array<{ objection?: string; counter?: string; evidenceId?: string }>;
         };
         if (typeof parsed.overview === "string" && parsed.overview.trim().length > 15) {
           overview = parsed.overview.trim();
@@ -1297,8 +1340,28 @@ export async function generateOrUpdateBattlecard(
             }
           }
         }
-        llmMode = "openrouter_google";
-        modelUsed = llmCall.modelUsed;
+        const validEvSet = new Set(citedEvidenceIds);
+        if (Array.isArray(parsed.counterTalkTracks)) {
+          for (const tt of parsed.counterTalkTracks.slice(0, 2)) {
+            const evId = typeof tt.evidenceId === "string" ? tt.evidenceId.replace(/[\[\]]/g, "").trim() : "";
+            if (
+              typeof tt.objection === "string" &&
+              typeof tt.counter === "string" &&
+              tt.objection.trim().length > 10 &&
+              tt.counter.trim().length > 15 &&
+              validEvSet.has(evId)
+            ) {
+              objectionHandlers.push({
+                objection: tt.objection.trim(),
+                counter: tt.counter.trim(),
+                proofPoint: `Synthesized from verified evidence [${evId}].`,
+                evidenceIds: [evId],
+              });
+            }
+          }
+        }
+        llmMode = usedMode;
+        modelUsed = usedModel;
       } catch {
         // Keep validated deterministic battlecard cleanly
       }
@@ -1442,22 +1505,49 @@ export async function generateWeeklyIntelligenceDigest(
 
   let llmMode: WeeklyIntelligenceDigest["llmMode"] = "deterministic_local";
 
-  if (recentChanges.length > 0 && isOpenRouterConfigured() && options?.disableLiveLlm !== true) {
-    const call = await callGoogleViaOpenRouter({
-      model: VERIFIED_GOOGLE_MODELS.default,
-      systemPrompt:
-        "Write a concise 2-sentence executive competitive digest strictly summarizing the verified changes below. Cite evidence IDs. Never invent changes.",
-      userPrompt: recentChanges
-        .slice(0, 8)
-        .map((c) => `[${c.evidenceId}] ${c.competitorName} (${c.severity}): ${c.diffSummary}`)
-        .join("\n"),
-      maxTokens: 160,
-      temperature: 0.1,
-      timeoutMs: 9000,
-    });
-    if (call.ok && call.text) {
-      headlineSummary = call.text.trim();
-      llmMode = "openrouter_google";
+  if (
+    recentChanges.length > 0 &&
+    (isGeminiDirectConfigured() || isOpenRouterConfigured()) &&
+    options?.disableLiveLlm !== true
+  ) {
+    const sysPrompt =
+      "Write a concise 2-sentence executive competitive digest strictly summarizing the verified changes below. Cite evidence IDs. Never invent changes.";
+    const usrPrompt = recentChanges
+      .slice(0, 8)
+      .map((c) => `[${c.evidenceId}] ${c.competitorName} (${c.severity}): ${c.diffSummary}`)
+      .join("\n");
+
+    let resolvedDigest = false;
+    if (isGeminiDirectConfigured()) {
+      const direct = await callGeminiDirect({
+        model: GEMINI_DIRECT_MODELS.default,
+        tier: "default",
+        systemPrompt: sysPrompt,
+        userPrompt: usrPrompt,
+        maxTokens: 160,
+        temperature: 0.1,
+        timeoutMs: 9000,
+      });
+      if (direct.ok && direct.text) {
+        headlineSummary = direct.text.trim();
+        llmMode = "gemini_direct";
+        resolvedDigest = true;
+      }
+    }
+
+    if (!resolvedDigest && isOpenRouterConfigured()) {
+      const call = await callGoogleViaOpenRouter({
+        model: VERIFIED_GOOGLE_MODELS.default,
+        systemPrompt: sysPrompt,
+        userPrompt: usrPrompt,
+        maxTokens: 160,
+        temperature: 0.1,
+        timeoutMs: 9000,
+      });
+      if (call.ok && call.text) {
+        headlineSummary = call.text.trim();
+        llmMode = "openrouter_google";
+      }
     }
   }
 
@@ -1514,5 +1604,370 @@ export async function generateWeeklyIntelligenceDigest(
     activeExperimentsCount,
     markdown: mdLines.join("\n"),
     llmMode,
+  };
+}
+
+export interface ExaIntelFinding {
+  title: string;
+  url: string;
+  publishedDate?: string;
+  excerpt: string;
+  evidenceId: string;
+  category: SignalCategory;
+}
+
+export interface ExaCompetitorIntelBundle {
+  competitorId: string;
+  competitorName: string;
+  findings: ExaIntelFinding[];
+  synthesizedTalkTracks: Array<{
+    objection: string;
+    counter: string;
+    evidenceId: string;
+    sourceUrl: string;
+  }>;
+  llmMode: "gemini_direct" | "openrouter_google" | "deterministic_local";
+  modelUsed?: string;
+  error?: string;
+}
+
+export interface LiveExaIntelResult {
+  exaConfigured: boolean;
+  competitorsQueried: number;
+  totalFindings: number;
+  evidenceCreated: number;
+  updatedBattlecardIds: string[];
+  bundles: ExaCompetitorIntelBundle[];
+  message: string;
+}
+
+function classifyExaCategory(text: string): SignalCategory {
+  const lower = text.toLowerCase();
+  if (/\b(pricing|price|seat|tier|plan|billing|discount|subscription)\b/.test(lower)) return "pricing";
+  if (/\b(release|launch|changelog|feature|ga|api|soc\s*2|saml|ai|agent)\b/.test(lower)) return "changelog";
+  if (/\b(funding|series\s+[a-d]|raised|acquisition|acquired|valuation|partnership)\b/.test(lower)) return "marketing";
+  if (/\b(hiring|vp\s+|executive|headcount|layoff|careers)\b/.test(lower)) return "hiring";
+  return "packaging";
+}
+
+/**
+ * Live Exa Neural Search + Gemini 3.5 Flash Battlecard Counter-Talk-Track Synthesis.
+ * Strictly grounded in retrieved verified URLs — ZERO fabricated intel.
+ */
+export async function runLiveExaCompetitorIntel(
+  principal: RequestPrincipal,
+  options?: {
+    competitorId?: string;
+    query?: string;
+    autoRefreshBattlecards?: boolean;
+  }
+): Promise<LiveExaIntelResult> {
+  const exaKey = process.env.EXA_API_KEY?.trim();
+  if (!exaKey) {
+    return {
+      exaConfigured: false,
+      competitorsQueried: 0,
+      totalFindings: 0,
+      evidenceCreated: 0,
+      updatedBattlecardIds: [],
+      bundles: [],
+      message: "EXA_API_KEY is not configured in environment; zero competitor intel fabricated.",
+    };
+  }
+
+  const [companyProfile, compRows] = await Promise.all([
+    getCompanyProfile(principal),
+    listDomainRecords<CompetitorProfileRecord>(principal, "competitor_profile"),
+  ]);
+
+  const allComps = compRows.map((r) => r.payload);
+  const targets = options?.competitorId
+    ? allComps.filter((c) => c.id === options.competitorId)
+    : allComps.slice(0, 3);
+
+  if (targets.length === 0) {
+    return {
+      exaConfigured: true,
+      competitorsQueried: 0,
+      totalFindings: 0,
+      evidenceCreated: 0,
+      updatedBattlecardIds: [],
+      bundles: [],
+      message: "No tracked competitors in workspace. Add a competitor first to run live Exa intel.",
+    };
+  }
+
+  const ownName = companyProfile?.companyName || "Your Company";
+  const bundles: ExaCompetitorIntelBundle[] = [];
+  let totalFindings = 0;
+  let evidenceCreated = 0;
+  const updatedBattlecardIds: string[] = [];
+
+  for (const comp of targets) {
+    const searchQuery = options?.query?.trim()
+      ? `${comp.name} ${options.query.trim()}`
+      : `${comp.name} ${comp.domain ? comp.domain : ""} product launch pricing update funding positioning`;
+
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 8_000);
+
+    try {
+      const res = await fetch("https://api.exa.ai/search", {
+        method: "POST",
+        headers: {
+          "x-api-key": exaKey,
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          query: searchQuery,
+          numResults: 5,
+          type: "auto",
+          contents: {
+            text: { maxCharacters: 750 },
+          },
+        }),
+        signal: controller.signal,
+      });
+
+      if (!res.ok) {
+        bundles.push({
+          competitorId: comp.id,
+          competitorName: comp.name,
+          findings: [],
+          synthesizedTalkTracks: [],
+          llmMode: "deterministic_local",
+          error: `Exa Search returned HTTP ${res.status}`,
+        });
+        continue;
+      }
+
+      const data = (await res.json()) as {
+        results?: Array<{
+          title?: string;
+          url?: string;
+          publishedDate?: string;
+          text?: string;
+          highlights?: string[];
+        }>;
+      };
+
+      const rawResults = Array.isArray(data.results) ? data.results : [];
+      const findings: ExaIntelFinding[] = [];
+      const seenUrls = new Set<string>();
+      const now = new Date().toISOString();
+
+      for (const item of rawResults) {
+        const rawUrl = typeof item.url === "string" ? item.url.trim() : "";
+        if (!rawUrl || seenUrls.has(rawUrl)) continue;
+        try {
+          const parsedUrl = new URL(rawUrl);
+          if (parsedUrl.protocol !== "http:" && parsedUrl.protocol !== "https:") continue;
+        } catch {
+          continue;
+        }
+        seenUrls.add(rawUrl);
+
+        const title = (item.title || comp.name).replace(/\s+/g, " ").trim().slice(0, 140);
+        const excerpt = (item.text || item.highlights?.join(" ") || title)
+          .replace(/\s+/g, " ")
+          .trim()
+          .slice(0, 420);
+        if (!excerpt) continue;
+
+        const category = classifyExaCategory(`${title} ${excerpt}`);
+        const ev = await recordEvidence(principal, {
+          entityId: comp.entityId,
+          claim: `Exa live intel (${comp.name}): ${title}`,
+          classification: "reported_claim",
+          sourceType: "live_web",
+          sourceUrl: rawUrl,
+          documentRef: rawUrl,
+          excerpt,
+          extractionMethod: "exa_neural_search",
+          sourceReliability: 78,
+        });
+        evidenceCreated += 1;
+
+        const evtId = `evt_exa_${crypto.randomBytes(4).toString("hex")}`;
+        const timelineEvt: TimelineEventRecord = {
+          id: evtId,
+          orgId: principal.orgId,
+          competitorId: comp.id,
+          competitorName: comp.name,
+          sourceId: "exa_live_search",
+          sourceUrl: rawUrl,
+          sourceType: "press",
+          category,
+          snapshotId: `exa_${crypto.randomBytes(4).toString("hex")}`,
+          evidenceId: ev.id,
+          detectedAt: item.publishedDate || now,
+          materialityScore: category === "pricing" ? 76 : 64,
+          severity: category === "pricing" ? "high" : "moderate",
+          title: `Exa Live Intel: ${title}`,
+          diffSummary: `${title} — ${excerpt.slice(0, 180)}`,
+          beforeExcerpt: "Previous baseline prior to Exa live discovery.",
+          afterExcerpt: excerpt.slice(0, 240),
+          addedPrices: [],
+          removedPrices: [],
+          addedCapabilities: [],
+          removedCapabilities: [],
+          generatedSignals: [],
+          contentHash: crypto.createHash("sha256").update(rawUrl + title).digest("hex"),
+        };
+        await upsertDomainRecord(principal, "competitor_timeline_event", evtId, timelineEvt);
+
+        findings.push({
+          title,
+          url: rawUrl,
+          publishedDate: item.publishedDate,
+          excerpt,
+          evidenceId: ev.id,
+          category,
+        });
+      }
+
+      totalFindings += findings.length;
+
+      // Synthesize battlecard counter-talk-tracks grounded STRICTLY in retrieved Exa findings
+      const validByEvId = new Map(findings.map((f) => [f.evidenceId, f]));
+      let synthesizedTalkTracks: ExaCompetitorIntelBundle["synthesizedTalkTracks"] = [];
+      let llmMode: ExaCompetitorIntelBundle["llmMode"] = "deterministic_local";
+      let modelUsed: string | undefined;
+
+      if (findings.length > 0 && (isGeminiDirectConfigured() || isOpenRouterConfigured())) {
+        const evidenceLines = findings
+          .map((f) => `[${f.evidenceId}] (${f.url}) ${f.title}: ${f.excerpt.slice(0, 220)}`)
+          .join("\n");
+        const sysPrompt =
+          "You are a B2B Competitive Enablement PMM strategist. Return strict JSON { talkTracks: Array<{ objection: string, counter: string, evidenceId: string }> } with 1-3 crisp sales counter-talk-tracks grounded STRICTLY in the supplied Exa evidence lines. Every evidenceId MUST exactly match one of the provided [EV-...] IDs. Never invent facts, prices, or URLs.";
+        const usrPrompt = `Own company: ${ownName} (${companyProfile?.productPositioning || "unspecified"})\nCompetitor: ${comp.name}\n\nRetrieved Exa Evidence:\n${evidenceLines}`;
+
+        let rawText: string | undefined;
+        if (isGeminiDirectConfigured()) {
+          const g = await callGeminiDirect({
+            model: GEMINI_DIRECT_MODELS.default,
+            tier: "default",
+            systemPrompt: sysPrompt,
+            userPrompt: usrPrompt,
+            jsonMode: true,
+            maxTokens: 520,
+            temperature: 0.15,
+            timeoutMs: 12_000,
+          });
+          if (g.ok && g.text) {
+            rawText = g.text;
+            llmMode = "gemini_direct";
+            modelUsed = g.modelUsed;
+          }
+        }
+        if (!rawText && isOpenRouterConfigured()) {
+          const o = await callGoogleViaOpenRouter({
+            model: VERIFIED_GOOGLE_MODELS.default,
+            tier: "default",
+            systemPrompt: sysPrompt,
+            userPrompt: usrPrompt,
+            jsonMode: true,
+            maxTokens: 520,
+            temperature: 0.15,
+            timeoutMs: 10_000,
+          });
+          if (o.ok && o.text) {
+            rawText = o.text;
+            llmMode = "openrouter_google";
+            modelUsed = o.modelUsed;
+          }
+        }
+
+        if (rawText) {
+          try {
+            const cleaned = rawText.replace(/^```(?:json)?\s*/i, "").replace(/```$/i, "").trim();
+            const parsed = JSON.parse(cleaned) as {
+              talkTracks?: Array<{ objection?: string; counter?: string; evidenceId?: string }>;
+            };
+            if (Array.isArray(parsed.talkTracks)) {
+              for (const t of parsed.talkTracks.slice(0, 3)) {
+                const cleanEvId =
+                  typeof t.evidenceId === "string"
+                    ? t.evidenceId.replace(/[\[\]]/g, "").trim()
+                    : "";
+                const matched = validByEvId.get(cleanEvId);
+                if (
+                  matched &&
+                  typeof t.objection === "string" &&
+                  typeof t.counter === "string" &&
+                  t.objection.trim().length > 8 &&
+                  t.counter.trim().length > 12
+                ) {
+                  synthesizedTalkTracks.push({
+                    objection: t.objection.trim(),
+                    counter: t.counter.trim(),
+                    evidenceId: matched.evidenceId,
+                    sourceUrl: matched.url,
+                  });
+                }
+              }
+            }
+          } catch {
+            // Fall through to deterministic grounded talk-track below
+          }
+        }
+      }
+
+      if (synthesizedTalkTracks.length === 0 && findings.length > 0) {
+        synthesizedTalkTracks = findings.slice(0, 2).map((f) => ({
+          objection: `Buyer references ${comp.name}'s recent announcement: "${f.title}".`,
+          counter: `Verify production availability and contract terms behind "${f.title}" (${f.url}). Anchor the evaluation on ${ownName}'s verified delivery and total cost of ownership [${f.evidenceId}].`,
+          evidenceId: f.evidenceId,
+          sourceUrl: f.url,
+        }));
+      }
+
+      if (findings.length > 0 && options?.autoRefreshBattlecards !== false) {
+        try {
+          const bc = await generateOrUpdateBattlecard(principal, comp.id);
+          updatedBattlecardIds.push(bc.id);
+        } catch {
+          // Non-fatal
+        }
+      }
+
+      bundles.push({
+        competitorId: comp.id,
+        competitorName: comp.name,
+        findings,
+        synthesizedTalkTracks,
+        llmMode,
+        modelUsed,
+      });
+    } catch (err) {
+      const isAbort = err instanceof Error && err.name === "AbortError";
+      bundles.push({
+        competitorId: comp.id,
+        competitorName: comp.name,
+        findings: [],
+        synthesizedTalkTracks: [],
+        llmMode: "deterministic_local",
+        error: isAbort
+          ? "Exa Search timed out after 8000ms."
+          : err instanceof Error
+            ? err.message
+            : "Exa Search network error.",
+      });
+    } finally {
+      clearTimeout(timer);
+    }
+  }
+
+  return {
+    exaConfigured: true,
+    competitorsQueried: targets.length,
+    totalFindings,
+    evidenceCreated,
+    updatedBattlecardIds,
+    bundles,
+    message:
+      totalFindings > 0
+        ? `Retrieved ${totalFindings} verified Exa source(s) across ${targets.length} competitor(s) and persisted ${evidenceCreated} evidence record(s).`
+        : `Queried Exa for ${targets.length} competitor(s); no new verified public updates returned.`,
   };
 }

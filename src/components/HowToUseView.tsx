@@ -18,7 +18,6 @@ import {
   Scale,
   Shield,
   SlidersHorizontal,
-  Sparkles,
   Users,
   Webhook,
   Zap,
@@ -290,7 +289,7 @@ export function HowToUseView({
                   </>
                 ) : (
                   <>
-                    <Sparkles className="h-3.5 w-3.5" />
+                    <Globe className="h-3.5 w-3.5" />
                     Capture Live Snapshot
                   </>
                 )}

@@ -23,7 +23,7 @@ import {
   Search,
   Send,
   ShieldCheck,
-  Sparkles,
+  Terminal,
   TrendingUp,
   UserPlus,
   Users,
@@ -614,7 +614,7 @@ export function AscensionPlatformDock({
           className={`fixed bottom-4 right-4 z-40 inline-flex items-center gap-2 rounded-full border px-3.5 py-2 text-[12px] font-medium shadow-[0_2px_12px_rgba(17,17,16,0.08)] transition hover:border-[#111110] ${theme.panelBg} ${theme.primaryText} ${theme.borderColor}`}
           title="Open Assistant, Evidence & Workspace Controls"
         >
-          <Sparkles className="h-3.5 w-3.5 text-[#C2410C]" />
+          <Terminal className="h-3.5 w-3.5 text-[#C2410C]" />
           <span>Assistant</span>
           {pendingApprovals > 0 && (
             <span className="rounded-full bg-[#FFFBEB] border border-[#FDE68A] px-1.5 font-mono text-[9.5px] font-semibold text-[#B45309]">

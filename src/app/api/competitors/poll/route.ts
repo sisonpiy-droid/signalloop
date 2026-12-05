@@ -5,6 +5,7 @@ import {
   generateOrUpdateBattlecard,
   listCompetitorsWorkspace,
   pollCompetitorSources,
+  runLiveExaCompetitorIntel,
 } from "@/lib/agent/competitiveIntel";
 import { runCompetitiveIntelligenceControlLoop } from "@/lib/agent/v3Handlers";
 
@@ -34,8 +35,11 @@ export async function POST(req: NextRequest) {
   }
 
   let body: {
+    action?: "poll" | "live_exa_intel" | "poll_and_exa";
     competitorId?: string;
     sourceId?: string;
+    query?: string;
+    includeExa?: boolean;
     runControlLoop?: boolean;
     autoRefreshBattlecards?: boolean;
   } = {};
@@ -48,6 +52,22 @@ export async function POST(req: NextRequest) {
   }
 
   try {
+    // Dedicated Exa Neural Search + Gemini 3.5 Flash Battlecard Synthesis action
+    if (body.action === "live_exa_intel") {
+      const exaIntel = await runLiveExaCompetitorIntel(principal, {
+        competitorId: body.competitorId,
+        query: body.query,
+        autoRefreshBattlecards: body.autoRefreshBattlecards !== false,
+      });
+      const workspace = await listCompetitorsWorkspace(principal);
+      return NextResponse.json({
+        mode: "live_exa_intel",
+        exaIntel,
+        updatedBattlecardIds: exaIntel.updatedBattlecardIds,
+        ...workspace,
+      });
+    }
+
     // Optionally run full 5-step V3 Control-Plane loop (`sl.observe_source` -> ... -> `sl.record_experiment_outcome`)
     if (body.runControlLoop && (body.competitorId || body.sourceId)) {
       const loopRes = await runCompetitiveIntelligenceControlLoop(principal, {
@@ -71,11 +91,26 @@ export async function POST(req: NextRequest) {
       sourceId: body.sourceId,
     });
 
+    const wantsExa = body.action === "poll_and_exa" || body.includeExa === true;
+    const exaIntel = wantsExa
+      ? await runLiveExaCompetitorIntel(principal, {
+          competitorId: body.competitorId,
+          query: body.query,
+          autoRefreshBattlecards: false,
+        })
+      : undefined;
+
     const updatedBattlecardIds: string[] = [];
-    if (body.autoRefreshBattlecards !== false && poll.timelineEventsCreated.length > 0) {
-      const impactedCompIds = [
-        ...new Set(poll.timelineEventsCreated.map((e) => e.competitorId)),
-      ];
+    const impactedCompIds = new Set<string>(
+      poll.timelineEventsCreated.map((e) => e.competitorId)
+    );
+    if (exaIntel) {
+      for (const b of exaIntel.bundles) {
+        if (b.findings.length > 0) impactedCompIds.add(b.competitorId);
+      }
+    }
+
+    if (body.autoRefreshBattlecards !== false && impactedCompIds.size > 0) {
       for (const compId of impactedCompIds) {
         try {
           const bc = await generateOrUpdateBattlecard(principal, compId);
@@ -88,8 +123,9 @@ export async function POST(req: NextRequest) {
 
     const workspace = await listCompetitorsWorkspace(principal);
     return NextResponse.json({
-      mode: "direct_layered_poll",
+      mode: wantsExa ? "firecrawl_and_exa_poll" : "direct_layered_poll",
       ...poll,
+      exaIntel,
       updatedBattlecardIds,
       ...workspace,
     });

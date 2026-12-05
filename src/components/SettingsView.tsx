@@ -10,7 +10,7 @@ import {
   Loader2,
   RotateCcw,
   ShieldCheck,
-  Sparkles,
+  Sliders,
   Trash2,
   Upload,
   XCircle,
@@ -412,7 +412,7 @@ export function SettingsView({
           <section className="rounded-[6px] border border-[#E5E2DC] bg-[#FFFFFF] p-5 space-y-2">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="flex items-center gap-2">
-                <Sparkles className="h-4 w-4 text-[#C2410C]" />
+                <Sliders className="h-4 w-4 text-[#C2410C]" />
                 <div>
                   <h2 className="font-display text-[17px] font-medium text-[#111110]">
                     Your Company &amp; Strategy Profile

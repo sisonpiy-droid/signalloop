@@ -20,12 +20,12 @@ import {
   Scale,
   ShieldAlert,
   ShieldCheck,
-  Sparkles,
   StopCircle,
   TrendingDown,
   TrendingUp,
   XCircle,
 } from "lucide-react";
+import { SignalLoopVisualsV5 } from "./SignalLoopVisualsV5";
 import type { AnalysisResult, SignalCategory } from "@/lib/agent/types";
 import type {
   CompetitorWinRateAttribution,
@@ -1412,6 +1412,13 @@ export function StrategyOpsStudio({
             );
           })()}
 
+          {/* Interactive Threat Matrix & Win-Loss Breakdown Visuals (Zero Fake Data) */}
+          <SignalLoopVisualsV5
+            winLossRecords={winLossRecords}
+            winLossAnalysis={analysis}
+            tenantRefreshKey={tenantRefreshKey}
+          />
+
           {/* Competitor Win-Rate Attribution Cards */}
           <section className="space-y-3">
             <div className="flex flex-wrap items-center justify-between gap-2">
@@ -1713,7 +1720,7 @@ export function StrategyOpsStudio({
               className="lg:col-span-5 rounded-[6px] border border-[#E5E2DC] bg-[#FFFFFF] p-4 space-y-3"
             >
               <div className="flex items-center gap-2 pb-2.5 border-b border-[#E5E2DC]">
-                <Sparkles className="h-4 w-4 text-[#C2410C]" />
+                <Scale className="h-4 w-4 text-[#C2410C]" />
                 <h3 className="font-display text-[17px] font-medium text-[#111110]">
                   Test Strategic Inference Against Win-Loss
                 </h3>
@@ -2538,7 +2545,7 @@ export function StrategyOpsStudio({
                             }}
                             className="inline-flex items-center gap-1 rounded-[6px] bg-[#C2410C] px-2.5 py-1.5 text-[11px] font-medium text-[#FFFFFF] hover:bg-[#9A3412] transition"
                           >
-                            <Sparkles className="h-3.5 w-3.5" />
+                            <CheckCircle2 className="h-3.5 w-3.5" />
                             Log Outcome (Loop E)
                           </button>
                         )}

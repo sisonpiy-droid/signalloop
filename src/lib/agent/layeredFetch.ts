@@ -17,6 +17,7 @@ import type { CompetitorSnapshotItem, LiveSnapshotRecord, SignalCategory } from 
 export type RetrievalLayerId =
   | "1_http"
   | "2_structured_metadata"
+  | "3_firecrawl"
   | "3_browser_render"
   | "4_api_adapter"
   | "5_normalized_diff"
@@ -122,10 +123,145 @@ export interface LayeredRetrieveOptions {
   sourceType?: MonitoredSourceType;
   timeoutMs?: number;
   maxBytes?: number;
+  preferFirecrawl?: boolean;
   customFetcher?: typeof safeFetchExternal;
   customBrowserRenderer?: BrowserRenderAdapter;
   /** Strictly for automated local HTTP test suites when process.env.ASCENSION_TEST_LOOPBACK === '1' and NODE_ENV !== 'production' */
   allowLoopbackForLocalTest?: boolean;
+}
+
+export function isFirecrawlConfigured(): boolean {
+  return Boolean(process.env.FIRECRAWL_API_KEY?.trim());
+}
+
+export interface FirecrawlScrapeResult {
+  ok: boolean;
+  html?: string;
+  markdown?: string;
+  title?: string;
+  finalUrl?: string;
+  status?: number;
+  latencyMs: number;
+  error?: string;
+}
+
+/**
+ * SSRF-guarded Firecrawl v1/scrape adapter (8s timeout).
+ * Always validates the target URL through assertSafeExternalUrl BEFORE sending to Firecrawl.
+ */
+export async function scrapeWithFirecrawl(
+  rawUrl: string,
+  options?: { timeoutMs?: number }
+): Promise<FirecrawlScrapeResult> {
+  const started = performance.now();
+  const apiKey = process.env.FIRECRAWL_API_KEY?.trim();
+  if (!apiKey) {
+    return {
+      ok: false,
+      latencyMs: Math.max(1, Math.round(performance.now() - started)),
+      error: "FIRECRAWL_API_KEY is not configured.",
+    };
+  }
+
+  let safeUrl: URL;
+  try {
+    safeUrl = await assertSafeExternalUrl(rawUrl);
+  } catch (err) {
+    return {
+      ok: false,
+      latencyMs: Math.max(1, Math.round(performance.now() - started)),
+      error: err instanceof Error ? err.message : "SSRF_BLOCKED",
+    };
+  }
+
+  const timeoutMs = Math.min(10_000, Math.max(2_000, options?.timeoutMs ?? 8_000));
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
+
+  try {
+    const res = await fetch("https://api.firecrawl.dev/v1/scrape", {
+      method: "POST",
+      headers: {
+        Authorization: `Bearer ${apiKey}`,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({
+        url: safeUrl.toString(),
+        formats: ["html", "markdown"],
+        onlyMainContent: false,
+      }),
+      signal: controller.signal,
+    });
+
+    const latencyMs = Math.max(1, Math.round(performance.now() - started));
+    if (!res.ok) {
+      return {
+        ok: false,
+        status: res.status,
+        latencyMs,
+        error: `Firecrawl returned HTTP ${res.status}`,
+      };
+    }
+
+    const body = (await res.json()) as {
+      success?: boolean;
+      data?: {
+        html?: string;
+        markdown?: string;
+        metadata?: { title?: string; sourceURL?: string; statusCode?: number };
+      };
+      error?: string;
+    };
+
+    if (!body.success || !body.data) {
+      return {
+        ok: false,
+        latencyMs,
+        error: body.error || "Firecrawl returned empty scrape payload.",
+      };
+    }
+
+    const html = typeof body.data.html === "string" ? body.data.html.slice(0, 400_000) : "";
+    const markdown =
+      typeof body.data.markdown === "string" ? body.data.markdown.slice(0, 200_000) : "";
+    const title = body.data.metadata?.title || "";
+    const finalUrl = body.data.metadata?.sourceURL || safeUrl.toString();
+    const status = body.data.metadata?.statusCode ?? 200;
+
+    if (!html && !markdown) {
+      return {
+        ok: false,
+        status,
+        latencyMs,
+        error: "Firecrawl returned neither HTML nor Markdown content.",
+      };
+    }
+
+    return {
+      ok: true,
+      html:
+        html ||
+        `<html><head><title>${title || safeUrl.hostname}</title></head><body><pre>${markdown}</pre></body></html>`,
+      markdown,
+      title,
+      finalUrl,
+      status,
+      latencyMs,
+    };
+  } catch (err) {
+    const isAbort = err instanceof Error && err.name === "AbortError";
+    return {
+      ok: false,
+      latencyMs: Math.max(1, Math.round(performance.now() - started)),
+      error: isAbort
+        ? `Firecrawl request timed out after ${timeoutMs}ms.`
+        : err instanceof Error
+          ? err.message
+          : "Firecrawl network error.",
+    };
+  } finally {
+    clearTimeout(timer);
+  }
 }
 
 export function mapSourceTypeToSignalCategory(sourceType?: MonitoredSourceType): SignalCategory {
@@ -806,6 +942,89 @@ export async function layeredRetrieve(
         // Fall through to Layer 1 HTTP fetch if JSON parse failed
       }
     }
+  }
+
+  // Layer 3A (Primary live web scrape when FIRECRAWL_API_KEY is configured):
+  // SSRF-guarded Firecrawl scrape (8s timeout) for public web/pricing/changelog/docs pages,
+  // with automatic fallback to Layer 1 direct SSRF-hardened HTTP fetch.
+  const canUseFirecrawl =
+    !allowLocalTest &&
+    !options.customFetcher &&
+    options.preferFirecrawl !== false &&
+    isFirecrawlConfigured() &&
+    options.sourceType !== "rss_feed" &&
+    options.sourceType !== "github_releases";
+
+  if (canUseFirecrawl) {
+    layersAttempted.push("3_firecrawl");
+    const fc = await scrapeWithFirecrawl(rawUrl, { timeoutMs: 8_000 });
+    if (fc.ok && fc.html) {
+      const fcBarrier = classifyAccessBarrier(fc.status ?? 200, fc.html);
+      if (fcBarrier.blocked) {
+        layersAttempted.push("6_honest_health");
+        return {
+          ok: false,
+          url: rawUrl,
+          finalUrl: fc.finalUrl || rawUrl,
+          httpStatus: fc.status ?? 403,
+          contentType: "text/html",
+          latencyMs: Math.max(1, Math.round(performance.now() - started)),
+          healthStatus: fcBarrier.healthStatus,
+          layerUsed: "6_honest_health",
+          layersAttempted,
+          canonicalText: "",
+          contentHash: "",
+          metadata: extractStructuredMetadata(""),
+          snapshot: null,
+          jsShellDetected: false,
+          browserRenderAttempted: true,
+          honestNote: fcBarrier.honestNote,
+          error: fcBarrier.honestNote,
+          ethicalCompliance: { captchaBypassed: false, paywallBypassed: false, authBypassed: false },
+        };
+      }
+
+      layersAttempted.push("2_structured_metadata", "5_normalized_diff");
+      const metadata = extractStructuredMetadata(fc.html, "text/html");
+      if (fc.title && !metadata.title) metadata.title = fc.title;
+      const normalized = extractNormalizedCanonicalText(fc.html, metadata);
+      const snapshot = parseHtmlSnapshot({
+        url: fc.finalUrl || rawUrl,
+        competitor: options.competitor,
+        category,
+        html: fc.html,
+        httpStatus: fc.status ?? 200,
+      });
+      snapshot.contentHash = normalized.contentHash;
+      if (metadata.title) snapshot.title = metadata.title;
+      if (metadata.jsonLdOffers.length > 0) {
+        const ldPrices = metadata.jsonLdOffers
+          .filter((o) => o.price)
+          .map((o) => `${o.currency === "INR" ? "₹" : o.currency === "EUR" ? "€" : "$"}${o.price}`);
+        snapshot.extractedPrices = uniqueClean([...snapshot.extractedPrices, ...ldPrices], 18);
+      }
+
+      return {
+        ok: true,
+        url: rawUrl,
+        finalUrl: fc.finalUrl || rawUrl,
+        httpStatus: fc.status ?? 200,
+        contentType: "text/html",
+        latencyMs: Math.max(1, Math.round(performance.now() - started)),
+        healthStatus: "ok",
+        layerUsed: "3_firecrawl",
+        layersAttempted,
+        canonicalText: normalized.canonicalText,
+        contentHash: normalized.contentHash,
+        metadata,
+        snapshot,
+        jsShellDetected: false,
+        browserRenderAttempted: true,
+        honestNote: `Scraped via SSRF-guarded Firecrawl v1/scrape (${fc.latencyMs}ms) and extracted ${snapshot.extractedPrices.length} pricing token(s), ${snapshot.extractedHeadings.length} heading(s).`,
+        ethicalCompliance: { captchaBypassed: false, paywallBypassed: false, authBypassed: false },
+      };
+    }
+    // Firecrawl unavailable or timed out -> fall through cleanly to Layer 1 direct SSRF HTTP fetch
   }
 
   // Layer 1: SSRF-hardened standard HTTP fetch
